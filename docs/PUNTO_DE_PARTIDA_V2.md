@@ -1,0 +1,92 @@
+# FINANCIA+ v2 — punto de partida
+
+Copia de la versión 1.0 hecha el 13 de diciembre de 2026, para construir la versión 2.
+Este documento dice de dónde parte la v2, qué se separó de la v1 y dónde se anotan los cambios.
+
+## 1. De dónde parte
+
+- **Origen:** repositorio `financia-plus`, etiqueta `v1.0` (commit `a70c156`, 27 de noviembre de 2026).
+- **Qué hace la v1:** cuentas con saldo calculado, categorías y subcategorías (dos niveles), ingresos, egresos,
+  transferencias entre cuentas con sus cargos (4×1.000, comisiones), ajustes de saldo, bolsillos con o sin meta
+  e historial de valores, historial de movimientos con filtros, y resumen con indicadores y gráficos.
+  Todo con registro manual, en pesos colombianos, un usuario por sesión.
+- **Estado al copiarla:** las 15 tareas de la guía terminadas; 555 pruebas del backend (pytest) y 99 del
+  frontend (Vitest). En la v2 se ejecutaron el 13/12/2026 sobre `financia_v2_pruebas`: todas pasaron.
+
+## 2. Tecnologías
+
+| Parte | Tecnología |
+|---|---|
+| Backend | Python 3.13 · Flask 3.1 · psycopg 3.3 · SQL escrito a mano · POO por capas (entidades, repositorios, servicios, rutas) |
+| Base de datos | PostgreSQL 17 · 6 tablas · sin triggers · migraciones SQL numeradas |
+| Frontend | React 19 · TypeScript · Vite · React Router · Recharts |
+| Pruebas | pytest (backend) · Vitest (frontend) |
+
+## 3. Qué se separó de la v1
+
+| Pieza | Versión 1 (no se toca) | Versión 2 |
+|---|---|---|
+| Carpeta | `C:\Users\thedr\proyectos\financia-plus` | `C:\Users\thedr\proyectos\FINANCIA-PLUS-V2` |
+| Git | repositorio `financia-plus`, etiqueta `v1.0` | Git nuevo, sin el historial de la v1 |
+| Base principal | `financia` | `financia_v2` |
+| Base de pruebas | `financia_pruebas` | `financia_v2_pruebas` |
+| Rol dueño | `financia_admin` | `financia_v2_admin` |
+| Rol de la aplicación | `financia_app` | `financia_v2_app` |
+| `.env` | el de la v1 | uno propio (lo crea el script de preparación) |
+
+Los roles son distintos porque en PostgreSQL los roles son compartidos entre bases: si la v2 usara los de la v1,
+el script de preparación les cambiaría la contraseña y la v1 y ProjectPOO dejarían de conectarse.
+
+## 4. Preparar la v2 (una sola vez)
+
+En PowerShell, en `C:\Users\thedr\proyectos\FINANCIA-PLUS-V2`:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\preparar_windows.ps1
+```
+
+El script crea el entorno virtual, el `.env` con claves aleatorias, los roles y las bases de la v2, aplica las
+migraciones y ejecuta las pruebas. Pide la contraseña de `postgres` sin mostrarla.
+
+Luego, para la interfaz:
+
+```powershell
+cd frontend
+npm install
+```
+
+## 5. Documentación heredada de la v1
+
+Está en `docs/` y sigue siendo válida mientras la v2 no la cambie:
+
+| Documento | Contenido |
+|---|---|
+| `MODELO_DATOS.md` | Las 6 tablas, sus columnas y restricciones. |
+| `REGLAS_NEGOCIO.md` | Reglas RN-xx. |
+| `REQUISITOS.md` | Requisitos RF-xx y criterios de aceptación CA-xx. |
+| `ARQUITECTURA.md` | Capas, flujos y seguridad. |
+| `DECISIONES_ARQUITECTURA.md` | Decisiones D-01 a D-21. Las de la v2 siguen desde D-22. |
+| `ESTADO_PROYECTO.md` | **Historial de la v1**, tal como quedó. No describe la v2: no se actualiza. |
+| `GUIA_CONTINUIDAD_OPUS.md` | Guía escrita para la v1. Su regla de no rediseñar el modelo se reemplaza en la v2 por la regla 5 de `CLAUDE.md`. |
+
+## 6. Cambios de la v2
+
+**Distribución automática del ingreso** (decisiones D-22 a D-29 en `DECISIONES_ARQUITECTURA.md`).
+Se construye por etapas, de la más simple a la más completa:
+
+| Etapa | Qué agrega | Migración | Estado |
+|---|---|---|---|
+| 1 | Planes de distribución: 5 plantillas, plan personalizado (suma 100 %), elegir el plan en uso. | `0003` | Hecha (13/12/2026) |
+| 2 | Categorías de ingreso marcadas «repartir»; reparto automático a los bolsillos; anular, reactivar y corregir con reversa; plata libre que se pasa a mano a bolsillos. | `0004` | Pendiente |
+| 3 | Naturaleza de las categorías de egreso; «te queda para gastar» y «te queda para ocio» en el Resumen; bolsillo Gustos; aviso al 80 %. | `0005` | Pendiente |
+| 4 | Subbolsillos con porcentajes, traslados entre bolsillos y bolsillo con monto fijo (Moto). | `0006` | Pendiente |
+
+## 7. Registro de cambios
+
+| Fecha | Cambio | Archivos | Decisión |
+|---|---|---|---|
+| 2026-12-13 | Copia de la v1.0; base, roles y nombres separados para la v2. | `.env.example`, `scripts/`, `db/migraciones/0002`, `tests/`, `README.md` | — |
+| 2026-12-13 | Preparada la v2: roles y bases creados, migraciones `0001` y `0002` aplicadas; 555 pruebas del backend y 99 del frontend aprobadas. | `db/migraciones/LEEME.md` | — |
+| 2026-12-13 | Diseño de la distribución automática del ingreso, en 4 etapas. | `docs/DECISIONES_ARQUITECTURA.md`, este documento | D-22 a D-29 |
+| 2026-12-13 | Etapa 1: planes de distribución (tablas `plan_distribucion` y `plan_porcion`, 5 plantillas, plan personalizado, plan en uso), API `/api/planes` y pantalla «Planes». Migración aplicada en `financia_v2` y `financia_v2_pruebas`. Pruebas: 610 del backend y 116 del frontend, todas aprobadas. Revisada en el navegador con el usuario de demostración (crear desde plantilla, editar, usar, archivar y reactivar). | `db/migraciones/0003_planes_distribucion.sql`, `app/entidades/plan.py`, `app/repositorios/planes.py`, `app/servicios/planes.py`, `app/servicios/plantillas_plan.py`, `app/rutas/planes.py`, `app/__init__.py`, `tests/test_planes.py`, `tests/test_permisos_bd.py`, `tests/test_restricciones_bd.py`, `frontend/src/api/planes.ts`, `frontend/src/api/tipos.ts`, `frontend/src/util/planes.ts`, `frontend/src/util/planes.test.ts`, `frontend/src/paginas/Planes.tsx`, `frontend/src/App.tsx`, `frontend/src/componentes/Plantilla.tsx` | D-22, D-23 |
+| 2026-12-13 | Cargados los datos de demostración (`ana`, `beto`, `carla` @demo.example) en `financia_v2`, con `scripts/cargar_datos_prueba.py`, para revisar la interfaz. Ana quedó con un plan de prueba «6 jarras (Eker)». | — | — |

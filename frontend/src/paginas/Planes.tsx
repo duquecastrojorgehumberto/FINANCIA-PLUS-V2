@@ -1,0 +1,354 @@
+// Pantalla de planes de distribución (v2, etapa 1: D-22 y D-23).
+//
+// Un plan dice cómo se reparte el ingreso: Necesidades 55 %, Educación 10 %...
+// Se crea partiendo de una plantilla (6 jarras, 50/30/20...) y se pueden cambiar
+// sus porcentajes, que deben sumar 100 %. Solo un plan está "en uso".
+//
+// En esta etapa todavía no se reparte ningún ingreso: eso llega en la etapa 2.
+import { useEffect, useState, type FormEvent } from "react";
+
+import { ErrorApi } from "../api/cliente";
+import { accionPlan, crearPlan, editarPlan, listarPlanes, listarPlantillas } from "../api/planes";
+import type { Naturaleza, Plan, Plantilla } from "../api/tipos";
+import { formatearPorcentaje } from "../util/formato";
+import { esPorcentajeValido, NOMBRE_NATURALEZA, porcentajeParaEnviar, sumarPorcentajes } from "../util/planes";
+
+function mensajeDe(e: unknown): string {
+  return e instanceof ErrorApi ? e.message : "Ocurrió un error inesperado.";
+}
+
+type Formulario = { modo: "cerrado" } | { modo: "nuevo" } | { modo: "editar"; plan: Plan };
+
+export function Planes() {
+  const [planes, setPlanes] = useState<Plan[]>([]);
+  const [plantillas, setPlantillas] = useState<Plantilla[]>([]);
+  const [verArchivados, setVerArchivados] = useState(false);
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [formulario, setFormulario] = useState<Formulario>({ modo: "cerrado" });
+
+  async function cargar() {
+    try {
+      const [listaPlanes, listaPlantillas] = await Promise.all([listarPlanes(true), listarPlantillas()]);
+      setPlanes(listaPlanes);
+      setPlantillas(listaPlantillas);
+    } catch (e) {
+      setError(mensajeDe(e));
+    } finally {
+      setCargando(false);
+    }
+  }
+
+  useEffect(() => {
+    void cargar();
+  }, []);
+
+  function abrirFormulario(nuevo: Formulario) {
+    setError(null);
+    setFormulario(nuevo);
+  }
+
+  async function alGuardar() {
+    setFormulario({ modo: "cerrado" });
+    await cargar();
+  }
+
+  const mostrados = verArchivados ? planes : planes.filter((p) => p.activo);
+  const hayEnUso = planes.some((p) => p.en_uso);
+
+  return (
+    <section>
+      <div className="titulo-con-acciones">
+        <h1>Planes de distribución</h1>
+        {formulario.modo === "cerrado" && (
+          <button type="button" onClick={() => abrirFormulario({ modo: "nuevo" })}>Nuevo plan</button>
+        )}
+      </div>
+      <p className="nota">
+        Un plan dice cómo repartir su ingreso. Las porciones de <strong>necesidad</strong> y de <strong>ocio</strong>{" "}
+        son plata para gastar en el mes; las de <strong>reserva</strong> se guardan en un bolsillo. Elija el plan
+        que quiere usar con «Usar este plan».
+      </p>
+      {!cargando && !hayEnUso && (
+        <p className="aviso" role="status">Todavía no tiene un plan en uso.</p>
+      )}
+
+      {formulario.modo !== "cerrado" && plantillas.length > 0 && (
+        <FormularioPlan
+          key={formulario.modo === "editar" ? formulario.plan.id_plan : "nuevo"}
+          plan={formulario.modo === "editar" ? formulario.plan : null}
+          plantillas={plantillas}
+          alGuardar={alGuardar}
+          alCancelar={() => setFormulario({ modo: "cerrado" })}
+        />
+      )}
+
+      <label className="casilla">
+        <input type="checkbox" checked={verArchivados} onChange={(e) => setVerArchivados(e.target.checked)} />
+        Mostrar también los planes archivados
+      </label>
+
+      {error && <p className="mensaje-error" role="alert">{error}</p>}
+
+      {cargando ? (
+        <p className="cargando">Cargando…</p>
+      ) : mostrados.length === 0 ? (
+        <p className="vacio">Todavía no tiene planes. Cree el primero con "Nuevo plan".</p>
+      ) : (
+        <div className="lista-tarjetas anchas">
+          {mostrados.map((p) => (
+            <TarjetaPlan key={p.id_plan} plan={p} alCambiar={cargar}
+                         alEditar={() => abrirFormulario({ modo: "editar", plan: p })} />
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Un plan
+// ---------------------------------------------------------------------------
+
+interface PropiedadesTarjeta {
+  plan: Plan;
+  alCambiar: () => Promise<void>;
+  alEditar: () => void;
+}
+
+function TarjetaPlan({ plan: p, alCambiar, alEditar }: PropiedadesTarjeta) {
+  const [error, setError] = useState<string | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+
+  async function ejecutar(accion: "usar" | "dejar-de-usar" | "archivar" | "reactivar") {
+    setError(null);
+    setOcupado(true);
+    try {
+      await accionPlan(p.id_plan, accion);
+      await alCambiar();
+    } catch (e) {
+      setError(mensajeDe(e));   // por ejemplo: "El plan está en uso. Ponga otro en uso..."
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  const clases = ["tarjeta", p.activo ? "" : "archivada"];
+  return (
+    <article className={clases.join(" ").trim()}>
+      <div className="cuenta-cabecera">
+        <h3>{p.nombre}</h3>
+        <span className="etiqueta">{!p.activo ? "Archivado" : p.en_uso ? "En uso" : "Sin usar"}</span>
+      </div>
+
+      <table className="tabla">
+        <tbody>
+          {p.porciones.map((porcion) => (
+            <tr key={porcion.id_porcion}>
+              <td>{porcion.nombre}</td>
+              <td className="ayuda">{NOMBRE_NATURALEZA[porcion.naturaleza]}</td>
+              <td className="numero">{formatearPorcentaje(porcion.porcentaje)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      {p.aviso && <p className="aviso" role="status">{p.aviso}</p>}
+      {error && <p className="mensaje-error" role="alert">{error}</p>}
+
+      <div className="acciones">
+        {p.activo && !p.en_uso && (
+          <button type="button" className="boton-enlace" disabled={ocupado} onClick={() => void ejecutar("usar")}>
+            Usar este plan
+          </button>
+        )}
+        {p.en_uso && (
+          <button type="button" className="boton-enlace" disabled={ocupado}
+                  onClick={() => void ejecutar("dejar-de-usar")}>
+            Dejar de usar
+          </button>
+        )}
+        {p.activo && (
+          <button type="button" className="boton-enlace" disabled={ocupado}
+                  onClick={() => { setError(null); alEditar(); }}>
+            Editar
+          </button>
+        )}
+        <button type="button" className="boton-enlace" disabled={ocupado}
+                onClick={() => void ejecutar(p.activo ? "archivar" : "reactivar")}>
+          {p.activo ? "Archivar" : "Reactivar"}
+        </button>
+      </div>
+    </article>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Crear (desde una plantilla) o editar un plan
+// ---------------------------------------------------------------------------
+
+/** Una fila del formulario. "clave" solo sirve para que React distinga las filas. */
+interface Fila {
+  clave: number;
+  id_porcion?: number;
+  nombre: string;
+  naturaleza: Naturaleza;
+  porcentaje: string;   // lo que el usuario escribe: "55" o "12,5"
+}
+
+let siguienteClave = 1;
+
+function filasDePlantilla(plantilla: Plantilla): Fila[] {
+  return plantilla.porciones.map((p) => ({
+    clave: siguienteClave++, nombre: p.nombre, naturaleza: p.naturaleza, porcentaje: formatearCampo(p.porcentaje),
+  }));
+}
+
+/** "55.00" → "55"   "12.50" → "12,5"   (valor de la API para un campo) */
+function formatearCampo(porcentaje: string): string {
+  return formatearPorcentaje(porcentaje).replace(" %", "");
+}
+
+interface PropiedadesFormulario {
+  plan: Plan | null;   // null = nuevo
+  plantillas: Plantilla[];
+  alGuardar: () => Promise<void>;
+  alCancelar: () => void;
+}
+
+function FormularioPlan({ plan, plantillas, alGuardar, alCancelar }: PropiedadesFormulario) {
+  const [codigo, setCodigo] = useState(plantillas[0].codigo);
+  const [nombre, setNombre] = useState(plan?.nombre ?? plantillas[0].nombre);
+  const [filas, setFilas] = useState<Fila[]>(() =>
+    plan
+      ? plan.porciones.map((p) => ({
+          clave: siguienteClave++, id_porcion: p.id_porcion, nombre: p.nombre, naturaleza: p.naturaleza,
+          porcentaje: formatearCampo(p.porcentaje),
+        }))
+      : filasDePlantilla(plantillas[0]),
+  );
+  const [error, setError] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
+
+  function elegirPlantilla(nuevoCodigo: string) {
+    const plantilla = plantillas.find((p) => p.codigo === nuevoCodigo);
+    if (!plantilla) return;
+    setCodigo(nuevoCodigo);
+    setNombre(plantilla.nombre);
+    setFilas(filasDePlantilla(plantilla));
+  }
+
+  function cambiarFila(clave: number, cambios: Partial<Fila>) {
+    setFilas((actuales) => actuales.map((f) => (f.clave === clave ? { ...f, ...cambios } : f)));
+  }
+
+  function agregarFila() {
+    setFilas((actuales) => [...actuales, { clave: siguienteClave++, nombre: "", naturaleza: "RESERVA", porcentaje: "" }]);
+  }
+
+  function quitarFila(clave: number) {
+    setFilas((actuales) => actuales.filter((f) => f.clave !== clave));
+  }
+
+  const suma = sumarPorcentajes(filas.map((f) => f.porcentaje));
+  const sumaCorrecta = suma === "100.00";
+
+  async function enviar(evento: FormEvent) {
+    evento.preventDefault();
+    if (filas.some((f) => !esPorcentajeValido(f.porcentaje))) {
+      setError("Cada porcentaje debe ser un número mayor que 0 y máximo 100, con hasta 2 decimales. Por ejemplo: 12,5");
+      return;
+    }
+    setError(null);
+    setEnviando(true);
+    const porciones = filas.map((f) => ({
+      ...(f.id_porcion !== undefined ? { id_porcion: f.id_porcion } : {}),
+      nombre: f.nombre,
+      naturaleza: f.naturaleza,
+      porcentaje: porcentajeParaEnviar(f.porcentaje),
+    }));
+    try {
+      if (plan) await editarPlan(plan.id_plan, nombre, porciones);
+      else await crearPlan(nombre, porciones);
+      await alGuardar();
+    } catch (e) {
+      setError(mensajeDe(e));   // por ejemplo: "Los porcentajes suman 90.00 %; deben sumar exactamente 100 %."
+      setEnviando(false);
+    }
+  }
+
+  return (
+    <form className="tarjeta formulario-ancho" onSubmit={enviar}>
+      <h2>{plan ? `Editar "${plan.nombre}"` : "Nuevo plan"}</h2>
+      <div className="campos">
+        {plan === null && (
+          <label>
+            Partir de la plantilla
+            <select value={codigo} onChange={(e) => elegirPlantilla(e.target.value)}>
+              {plantillas.map((p) => (
+                <option key={p.codigo} value={p.codigo}>{p.nombre}</option>
+              ))}
+            </select>
+          </label>
+        )}
+        <label>
+          Nombre del plan
+          <input type="text" value={nombre} onChange={(e) => setNombre(e.target.value)} required />
+        </label>
+      </div>
+
+      <table className="tabla">
+        <thead>
+          <tr>
+            <th>Porción</th>
+            <th>Naturaleza</th>
+            <th>Porcentaje</th>
+            <th />
+          </tr>
+        </thead>
+        <tbody>
+          {filas.map((f) => (
+            <tr key={f.clave}>
+              <td>
+                <input type="text" aria-label="Nombre de la porción" value={f.nombre} required
+                       onChange={(e) => cambiarFila(f.clave, { nombre: e.target.value })} />
+              </td>
+              <td>
+                {/* La naturaleza de una porción guardada no cambia (D-23): se quita y se agrega otra. */}
+                <select aria-label="Naturaleza" value={f.naturaleza} disabled={f.id_porcion !== undefined}
+                        onChange={(e) => cambiarFila(f.clave, { naturaleza: e.target.value as Naturaleza })}>
+                  {(Object.keys(NOMBRE_NATURALEZA) as Naturaleza[]).map((n) => (
+                    <option key={n} value={n}>{NOMBRE_NATURALEZA[n]}</option>
+                  ))}
+                </select>
+              </td>
+              <td>
+                <input type="text" inputMode="decimal" aria-label="Porcentaje" value={f.porcentaje} required
+                       onChange={(e) => cambiarFila(f.clave, { porcentaje: e.target.value })} />
+              </td>
+              <td>
+                <button type="button" className="boton-enlace" onClick={() => quitarFila(f.clave)}
+                        disabled={filas.length === 1}>
+                  Quitar
+                </button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <div className="acciones">
+        <button type="button" className="boton-secundario" onClick={agregarFila}>Agregar porción</button>
+        <span className={sumaCorrecta ? "ayuda" : "mensaje-error"} role="status">
+          Suma: {formatearPorcentaje(suma)}{sumaCorrecta ? "" : " (debe ser 100 %)"}
+        </span>
+      </div>
+
+      {error && <p className="mensaje-error" role="alert">{error}</p>}
+      <div className="acciones">
+        <button type="submit" disabled={enviando || !sumaCorrecta}>{enviando ? "Guardando…" : "Guardar"}</button>
+        <button type="button" className="boton-secundario" onClick={alCancelar} disabled={enviando}>Cancelar</button>
+      </div>
+    </form>
+  );
+}

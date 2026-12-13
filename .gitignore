@@ -1,0 +1,25 @@
+# Secretos y configuración local
+.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# Editor y sistema
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Resultado local de las pruebas
+tests/ultimo_resultado.txt
+
+# Interfaz (frontend/): dependencias instaladas y compilación
+frontend/node_modules/
+frontend/dist/
+
+# Configuración local de Claude Code (servidores de vista previa, permisos)
+.claude/
