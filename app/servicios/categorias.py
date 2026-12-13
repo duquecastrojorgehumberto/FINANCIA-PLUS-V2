@@ -17,7 +17,7 @@ Reglas que aplica
 import psycopg
 from psycopg import errors
 
-from app.entidades.categoria import Categoria, RamaCategoria, TipoCategoria
+from app.entidades.categoria import Categoria, NaturalezaGasto, RamaCategoria, TipoCategoria
 from app.errores import ErrorNegocio, NoEncontrado
 from app.repositorios.categorias import CategoriaRepositorio
 
@@ -116,6 +116,23 @@ class CategoriaServicio:
                 raise ErrorNegocio("Las subcategorías heredan la casilla «repartir» de su categoría. "
                                    "Márquela en la categoría principal.")
             self.categorias.cambiar_se_reparte(id_usuario, id_categoria, se_reparte)
+        return self.obtener(id_usuario, id_categoria)
+
+    def cambiar_naturaleza(self, id_usuario: int, id_categoria: int, naturaleza: str) -> Categoria:
+        """v2 (D-27): necesidad, ocio o ninguna. Solo en una categoría raíz de EGRESO;
+        sus subcategorías heredan. Cuenta desde el mes actual: un mes cerrado no cambia (D-28)."""
+        try:
+            valor = NaturalezaGasto(naturaleza)
+        except ValueError:
+            raise ErrorNegocio("La naturaleza debe ser NECESIDAD, OCIO o NINGUNA.") from None
+        with self.con.transaction():
+            categoria = self._bloquear(id_usuario, id_categoria)
+            if categoria.tipo != TipoCategoria.EGRESO:
+                raise ErrorNegocio("Solo las categorías de egreso son necesidad u ocio.")
+            if categoria.es_subcategoria():
+                raise ErrorNegocio("Las subcategorías heredan la naturaleza de su categoría. "
+                                   "Cámbiela en la categoría principal.")
+            self.categorias.cambiar_naturaleza(id_usuario, id_categoria, valor)
         return self.obtener(id_usuario, id_categoria)
 
     def desactivar(self, id_usuario: int, id_categoria: int) -> tuple[Categoria, int]:

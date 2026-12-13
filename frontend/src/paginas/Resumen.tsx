@@ -9,20 +9,24 @@
 // y en un anillo. Debajo quedan las tablas: muestran los mismos datos de forma accesible
 // (se pueden leer con un lector de pantalla y copiar).
 //
+// v2 (D-28): debajo de los indicadores, "Este mes con su plan": lo que queda para
+// necesidades y para ocio, con el aviso al 80 % y el bolsillo Gustos.
+//
 // La pantalla no calcula nada: todos los números (también los porcentajes) vienen ya
 // calculados de la API.
 import { useEffect, useState, type FormEvent } from "react";
 
 import { listarCategorias } from "../api/categorias";
 import { ErrorApi } from "../api/cliente";
+import { consultarMesConPlan } from "../api/distribucion";
 import { consultarMensual, consultarResumen } from "../api/resumen";
-import type { RespuestaResumen, TotalCategoria, TotalMes } from "../api/tipos";
+import type { MesConPlan, RespuestaResumen, TotalCategoria, TotalMes } from "../api/tipos";
 import { coloresPorId } from "../graficos/colores";
 import { prepararCategorias, prepararMeses } from "../graficos/datos";
 import { GraficoCategorias } from "../graficos/GraficoCategorias";
 import { GraficoDona } from "../graficos/GraficoDona";
 import { GraficoMensual } from "../graficos/GraficoMensual";
-import { esNegativo, formatearDinero, formatearFecha } from "../util/formato";
+import { esNegativo, formatearDinero, formatearFecha, formatearMes, formatearPorcentaje } from "../util/formato";
 
 export function Resumen() {
   const [resumen, setResumen] = useState<RespuestaResumen | null>(null);
@@ -32,6 +36,7 @@ export function Resumen() {
   const [hasta, setHasta] = useState("");
   const [meses, setMeses] = useState<TotalMes[]>([]);
   const [colores, setColores] = useState<Map<number, string>>(new Map());
+  const [mesConPlan, setMesConPlan] = useState<MesConPlan | null>(null);
 
   async function cargar(fechaDesde?: string, fechaHasta?: string) {
     setCargando(true);
@@ -52,9 +57,10 @@ export function Resumen() {
     void cargar();   // al abrir: el mes actual
     // Lo que no depende del periodo: los últimos 6 meses y los colores de las categorías
     // (por orden de creación, con las desactivadas, para que cada una tenga siempre su color).
-    Promise.all([consultarMensual(6), listarCategorias("EGRESO", true)])
-      .then(([totales, ramas]) => {
+    Promise.all([consultarMensual(6), listarCategorias("EGRESO", true), consultarMesConPlan()])
+      .then(([totales, ramas, mes]) => {
         setMeses(totales);
+        setMesConPlan(mes);
         setColores(coloresPorId(ramas.map((r) => r.id_categoria)));
       })
       .catch((e: unknown) => setError(e instanceof ErrorApi ? e.message : "No se pudieron cargar los gráficos."));
@@ -70,6 +76,7 @@ export function Resumen() {
       <h1>Resumen</h1>
 
       {resumen && <Indicadores datos={resumen.indicadores} />}
+      {mesConPlan && <EsteMes datos={mesConPlan} />}
 
       {meses.length > 0 && (
         <div className="tarjeta bloque-grafico">
@@ -112,6 +119,48 @@ function Indicadores({ datos }: { datos: RespuestaResumen["indicadores"] }) {
         </p>
       )}
     </>
+  );
+}
+
+/** v2 (D-28): lo que queda del mes para necesidades y ocio, según lo repartido. */
+function EsteMes({ datos }: { datos: MesConPlan }) {
+  const { necesidades, ocio } = datos;
+  if (!datos.tiene_plan && datos.repartido === "0.00") {
+    return (
+      <p className="ayuda">
+        Para ver cuánto le queda para gastar y para ocio, elija un plan en «Planes» y marque «Repartir»
+        en sus categorías de ingreso.
+      </p>
+    );
+  }
+  // Number() aquí solo decide el ANCHO de la barra (un dibujo), no un valor de dinero.
+  const usado = ocio.porcentaje_usado === null ? 0 : Math.min(100, Number(ocio.porcentaje_usado));
+  return (
+    <div className="tarjeta este-mes">
+      <h2>Este mes con su plan ({formatearMes(datos.mes, true)})</h2>
+      <div className="indicadores">
+        <Cifra titulo="Queda para gastar (necesidades)" valor={necesidades.queda} />
+        <Cifra titulo="Queda para ocio" valor={ocio.queda} destacar />
+        {datos.gustos !== null && <Cifra titulo="Bolsillo Gustos" valor={datos.gustos} />}
+      </div>
+      <p className="ayuda">
+        Necesidades: gastó {formatearDinero(necesidades.gastado)} de {formatearDinero(necesidades.asignado)} repartidos.
+      </p>
+      <div className="progreso">
+        <div className="barra" role="progressbar" aria-valuenow={usado} aria-valuemin={0} aria-valuemax={100}
+             aria-label="Ocio usado">
+          <div className={esNegativo(ocio.queda) ? "relleno pasado" : "relleno"} style={{ width: `${usado}%` }} />
+        </div>
+        <span className="ayuda">
+          Ocio: gastó {formatearDinero(ocio.gastado)} de {formatearDinero(ocio.limite)}
+          {ocio.porcentaje_usado !== null && ` (${formatearPorcentaje(ocio.porcentaje_usado)})`}
+          {ocio.deuda_anterior !== "0.00" &&
+            ` · ya descontados ${formatearDinero(ocio.deuda_anterior)} que se pasó el mes anterior`}
+        </span>
+      </div>
+      {ocio.aviso && <p className="aviso" role="status">{ocio.aviso}</p>}
+      <p className="ayuda">Lo que sobre del ocio al terminar el mes pasa al bolsillo Gustos.</p>
+    </div>
   );
 }
 

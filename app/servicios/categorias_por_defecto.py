@@ -7,7 +7,7 @@ su id_usuario; no es un dato que se cargue una sola vez en la base.
 Formato: tipo -> lista de (categoría, [subcategorías]).
 """
 
-from app.entidades.categoria import TipoCategoria
+from app.entidades.categoria import NaturalezaGasto, TipoCategoria
 
 CATEGORIAS_POR_DEFECTO: dict[TipoCategoria, list[tuple[str, list[str]]]] = {
     TipoCategoria.INGRESO: [
@@ -28,4 +28,9 @@ CATEGORIAS_POR_DEFECTO: dict[TipoCategoria, list[tuple[str, list[str]]]] = {
         ("Impuestos y comisiones", ["4×1.000", "Comisiones bancarias"]),
         ("Otros gastos", []),
     ],
+}
+
+# v2 (D-27): naturaleza de las raíces de egreso que no son NECESIDAD.
+NATURALEZA_POR_DEFECTO: dict[str, NaturalezaGasto] = {
+    "Entretenimiento": NaturalezaGasto.OCIO,
 }

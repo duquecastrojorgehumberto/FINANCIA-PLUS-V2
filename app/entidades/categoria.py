@@ -21,6 +21,17 @@ class TipoCategoria(StrEnum):
     EGRESO = "EGRESO"
 
 
+class NaturalezaGasto(StrEnum):
+    """v2 (D-27): a qué límite cuenta un egreso. Solo la tienen las raíces de egreso.
+
+    NINGUNA = no cuenta en ningún límite (por ejemplo, ropa pagada con un bolsillo).
+    """
+
+    NECESIDAD = "NECESIDAD"
+    OCIO = "OCIO"
+    NINGUNA = "NINGUNA"
+
+
 @dataclass(frozen=True)
 class Categoria:
     id_categoria: int
@@ -31,6 +42,7 @@ class Categoria:
     activa: bool
     creado_en: datetime
     se_reparte: bool = False   # v2 (D-24): solo raíces de INGRESO; las subcategorías heredan
+    naturaleza: NaturalezaGasto | None = None   # v2 (D-27): solo raíces de EGRESO; las subcategorías heredan
 
     def es_subcategoria(self) -> bool:
         """True si tiene padre (segundo nivel, RN-21)."""
@@ -44,6 +56,7 @@ class Categoria:
             "tipo": str(self.tipo),
             "activa": self.activa,
             "se_reparte": self.se_reparte,
+            "naturaleza": self.naturaleza,
         }
 
 

@@ -2,7 +2,7 @@
 
 import psycopg
 
-from app.entidades.categoria import Categoria, TipoCategoria
+from app.entidades.categoria import Categoria, NaturalezaGasto, TipoCategoria
 
 
 class CategoriaRepositorio:
@@ -11,8 +11,9 @@ class CategoriaRepositorio:
 
     @staticmethod
     def _a_entidad(fila: dict) -> Categoria:
-        """Convierte una fila en Categoria; el tipo pasa de texto a TipoCategoria."""
-        return Categoria(**{**fila, "tipo": TipoCategoria(fila["tipo"])})
+        """Convierte una fila en Categoria; el tipo (y la naturaleza) pasan de texto a su enum."""
+        naturaleza = NaturalezaGasto(fila["naturaleza"]) if fila["naturaleza"] else None
+        return Categoria(**{**fila, "tipo": TipoCategoria(fila["tipo"]), "naturaleza": naturaleza})
 
     # ------------------------------------------------------------------
     # Lectura
@@ -22,7 +23,7 @@ class CategoriaRepositorio:
         """Todas las categorías del usuario: primero las raíces, luego las subcategorías."""
         filas = self.con.execute(
             """
-            SELECT id_categoria, id_usuario, id_padre, nombre, tipo, activa, creado_en, se_reparte
+            SELECT id_categoria, id_usuario, id_padre, nombre, tipo, activa, creado_en, se_reparte, naturaleza
               FROM categoria
              WHERE id_usuario = %s
              ORDER BY tipo, id_padre NULLS FIRST, lower(nombre)
@@ -34,7 +35,7 @@ class CategoriaRepositorio:
     def obtener(self, id_usuario: int, id_categoria: int) -> Categoria | None:
         fila = self.con.execute(
             """
-            SELECT id_categoria, id_usuario, id_padre, nombre, tipo, activa, creado_en, se_reparte
+            SELECT id_categoria, id_usuario, id_padre, nombre, tipo, activa, creado_en, se_reparte, naturaleza
               FROM categoria
              WHERE id_usuario = %s
                AND id_categoria = %s
@@ -52,7 +53,7 @@ class CategoriaRepositorio:
         """
         fila = self.con.execute(
             """
-            SELECT id_categoria, id_usuario, id_padre, nombre, tipo, activa, creado_en, se_reparte
+            SELECT id_categoria, id_usuario, id_padre, nombre, tipo, activa, creado_en, se_reparte, naturaleza
               FROM categoria
              WHERE id_usuario = %s
                AND id_categoria = %s
@@ -70,7 +71,7 @@ class CategoriaRepositorio:
         """
         fila = self.con.execute(
             """
-            SELECT id_categoria, id_usuario, id_padre, nombre, tipo, activa, creado_en, se_reparte
+            SELECT id_categoria, id_usuario, id_padre, nombre, tipo, activa, creado_en, se_reparte, naturaleza
               FROM categoria
              WHERE id_usuario = %s
                AND id_categoria = %s
@@ -85,14 +86,19 @@ class CategoriaRepositorio:
     # ------------------------------------------------------------------
 
     def insertar(self, id_usuario: int, nombre: str, tipo: TipoCategoria,
-                 id_padre: int | None = None) -> Categoria:
+                 id_padre: int | None = None, naturaleza: NaturalezaGasto | None = None) -> Categoria:
+        """naturaleza: solo para una raíz de EGRESO (D-27); si no se da, NECESIDAD."""
+        if tipo == TipoCategoria.EGRESO and id_padre is None:
+            naturaleza = naturaleza or NaturalezaGasto.NECESIDAD
+        else:
+            naturaleza = None
         fila = self.con.execute(
             """
-            INSERT INTO categoria (id_usuario, id_padre, nombre, tipo)
-            VALUES (%s, %s, %s, %s)
-            RETURNING id_categoria, id_usuario, id_padre, nombre, tipo, activa, creado_en, se_reparte
+            INSERT INTO categoria (id_usuario, id_padre, nombre, tipo, naturaleza)
+            VALUES (%s, %s, %s, %s, %s)
+            RETURNING id_categoria, id_usuario, id_padre, nombre, tipo, activa, creado_en, se_reparte, naturaleza
             """,
-            (id_usuario, id_padre, nombre, str(tipo)),
+            (id_usuario, id_padre, nombre, str(tipo), naturaleza),
         ).fetchone()
         return self._a_entidad(fila)
 
@@ -108,6 +114,13 @@ class CategoriaRepositorio:
         self.con.execute(
             "UPDATE categoria SET se_reparte = %s WHERE id_usuario = %s AND id_categoria = %s",
             (se_reparte, id_usuario, id_categoria),
+        )
+
+    def cambiar_naturaleza(self, id_usuario: int, id_categoria: int, naturaleza: NaturalezaGasto) -> None:
+        """v2 (D-27): necesidad, ocio o ninguna (solo raíces de egreso)."""
+        self.con.execute(
+            "UPDATE categoria SET naturaleza = %s WHERE id_usuario = %s AND id_categoria = %s",
+            (naturaleza, id_usuario, id_categoria),
         )
 
     def se_reparte(self, id_usuario: int, id_categoria: int) -> bool:

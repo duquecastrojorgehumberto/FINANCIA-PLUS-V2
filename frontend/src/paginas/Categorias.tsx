@@ -9,10 +9,12 @@
 //   * No se borra: se desactiva, y con la raíz se desactivan sus subcategorías (RN-25).
 //   * v2 (D-24): una raíz de ingreso puede marcarse «Repartir»: lo que entra en ella
 //     (y en sus subcategorías) se reparte con el plan en uso.
+//   * v2 (D-27): cada raíz de egreso es necesidad, ocio o ninguna; sus subcategorías heredan.
 // Después de cada acción se vuelve a pedir el árbol a la API.
 import { useEffect, useState, type FormEvent } from "react";
 
 import {
+  cambiarNaturaleza,
   crearCategoria,
   crearSubcategoria,
   desactivarCategoria,
@@ -22,7 +24,13 @@ import {
   renombrarCategoria,
 } from "../api/categorias";
 import { ErrorApi } from "../api/cliente";
-import type { Categoria, RamaCategoria, TipoCategoria } from "../api/tipos";
+import type { Categoria, NaturalezaGasto, RamaCategoria, TipoCategoria } from "../api/tipos";
+
+const NOMBRE_NATURALEZA_GASTO: Record<NaturalezaGasto, string> = {
+  NECESIDAD: "Necesidad",
+  OCIO: "Ocio",
+  NINGUNA: "No cuenta",
+};
 
 function mensajeDe(e: unknown): string {
   return e instanceof ErrorApi ? e.message : "Ocurrió un error inesperado.";
@@ -118,8 +126,22 @@ export function Categorias() {
     }
   }
 
+  async function cambiarNaturalezaDe(categoria: Categoria, naturaleza: NaturalezaGasto) {
+    limpiarMensajes();
+    setOcupada(categoria.id_categoria);
+    try {
+      await cambiarNaturaleza(categoria.id_categoria, naturaleza);
+      await cargar();
+    } catch (e) {
+      setError(mensajeDe(e));
+    } finally {
+      setOcupada(null);
+    }
+  }
+
   const acciones: Acciones = {
     ocupada,
+    cambiarNaturaleza: (c, naturaleza) => void cambiarNaturalezaDe(c, naturaleza),
     cambiarReparto: (c, seReparte) => void cambiarReparto(c, seReparte),
     renombrar: (c, nombre) => guardarYRecargar(() => renombrarCategoria(c.id_categoria, nombre)),
     agregarSubcategoria: (padre, nombre) => guardarYRecargar(() => crearSubcategoria(nombre, padre.id_categoria)),
@@ -177,6 +199,7 @@ export function Categorias() {
 interface Acciones {
   ocupada: number | null;
   cambiarReparto: (categoria: Categoria, seReparte: boolean) => void;
+  cambiarNaturaleza: (categoria: Categoria, naturaleza: NaturalezaGasto) => void;
   renombrar: (categoria: Categoria, nombre: string) => Promise<void>;
   agregarSubcategoria: (padre: Categoria, nombre: string) => Promise<void>;
   desactivar: (categoria: Categoria, subcategoriasActivas: number) => void;
@@ -259,6 +282,15 @@ function FilaCategoria({ categoria, esRaiz, subcategoriasActivas, acciones }: Pr
                    onChange={(e) => acciones.cambiarReparto(categoria, e.target.checked)} />
             Repartir
           </label>
+        )}
+        {esRaiz && categoria.naturaleza !== null && categoria.activa && (
+          <select aria-label="Naturaleza del gasto" value={categoria.naturaleza} disabled={ocupada}
+                  title="Necesidad y ocio cuentan en lo que le queda del mes; «No cuenta», en ninguno."
+                  onChange={(e) => acciones.cambiarNaturaleza(categoria, e.target.value as NaturalezaGasto)}>
+            {(Object.keys(NOMBRE_NATURALEZA_GASTO) as NaturalezaGasto[]).map((n) => (
+              <option key={n} value={n}>{NOMBRE_NATURALEZA_GASTO[n]}</option>
+            ))}
+          </select>
         )}
         {categoria.activa && (
           <button type="button" className="boton-enlace" onClick={() => setRenombrando(true)} disabled={ocupada}>

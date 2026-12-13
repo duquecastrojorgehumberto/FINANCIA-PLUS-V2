@@ -20,6 +20,7 @@ from app.rutas.autenticacion import autenticacion_bp
 from app.rutas.bolsillos import bolsillos_bp
 from app.rutas.categorias import categorias_bp
 from app.rutas.cuentas import cuentas_bp
+from app.rutas.distribucion import distribucion_bp
 from app.rutas.movimientos import movimientos_bp
 from app.rutas.planes import planes_bp
 from app.rutas.resumen import resumen_bp
@@ -62,5 +63,6 @@ def create_app(config: Config | None = None, bd: BaseDatos | None = None) -> Fla
     app.register_blueprint(ajustes_bp)
     app.register_blueprint(bolsillos_bp)
     app.register_blueprint(planes_bp)
+    app.register_blueprint(distribucion_bp)
     app.register_blueprint(resumen_bp)
     return app

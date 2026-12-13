@@ -11,6 +11,7 @@
     POST /api/categorias/<id>/desactivar       -> 200 {categoria, subcategorias_desactivadas}
     POST /api/categorias/<id>/reactivar        -> 200 {categoria}
     POST /api/categorias/<id>/reparto          -> 200 {categoria}   {se_reparte: true | false}   (v2, D-24)
+    POST /api/categorias/<id>/naturaleza       -> 200 {categoria}   {naturaleza: NECESIDAD | OCIO | NINGUNA}   (v2, D-27)
 
 Una categoría de otro usuario responde 404 (RN-06).
 """
@@ -82,6 +83,15 @@ def marcar_reparto(id_usuario, id_categoria):
     if not isinstance(se_reparte, bool):
         raise ErrorNegocio("El campo 'se_reparte' debe ser true o false.")
     return jsonify(categoria=_servicio().marcar_reparto(id_usuario, id_categoria, se_reparte).datos_publicos())
+
+
+@categorias_bp.post("/<int:id_categoria>/naturaleza")
+@requiere_sesion
+def cambiar_naturaleza(id_usuario, id_categoria):
+    datos = entrada.leer_cuerpo()
+    entrada.solo_campos(datos, "naturaleza")
+    categoria = _servicio().cambiar_naturaleza(id_usuario, id_categoria, entrada.texto(datos, "naturaleza"))
+    return jsonify(categoria=categoria.datos_publicos())
 
 
 @categorias_bp.post("/<int:id_categoria>/reactivar")

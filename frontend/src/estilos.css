@@ -1016,3 +1016,12 @@ a:focus-visible {
 .campo-porcentaje {
   width: 5rem;
 }
+
+/* v2: "Este mes con su plan" en el Resumen. */
+.este-mes {
+  margin-top: 1rem;
+}
+
+.relleno.pasado {
+  background: var(--color-negativo);
+}

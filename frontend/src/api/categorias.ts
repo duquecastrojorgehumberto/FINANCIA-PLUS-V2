@@ -1,6 +1,6 @@
 // Llamadas a las categorías (app/rutas/categorias.py). Una función por ruta de la API.
 import { api } from "./cliente";
-import type { Categoria, RamaCategoria, TipoCategoria } from "./tipos";
+import type { Categoria, NaturalezaGasto, RamaCategoria, TipoCategoria } from "./tipos";
 
 /** El árbol de un tipo. Sin inactivas, la API devuelve solo las activas. */
 export async function listarCategorias(tipo: TipoCategoria, incluirInactivas = false): Promise<RamaCategoria[]> {
@@ -35,6 +35,12 @@ export async function desactivarCategoria(idCategoria: number): Promise<number> 
 /** v2 (D-24): la casilla «repartir» de una categoría raíz de ingreso. */
 export async function marcarReparto(idCategoria: number, seReparte: boolean): Promise<Categoria> {
   return (await api.post<{ categoria: Categoria }>(`/categorias/${idCategoria}/reparto`, { se_reparte: seReparte }))
+    .categoria;
+}
+
+/** v2 (D-27): necesidad, ocio o ninguna, en una categoría raíz de egreso. */
+export async function cambiarNaturaleza(idCategoria: number, naturaleza: NaturalezaGasto): Promise<Categoria> {
+  return (await api.post<{ categoria: Categoria }>(`/categorias/${idCategoria}/naturaleza`, { naturaleza }))
     .categoria;
 }
 

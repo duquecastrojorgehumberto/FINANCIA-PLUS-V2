@@ -24,7 +24,7 @@ from app.entidades.usuario import Usuario
 from app.errores import ErrorNegocio, NoAutenticado, NoEncontrado
 from app.repositorios.categorias import CategoriaRepositorio
 from app.repositorios.usuarios import UsuarioRepositorio
-from app.servicios.categorias_por_defecto import CATEGORIAS_POR_DEFECTO
+from app.servicios.categorias_por_defecto import CATEGORIAS_POR_DEFECTO, NATURALEZA_POR_DEFECTO
 
 LONGITUD_MINIMA_CLAVE = 8
 MENSAJE_CREDENCIALES = "Correo o contraseña incorrectos."
@@ -123,6 +123,7 @@ class AutenticacionServicio:
         """Inserta cada categoría raíz y, con su id, sus subcategorías (mismo tipo, RN-23)."""
         for tipo, categorias in CATEGORIAS_POR_DEFECTO.items():
             for nombre_raiz, subcategorias in categorias:
-                raiz = self.categorias.insertar(id_usuario, nombre_raiz, tipo)
+                raiz = self.categorias.insertar(id_usuario, nombre_raiz, tipo,
+                                                naturaleza=NATURALEZA_POR_DEFECTO.get(nombre_raiz))
                 for nombre_sub in subcategorias:
                     self.categorias.insertar(id_usuario, nombre_sub, tipo, id_padre=raiz.id_categoria)

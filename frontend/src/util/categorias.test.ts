@@ -5,9 +5,9 @@ import type { Categoria, RamaCategoria } from "../api/tipos";
 import { ramasUtilizables } from "./categorias";
 
 const sub = (id: number, activa: boolean): Categoria =>
-  ({ id_categoria: id, id_padre: 1, nombre: `S${id}`, tipo: "EGRESO", activa, se_reparte: false });
+  ({ id_categoria: id, id_padre: 1, nombre: `S${id}`, tipo: "EGRESO", activa, se_reparte: false, naturaleza: null });
 const rama = (id: number, activa: boolean, subcategorias: Categoria[]): RamaCategoria =>
-  ({ id_categoria: id, id_padre: null, nombre: `R${id}`, tipo: "EGRESO", activa, se_reparte: false, subcategorias });
+  ({ id_categoria: id, id_padre: null, nombre: `R${id}`, tipo: "EGRESO", activa, se_reparte: false, naturaleza: "NECESIDAD", subcategorias });
 
 const arbol = [rama(1, true, [sub(11, true), sub(12, false)]), rama(2, false, [sub(21, false)])];
 const ids = (rs: RamaCategoria[]) => rs.flatMap((r) => [r.id_categoria, ...r.subcategorias.map((s) => s.id_categoria)]);

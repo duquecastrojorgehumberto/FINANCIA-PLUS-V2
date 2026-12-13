@@ -95,6 +95,9 @@ export interface DatosCuenta {
 /** RN-20. */
 export type TipoCategoria = "INGRESO" | "EGRESO";
 
+/** v2 (D-27): a qué límite cuenta un egreso. NINGUNA = a ninguno. */
+export type NaturalezaGasto = "NECESIDAD" | "OCIO" | "NINGUNA";
+
 export interface Categoria {
   id_categoria: number;
   id_padre: number | null;   // null = categoría raíz
@@ -102,6 +105,7 @@ export interface Categoria {
   tipo: TipoCategoria;
   activa: boolean;           // false = desactivada (RN-25)
   se_reparte: boolean;       // v2 (D-24): solo raíces de ingreso; las subcategorías heredan
+  naturaleza: NaturalezaGasto | null;   // v2 (D-27): solo raíces de egreso; las subcategorías heredan
 }
 
 /** Una categoría raíz con sus subcategorías: el árbol tiene solo dos niveles (RN-21). */
@@ -267,4 +271,22 @@ export interface RespuestaMovimiento {
   movimiento: Movimiento;
   reparto: Reparto[];
   avisos: string[];
+}
+
+/** Necesidades y ocio del mes con el plan (GET /api/distribucion, v2 D-28). */
+export interface MesConPlan {
+  mes: string;            // "2026-12"
+  tiene_plan: boolean;
+  repartido: Dinero;
+  necesidades: { asignado: Dinero; gastado: Dinero; queda: Dinero };
+  ocio: {
+    asignado: Dinero;
+    deuda_anterior: Dinero;   // lo que se pasó el mes anterior y Gustos no cubrió
+    limite: Dinero;
+    gastado: Dinero;
+    queda: Dinero;
+    porcentaje_usado: Porcentaje | null;
+    aviso: string | null;
+  };
+  gustos: Dinero | null;  // valor del bolsillo Gustos (null si no existe)
 }

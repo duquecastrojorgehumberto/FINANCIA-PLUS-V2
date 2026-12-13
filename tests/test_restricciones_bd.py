@@ -96,10 +96,10 @@ def m(con):
         efectivo=insertar(con, "cuenta", id_usuario=u1, nombre="Efectivo", tipo="EFECTIVO"),
         cuenta_u2=insertar(con, "cuenta", id_usuario=u2, nombre="Nequi", tipo="BILLETERA_DIGITAL"),
         cat_ing=insertar(con, "categoria", id_usuario=u1, nombre="Salario", tipo="INGRESO"),
-        cat_egr=insertar(con, "categoria", id_usuario=u1, nombre="Comida", tipo="EGRESO"),
-        cat_cargos=insertar(con, "categoria", id_usuario=u1, nombre="Impuestos y comisiones", tipo="EGRESO"),
+        cat_egr=insertar(con, "categoria", id_usuario=u1, nombre="Comida", tipo="EGRESO", naturaleza="NECESIDAD"),
+        cat_cargos=insertar(con, "categoria", id_usuario=u1, nombre="Impuestos y comisiones", tipo="EGRESO", naturaleza="NECESIDAD"),
         cat_ing_u2=insertar(con, "categoria", id_usuario=u2, nombre="Salario", tipo="INGRESO"),
-        cat_egr_u2=insertar(con, "categoria", id_usuario=u2, nombre="Comida", tipo="EGRESO"),
+        cat_egr_u2=insertar(con, "categoria", id_usuario=u2, nombre="Comida", tipo="EGRESO", naturaleza="NECESIDAD"),
     )
 
 
@@ -136,7 +136,7 @@ def test_existen_exactamente_las_tablas_del_modelo(con):
     ).fetchall()
     tablas = {f[0] for f in filas} - {"migracion_aplicada"}  # tabla de control del script de migraciones
     assert tablas == {"usuario", "cuenta", "categoria", "movimiento", "bolsillo", "bolsillo_valor",
-                      "plan_distribucion", "plan_porcion", "reparto"}
+                      "plan_distribucion", "plan_porcion", "reparto", "cierre_ocio"}
 
 
 def test_no_hay_triggers(con):
@@ -322,13 +322,13 @@ def test_subcategoria_valida(con, m):
 def test_nombre_de_categoria_vacio_o_con_espacios_extremos(con, m, nombre):
     """MODELO_DATOS 4.3. Sin esta regla, 'Mercado' y 'Mercado ' pasarían como hermanas distintas (RN-24)."""
     rechaza_insertar(con, errors.CheckViolation, "ck_categoria_nombre", "categoria",
-                     id_usuario=m.u1, nombre=nombre, tipo="EGRESO")
+                     id_usuario=m.u1, nombre=nombre, tipo="EGRESO", naturaleza="NECESIDAD")
 
 
 def test_categoria_y_bolsillo_de_usuario_inexistente(con):
     """RN-03: todo registro pertenece a un usuario que existe."""
     rechaza_insertar(con, errors.ForeignKeyViolation, "fk_categoria_usuario", "categoria",
-                     id_usuario=-1, nombre="Huérfana", tipo="EGRESO")
+                     id_usuario=-1, nombre="Huérfana", tipo="EGRESO", naturaleza="NECESIDAD")
     rechaza_insertar(con, errors.ForeignKeyViolation, "fk_bolsillo_usuario", "bolsillo",
                      id_usuario=-1, nombre="Huérfano")
 
@@ -360,22 +360,23 @@ def test_padre_inexistente(con, m):
 
 def test_categoria_no_puede_ser_su_propio_padre(con, m):
     """Caso límite: la FK sola lo aceptaría (mismo usuario y tipo); lo impide el CHECK."""
+    # v2: naturaleza = NULL, para que solo falle la regla que se prueba (una subcategoría no tiene naturaleza).
     rechaza(con, errors.CheckViolation, "ck_categoria_padre_distinto",
-            "UPDATE categoria SET id_padre = id_categoria WHERE id_categoria = %s", [m.cat_egr])
+            "UPDATE categoria SET id_padre = id_categoria, naturaleza = NULL WHERE id_categoria = %s", [m.cat_egr])
 
 
 def test_no_se_puede_cambiar_el_tipo_de_un_padre_con_hijas(con, m):
     """RN-22 y RN-23: las hijas dejarían de tener un padre de su mismo tipo."""
     insertar(con, "categoria", id_usuario=m.u1, id_padre=m.cat_egr, nombre="Mercado", tipo="EGRESO")
     rechaza(con, errors.ForeignKeyViolation, "fk_categoria_padre",
-            "UPDATE categoria SET tipo = 'INGRESO' WHERE id_categoria = %s", [m.cat_egr])
+            "UPDATE categoria SET tipo = 'INGRESO', naturaleza = NULL WHERE id_categoria = %s", [m.cat_egr])
 
 
 def test_no_se_puede_cambiar_el_tipo_de_una_categoria_con_movimientos(con, m):
     """RN-22 y RN-31: sus movimientos quedarían con una categoría de otro tipo."""
     insertar(con, "movimiento", **fila_mov(m, "EGRESO"))
     rechaza(con, errors.ForeignKeyViolation, "fk_movimiento_categoria",
-            "UPDATE categoria SET tipo = 'INGRESO' WHERE id_categoria = %s", [m.cat_egr])
+            "UPDATE categoria SET tipo = 'INGRESO', naturaleza = NULL WHERE id_categoria = %s", [m.cat_egr])
 
 
 @pytest.mark.parametrize("nombre", ["Mercado", "MERCADO", "mercado"])
@@ -390,7 +391,7 @@ def test_nombre_repetido_entre_raices_del_mismo_tipo(con, m):
     """RN-24. Caso límite: las raíces tienen id_padre NULL y UNIQUE trata dos NULL como
     distintos. Esta prueba falla si al índice le falta COALESCE(id_padre, 0)."""
     rechaza_insertar(con, errors.UniqueViolation, "uq_categoria_hermanas_activas", "categoria",
-                     id_usuario=m.u1, nombre="COMIDA", tipo="EGRESO")
+                     id_usuario=m.u1, nombre="COMIDA", tipo="EGRESO", naturaleza="NECESIDAD")
 
 
 def test_mismo_nombre_permitido_donde_no_son_hermanas(con, m):

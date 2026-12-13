@@ -73,8 +73,12 @@ INSERT INTO usuario (nombre, correo, clave_hash) VALUES
 -- 2. Categorías por defecto (RN-26), para los tres usuarios.
 --    Primero las raíces; después las subcategorías, buscando a su padre por nombre.
 -- ---------------------------------------------------------------------
-INSERT INTO categoria (id_usuario, nombre, tipo)
-SELECT u.id_usuario, v.nombre, v.tipo
+-- v2 (D-27): las raíces de egreso llevan naturaleza; Entretenimiento es ocio.
+INSERT INTO categoria (id_usuario, nombre, tipo, naturaleza)
+SELECT u.id_usuario, v.nombre, v.tipo,
+       CASE WHEN v.tipo = 'INGRESO' THEN NULL
+            WHEN v.nombre = 'Entretenimiento' THEN 'OCIO'
+            ELSE 'NECESIDAD' END
   FROM usuario u
  CROSS JOIN (VALUES
    ('Salario', 'INGRESO'), ('Trabajo independiente', 'INGRESO'), ('Rendimientos', 'INGRESO'),
@@ -106,8 +110,8 @@ SELECT padre.id_usuario, padre.id_categoria, v.nombre, padre.tipo
  WHERE u.correo LIKE '%@demo.example';
 
 -- CA-14: una categoría propia de Ana, ya desactivada (su movimiento está en la sección 4).
-INSERT INTO categoria (id_usuario, nombre, tipo, activa)
-SELECT id_usuario, 'Mascotas', 'EGRESO', false FROM usuario WHERE correo = 'ana@demo.example';
+INSERT INTO categoria (id_usuario, nombre, tipo, activa, naturaleza)
+SELECT id_usuario, 'Mascotas', 'EGRESO', false, 'NECESIDAD' FROM usuario WHERE correo = 'ana@demo.example';
 
 -- ---------------------------------------------------------------------
 -- 3. Cuentas

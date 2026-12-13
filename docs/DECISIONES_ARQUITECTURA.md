@@ -242,12 +242,20 @@ ejemplo, ropa pagada con lo ahorrado en un bolsillo). Por defecto, «Entretenimi
 puede crearle subcategorías (Café, Rumba...), que heredan la naturaleza.
 **Descartado.** Un campo «pagado con el bolsillo X» en el egreso: el bolsillo se sigue bajando a mano (RN-47
 se mantiene).
+**Cómo quedó (migración 0005).** Columna `categoria.naturaleza`, obligatoria solo en las raíces de egreso (un
+CHECK); una categoría de egreso nueva empieza como NECESIDAD. En la interfaz, NINGUNA se muestra «No cuenta».
 
 ## D-28. Límite de ocio, bolsillo Gustos y aviso *(etapa 3)*
 **Decisión.** Límite de ocio del mes = porcentaje de ocio del plan × ingresos repartidos del mes (crece si se
 gana más). Lo que sobra al cerrar el mes pasa al bolsillo **Gustos**. Si se pasa, el exceso se cubre primero
 con Gustos y lo que falte se resta del límite del mes siguiente. Aviso al llegar al 80 % del límite.
 **Descartado.** Límite fijo en pesos; racha de meses sin pasarse (complica mucho y aporta poco).
+**Cómo quedó (migraciones 0005 y 0006).** El ocio del mes es lo que recibieron las porciones de OCIO de los
+ingresos repartidos del mes (tabla `reparto`). Tabla `cierre_ocio`: una fila por mes cerrado, que no se cambia
+(el rol de la aplicación solo tiene SELECT e INSERT). No hay un proceso a medianoche: los meses que ya
+terminaron se cierran, en orden, la primera vez que se consulta el Resumen después (`GET /api/distribucion`).
+Se empieza en el mes del primer ingreso repartido. Si se corrige un movimiento de un mes ya cerrado, el cierre
+no cambia. Gustos es el bolsillo activo llamado «Gustos»; se crea solo cuando sobra algo.
 
 ## D-29. Subbolsillos, traslados y monto fijo *(etapa 4)*
 **Decisión.** Un bolsillo puede tener subbolsillos (dos niveles, como las categorías); su valor es la suma de
