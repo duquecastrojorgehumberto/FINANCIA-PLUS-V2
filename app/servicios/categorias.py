@@ -105,6 +105,19 @@ class CategoriaServicio:
             self._traducir_nombre_repetido(error, MENSAJE_NOMBRE_REPETIDO)
         return self.obtener(id_usuario, id_categoria)
 
+    def marcar_reparto(self, id_usuario: int, id_categoria: int, se_reparte: bool) -> Categoria:
+        """v2 (D-24): la casilla «repartir». Solo en una categoría raíz de INGRESO; sus
+        subcategorías heredan la marca. No cambia los ingresos ya registrados."""
+        with self.con.transaction():
+            categoria = self._bloquear(id_usuario, id_categoria)
+            if categoria.tipo != TipoCategoria.INGRESO:
+                raise ErrorNegocio("Solo las categorías de ingreso se reparten.")
+            if categoria.es_subcategoria():
+                raise ErrorNegocio("Las subcategorías heredan la casilla «repartir» de su categoría. "
+                                   "Márquela en la categoría principal.")
+            self.categorias.cambiar_se_reparte(id_usuario, id_categoria, se_reparte)
+        return self.obtener(id_usuario, id_categoria)
+
     def desactivar(self, id_usuario: int, id_categoria: int) -> tuple[Categoria, int]:
         """RN-25, CA-14. Devuelve la categoría y cuántas subcategorías se desactivaron con ella.
 

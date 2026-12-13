@@ -14,6 +14,7 @@ Reglas que aplica
   RN-48  Progreso = valor ÷ monto objetivo (BolsilloConValor.progreso_porcentaje).
   RN-49  Se archiva con cualquier valor; conserva su historial.
   RN-06  Un bolsillo de otro usuario responde "no encontrado".
+  D-26   (v2) Aportar: sumar plata libre al valor actual, en vez de escribir el total.
 """
 
 from dataclasses import dataclass
@@ -107,6 +108,20 @@ class BolsilloServicio:
             if registrado:
                 self.bolsillos.insertar_valor(id_usuario, id_bolsillo, valor)
         return self.obtener(id_usuario, id_bolsillo), registrado
+
+    def aportar(self, id_usuario: int, id_bolsillo: int, monto: Decimal) -> BolsilloConValor:
+        """D-26: suma el monto al valor actual (por ejemplo, parte de un regalo).
+
+        Es lo mismo que cambiar_valor() con valor actual + monto: un registro más en
+        el historial (RN-44), sin tocar ninguna cuenta ni movimiento (RN-47).
+        """
+        validar_dinero(monto, "El monto", permitir_cero=False)
+        with self.con.transaction():
+            self._bloquear_activo(id_usuario, id_bolsillo, "agregarle plata")
+            actual = self.bolsillos.obtener_con_valor(id_usuario, id_bolsillo).valor_actual
+            validar_dinero(actual + monto, "El valor del bolsillo", permitir_cero=True)
+            self.bolsillos.insertar_valor(id_usuario, id_bolsillo, actual + monto)
+        return self.obtener(id_usuario, id_bolsillo)
 
     def archivar(self, id_usuario: int, id_bolsillo: int) -> BolsilloConValor:
         """RN-49: con cualquier valor. Deja de sumar en el total reservado; conserva su historial."""

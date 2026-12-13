@@ -7,7 +7,8 @@
          {nombre, porciones: [{nombre, naturaleza, porcentaje: "55"}, ...]}
     GET  /api/planes/<id>                -> 200 {plan}
     PUT  /api/planes/<id>                -> 200 {plan}
-         {nombre, porciones: [{id_porcion?, nombre, naturaleza, porcentaje}, ...]}
+         {nombre, porciones: [{id_porcion?, nombre, naturaleza, porcentaje, id_bolsillo?}, ...]}
+         id_bolsillo: solo en RESERVA; sin él, se enlaza solo al usar el plan (D-25).
          La lista es completa: las porciones que no vienen se quitan.
     POST /api/planes/<id>/usar           -> 200 {plan}
     POST /api/planes/<id>/dejar-de-usar  -> 200 {plan}
@@ -38,12 +39,13 @@ def _leer_datos() -> DatosPlan:
     entrada.solo_campos(datos, "nombre", "porciones")
     porciones = []
     for p in entrada.lista_de_objetos(datos, "porciones"):
-        entrada.solo_campos(p, "id_porcion", "nombre", "naturaleza", "porcentaje")
+        entrada.solo_campos(p, "id_porcion", "nombre", "naturaleza", "porcentaje", "id_bolsillo")
         porciones.append(DatosPorcion(
             nombre=entrada.texto(p, "nombre"),
             naturaleza=entrada.texto(p, "naturaleza"),
             porcentaje=entrada.dinero(p, "porcentaje"),   # mismo formato que el dinero: texto "55.5"
             id_porcion=entrada.entero_opcional(p, "id_porcion"),
+            id_bolsillo=entrada.entero_opcional(p, "id_bolsillo"),
         ))
     return DatosPlan(nombre=entrada.texto(datos, "nombre"), porciones=porciones)
 

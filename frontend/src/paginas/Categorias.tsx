@@ -7,6 +7,8 @@
 //   * La subcategoría toma el tipo de su padre (RN-23).
 //   * Nombre único entre hermanas activas (RN-24).
 //   * No se borra: se desactiva, y con la raíz se desactivan sus subcategorías (RN-25).
+//   * v2 (D-24): una raíz de ingreso puede marcarse «Repartir»: lo que entra en ella
+//     (y en sus subcategorías) se reparte con el plan en uso.
 // Después de cada acción se vuelve a pedir el árbol a la API.
 import { useEffect, useState, type FormEvent } from "react";
 
@@ -15,6 +17,7 @@ import {
   crearSubcategoria,
   desactivarCategoria,
   listarCategorias,
+  marcarReparto,
   reactivarCategoria,
   renombrarCategoria,
 } from "../api/categorias";
@@ -99,8 +102,25 @@ export function Categorias() {
     }
   }
 
+  async function cambiarReparto(categoria: Categoria, seReparte: boolean) {
+    limpiarMensajes();
+    setOcupada(categoria.id_categoria);
+    try {
+      await marcarReparto(categoria.id_categoria, seReparte);
+      setAviso(seReparte
+        ? `Los ingresos nuevos de "${categoria.nombre}" se repartirán con el plan en uso.`
+        : `Los ingresos nuevos de "${categoria.nombre}" ya no se repartirán. Los anteriores no cambian.`);
+      await cargar();
+    } catch (e) {
+      setError(mensajeDe(e));
+    } finally {
+      setOcupada(null);
+    }
+  }
+
   const acciones: Acciones = {
     ocupada,
+    cambiarReparto: (c, seReparte) => void cambiarReparto(c, seReparte),
     renombrar: (c, nombre) => guardarYRecargar(() => renombrarCategoria(c.id_categoria, nombre)),
     agregarSubcategoria: (padre, nombre) => guardarYRecargar(() => crearSubcategoria(nombre, padre.id_categoria)),
     desactivar: (c, subActivas) => void desactivar(c, subActivas),
@@ -156,6 +176,7 @@ export function Categorias() {
 /** Lo que cada tarjeta puede pedirle a la pantalla. */
 interface Acciones {
   ocupada: number | null;
+  cambiarReparto: (categoria: Categoria, seReparte: boolean) => void;
   renombrar: (categoria: Categoria, nombre: string) => Promise<void>;
   agregarSubcategoria: (padre: Categoria, nombre: string) => Promise<void>;
   desactivar: (categoria: Categoria, subcategoriasActivas: number) => void;
@@ -232,6 +253,13 @@ function FilaCategoria({ categoria, esRaiz, subcategoriasActivas, acciones }: Pr
         {!categoria.activa && <span className="etiqueta">Desactivada</span>}
       </span>
       <span className="acciones">
+        {esRaiz && categoria.tipo === "INGRESO" && categoria.activa && (
+          <label className="casilla" title="Lo que entra en esta categoría y en sus subcategorías se reparte con el plan en uso.">
+            <input type="checkbox" checked={categoria.se_reparte} disabled={ocupada}
+                   onChange={(e) => acciones.cambiarReparto(categoria, e.target.checked)} />
+            Repartir
+          </label>
+        )}
         {categoria.activa && (
           <button type="button" className="boton-enlace" onClick={() => setRenombrando(true)} disabled={ocupada}>
             Renombrar

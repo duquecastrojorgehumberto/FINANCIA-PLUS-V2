@@ -27,6 +27,11 @@ export function cambiarValor(id: number, valor: string): Promise<{ bolsillo: Bol
   return api.post<{ bolsillo: Bolsillo; registrado: boolean }>(`/bolsillos/${id}/valor`, { valor });
 }
 
+/** v2 (D-26): suma plata libre al valor actual (un registro más en el historial). */
+export async function aportarBolsillo(id: number, monto: string): Promise<Bolsillo> {
+  return (await api.post<{ bolsillo: Bolsillo }>(`/bolsillos/${id}/aportar`, { monto })).bolsillo;
+}
+
 export async function archivarBolsillo(id: number): Promise<Bolsillo> {
   return (await api.post<{ bolsillo: Bolsillo }>(`/bolsillos/${id}/archivar`)).bolsillo;
 }

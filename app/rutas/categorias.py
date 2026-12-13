@@ -10,6 +10,7 @@
     PUT  /api/categorias/<id>                  -> 200 {categoria}   {nombre}: solo el nombre cambia (RN-22)
     POST /api/categorias/<id>/desactivar       -> 200 {categoria, subcategorias_desactivadas}
     POST /api/categorias/<id>/reactivar        -> 200 {categoria}
+    POST /api/categorias/<id>/reparto          -> 200 {categoria}   {se_reparte: true | false}   (v2, D-24)
 
 Una categoría de otro usuario responde 404 (RN-06).
 """
@@ -17,6 +18,7 @@ Una categoría de otro usuario responde 404 (RN-06).
 from flask import Blueprint, jsonify, request
 
 from app.bd import obtener_conexion
+from app.errores import ErrorNegocio
 from app.rutas import entrada
 from app.servicios.categorias import CategoriaServicio
 from app.sesion import requiere_sesion
@@ -69,6 +71,17 @@ def renombrar(id_usuario, id_categoria):
 def desactivar(id_usuario, id_categoria):
     categoria, subcategorias = _servicio().desactivar(id_usuario, id_categoria)
     return jsonify(categoria=categoria.datos_publicos(), subcategorias_desactivadas=subcategorias)
+
+
+@categorias_bp.post("/<int:id_categoria>/reparto")
+@requiere_sesion
+def marcar_reparto(id_usuario, id_categoria):
+    datos = entrada.leer_cuerpo()
+    entrada.solo_campos(datos, "se_reparte")
+    se_reparte = datos.get("se_reparte")
+    if not isinstance(se_reparte, bool):
+        raise ErrorNegocio("El campo 'se_reparte' debe ser true o false.")
+    return jsonify(categoria=_servicio().marcar_reparto(id_usuario, id_categoria, se_reparte).datos_publicos())
 
 
 @categorias_bp.post("/<int:id_categoria>/reactivar")

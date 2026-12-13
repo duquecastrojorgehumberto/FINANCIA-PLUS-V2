@@ -22,7 +22,7 @@ class CategoriaRepositorio:
         """Todas las categorías del usuario: primero las raíces, luego las subcategorías."""
         filas = self.con.execute(
             """
-            SELECT id_categoria, id_usuario, id_padre, nombre, tipo, activa, creado_en
+            SELECT id_categoria, id_usuario, id_padre, nombre, tipo, activa, creado_en, se_reparte
               FROM categoria
              WHERE id_usuario = %s
              ORDER BY tipo, id_padre NULLS FIRST, lower(nombre)
@@ -34,7 +34,7 @@ class CategoriaRepositorio:
     def obtener(self, id_usuario: int, id_categoria: int) -> Categoria | None:
         fila = self.con.execute(
             """
-            SELECT id_categoria, id_usuario, id_padre, nombre, tipo, activa, creado_en
+            SELECT id_categoria, id_usuario, id_padre, nombre, tipo, activa, creado_en, se_reparte
               FROM categoria
              WHERE id_usuario = %s
                AND id_categoria = %s
@@ -52,7 +52,7 @@ class CategoriaRepositorio:
         """
         fila = self.con.execute(
             """
-            SELECT id_categoria, id_usuario, id_padre, nombre, tipo, activa, creado_en
+            SELECT id_categoria, id_usuario, id_padre, nombre, tipo, activa, creado_en, se_reparte
               FROM categoria
              WHERE id_usuario = %s
                AND id_categoria = %s
@@ -70,7 +70,7 @@ class CategoriaRepositorio:
         """
         fila = self.con.execute(
             """
-            SELECT id_categoria, id_usuario, id_padre, nombre, tipo, activa, creado_en
+            SELECT id_categoria, id_usuario, id_padre, nombre, tipo, activa, creado_en, se_reparte
               FROM categoria
              WHERE id_usuario = %s
                AND id_categoria = %s
@@ -90,7 +90,7 @@ class CategoriaRepositorio:
             """
             INSERT INTO categoria (id_usuario, id_padre, nombre, tipo)
             VALUES (%s, %s, %s, %s)
-            RETURNING id_categoria, id_usuario, id_padre, nombre, tipo, activa, creado_en
+            RETURNING id_categoria, id_usuario, id_padre, nombre, tipo, activa, creado_en, se_reparte
             """,
             (id_usuario, id_padre, nombre, str(tipo)),
         ).fetchone()
@@ -102,6 +102,29 @@ class CategoriaRepositorio:
             "UPDATE categoria SET nombre = %s WHERE id_usuario = %s AND id_categoria = %s",
             (nombre, id_usuario, id_categoria),
         )
+
+    def cambiar_se_reparte(self, id_usuario: int, id_categoria: int, se_reparte: bool) -> None:
+        """v2 (D-24): marca o desmarca la casilla «repartir»."""
+        self.con.execute(
+            "UPDATE categoria SET se_reparte = %s WHERE id_usuario = %s AND id_categoria = %s",
+            (se_reparte, id_usuario, id_categoria),
+        )
+
+    def se_reparte(self, id_usuario: int, id_categoria: int) -> bool:
+        """v2 (D-24): True si la categoría está marcada, o si lo está su raíz (las subcategorías heredan)."""
+        fila = self.con.execute(
+            """
+            SELECT c.se_reparte OR COALESCE(p.se_reparte, false) AS se_reparte
+              FROM categoria c
+              LEFT JOIN categoria p
+                ON p.id_usuario = c.id_usuario
+               AND p.id_categoria = c.id_padre
+             WHERE c.id_usuario = %s
+               AND c.id_categoria = %s
+            """,
+            (id_usuario, id_categoria),
+        ).fetchone()
+        return bool(fila and fila["se_reparte"])
 
     def cambiar_activa(self, id_usuario: int, id_categoria: int, activa: bool) -> None:
         """Desactivar (False) o reactivar (True). Nunca se borra la fila (RN-25)."""

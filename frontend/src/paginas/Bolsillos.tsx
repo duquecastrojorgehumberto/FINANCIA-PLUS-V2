@@ -5,11 +5,16 @@
 // historial (RN-44) y no es un ingreso ni un gasto (RN-47). Lo reservado se resta
 // del "disponible" en el Resumen.
 //
+// v2 (D-26): "Agregar plata" suma un monto al valor actual (por ejemplo, parte de un
+// regalo); también queda en el historial. Los bolsillos del plan de distribución se
+// llenan solos al registrar un ingreso que se reparte (D-25).
+//
 // Es una META si tiene monto objetivo (D-08). El progreso lo calcula la API (RN-48)
 // y aquí solo se dibuja la barra.
 import { useEffect, useState, type FormEvent } from "react";
 
 import {
+  aportarBolsillo,
   archivarBolsillo,
   cambiarValor,
   crearBolsillo,
@@ -143,7 +148,7 @@ interface PropiedadesTarjeta {
 }
 
 function TarjetaBolsillo({ bolsillo: b, color, alCambiar, alEditar }: PropiedadesTarjeta) {
-  const [cambiando, setCambiando] = useState(false);       // formulario de valor abierto
+  const [cambiando, setCambiando] = useState<ModoValor | null>(null);   // formulario de valor abierto
   const [historial, setHistorial] = useState<ValorBolsillo[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -177,7 +182,7 @@ function TarjetaBolsillo({ bolsillo: b, color, alCambiar, alEditar }: Propiedade
   }
 
   async function alGuardarValor(registrado: boolean) {
-    setCambiando(false);
+    setCambiando(null);
     setAviso(registrado ? null : "El valor era el mismo: no se agregó nada al historial.");
     if (historial !== null) setHistorial(await historialBolsillo(b.id_bolsillo));
     await alCambiar();
@@ -198,7 +203,7 @@ function TarjetaBolsillo({ bolsillo: b, color, alCambiar, alEditar }: Propiedade
       )}
 
       {cambiando && (
-        <FormularioValor bolsillo={b} alGuardar={alGuardarValor} alCancelar={() => setCambiando(false)} />
+        <FormularioValor bolsillo={b} modo={cambiando} alGuardar={alGuardarValor} alCancelar={() => setCambiando(null)} />
       )}
       {error && <p className="mensaje-error" role="alert">{error}</p>}
       {aviso && <p className="aviso" role="status">{aviso}</p>}
@@ -217,7 +222,13 @@ function TarjetaBolsillo({ bolsillo: b, color, alCambiar, alEditar }: Propiedade
       <div className="acciones">
         {b.activo && !cambiando && (
           <button type="button" className="boton-enlace" disabled={ocupado}
-                  onClick={() => { setAviso(null); setCambiando(true); }}>
+                  onClick={() => { setAviso(null); setCambiando("aportar"); }}>
+            Agregar plata
+          </button>
+        )}
+        {b.activo && !cambiando && (
+          <button type="button" className="boton-enlace" disabled={ocupado}
+                  onClick={() => { setAviso(null); setCambiando("valor"); }}>
             Cambiar valor
           </button>
         )}
@@ -263,17 +274,20 @@ function Progreso({ porcentaje, objetivo, fecha, color }: PropiedadesProgreso) {
 }
 
 // ---------------------------------------------------------------------------
-// Cambiar el valor (RN-42: se escribe el valor nuevo, no un aporte ni un retiro)
+// Cambiar el valor (RN-42: se escribe el valor nuevo) o agregar plata (D-26: se suma)
 // ---------------------------------------------------------------------------
+
+type ModoValor = "valor" | "aportar";
 
 interface PropiedadesValor {
   bolsillo: Bolsillo;
+  modo: ModoValor;
   alGuardar: (registrado: boolean) => Promise<void>;
   alCancelar: () => void;
 }
 
-function FormularioValor({ bolsillo, alGuardar, alCancelar }: PropiedadesValor) {
-  const [valor, setValor] = useState(dineroParaCampo(bolsillo.valor_actual));
+function FormularioValor({ bolsillo, modo, alGuardar, alCancelar }: PropiedadesValor) {
+  const [valor, setValor] = useState(modo === "valor" ? dineroParaCampo(bolsillo.valor_actual) : "");
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
 
@@ -286,8 +300,13 @@ function FormularioValor({ bolsillo, alGuardar, alCancelar }: PropiedadesValor) 
     setError(null);
     setEnviando(true);
     try {
-      const { registrado } = await cambiarValor(bolsillo.id_bolsillo, dineroParaEnviar(valor));
-      await alGuardar(registrado);
+      if (modo === "aportar") {
+        await aportarBolsillo(bolsillo.id_bolsillo, dineroParaEnviar(valor));
+        await alGuardar(true);
+      } else {
+        const { registrado } = await cambiarValor(bolsillo.id_bolsillo, dineroParaEnviar(valor));
+        await alGuardar(registrado);
+      }
     } catch (e) {
       setError(mensajeDe(e));
       setEnviando(false);
@@ -296,11 +315,18 @@ function FormularioValor({ bolsillo, alGuardar, alCancelar }: PropiedadesValor) 
 
   return (
     <form className="formulario-cargo" onSubmit={enviar}>
-      <CampoDinero etiqueta="¿Cuánto tiene ahora en este bolsillo?" valor={valor} alCambiar={setValor}
-                   ayuda="el total, no lo que agrega" />
+      {modo === "valor" ? (
+        <CampoDinero etiqueta="¿Cuánto tiene ahora en este bolsillo?" valor={valor} alCambiar={setValor}
+                     ayuda="el total, no lo que agrega" />
+      ) : (
+        <CampoDinero etiqueta="¿Cuánto quiere agregar?" valor={valor} alCambiar={setValor}
+                     ayuda="se suma a lo que ya tiene" />
+      )}
       {error && <p className="mensaje-error" role="alert">{error}</p>}
       <div className="acciones">
-        <button type="submit" disabled={enviando}>{enviando ? "Guardando…" : "Guardar valor"}</button>
+        <button type="submit" disabled={enviando}>
+          {enviando ? "Guardando…" : modo === "valor" ? "Guardar valor" : "Agregar"}
+        </button>
         <button type="button" className="boton-secundario" onClick={alCancelar} disabled={enviando}>Cancelar</button>
       </div>
     </form>

@@ -4,12 +4,15 @@
 // Se crea partiendo de una plantilla (6 jarras, 50/30/20...) y se pueden cambiar
 // sus porcentajes, que deben sumar 100 %. Solo un plan está "en uso".
 //
-// En esta etapa todavía no se reparte ningún ingreso: eso llega en la etapa 2.
+// Etapa 2 (D-25): cada porción de reserva guarda su parte en un bolsillo. Al usar el
+// plan, la que no tiene se enlaza con el bolsillo de su mismo nombre (o se crea);
+// en "Editar" se puede elegir otro.
 import { useEffect, useState, type FormEvent } from "react";
 
+import { listarBolsillos } from "../api/bolsillos";
 import { ErrorApi } from "../api/cliente";
 import { accionPlan, crearPlan, editarPlan, listarPlanes, listarPlantillas } from "../api/planes";
-import type { Naturaleza, Plan, Plantilla } from "../api/tipos";
+import type { Bolsillo, Naturaleza, Plan, Plantilla } from "../api/tipos";
 import { formatearPorcentaje } from "../util/formato";
 import { esPorcentajeValido, NOMBRE_NATURALEZA, porcentajeParaEnviar, sumarPorcentajes } from "../util/planes";
 
@@ -146,7 +149,11 @@ function TarjetaPlan({ plan: p, alCambiar, alEditar }: PropiedadesTarjeta) {
           {p.porciones.map((porcion) => (
             <tr key={porcion.id_porcion}>
               <td>{porcion.nombre}</td>
-              <td className="ayuda">{NOMBRE_NATURALEZA[porcion.naturaleza]}</td>
+              <td className="ayuda">
+                {porcion.nombre_bolsillo
+                  ? `Reserva → bolsillo «${porcion.nombre_bolsillo}»`
+                  : NOMBRE_NATURALEZA[porcion.naturaleza]}
+              </td>
               <td className="numero">{formatearPorcentaje(porcion.porcentaje)}</td>
             </tr>
           ))}
@@ -194,6 +201,7 @@ interface Fila {
   nombre: string;
   naturaleza: Naturaleza;
   porcentaje: string;   // lo que el usuario escribe: "55" o "12,5"
+  id_bolsillo: number | null;   // solo RESERVA; null = se enlaza solo al usar el plan
 }
 
 let siguienteClave = 1;
@@ -201,6 +209,7 @@ let siguienteClave = 1;
 function filasDePlantilla(plantilla: Plantilla): Fila[] {
   return plantilla.porciones.map((p) => ({
     clave: siguienteClave++, nombre: p.nombre, naturaleza: p.naturaleza, porcentaje: formatearCampo(p.porcentaje),
+    id_bolsillo: null,
   }));
 }
 
@@ -223,12 +232,17 @@ function FormularioPlan({ plan, plantillas, alGuardar, alCancelar }: Propiedades
     plan
       ? plan.porciones.map((p) => ({
           clave: siguienteClave++, id_porcion: p.id_porcion, nombre: p.nombre, naturaleza: p.naturaleza,
-          porcentaje: formatearCampo(p.porcentaje),
+          porcentaje: formatearCampo(p.porcentaje), id_bolsillo: p.id_bolsillo,
         }))
       : filasDePlantilla(plantillas[0]),
   );
+  const [bolsillos, setBolsillos] = useState<Bolsillo[]>([]);   // los activos, para elegir dónde va cada reserva
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+
+  useEffect(() => {
+    listarBolsillos().then(setBolsillos).catch((e: unknown) => setError(mensajeDe(e)));
+  }, []);
 
   function elegirPlantilla(nuevoCodigo: string) {
     const plantilla = plantillas.find((p) => p.codigo === nuevoCodigo);
@@ -243,7 +257,7 @@ function FormularioPlan({ plan, plantillas, alGuardar, alCancelar }: Propiedades
   }
 
   function agregarFila() {
-    setFilas((actuales) => [...actuales, { clave: siguienteClave++, nombre: "", naturaleza: "RESERVA", porcentaje: "" }]);
+    setFilas((actuales) => [...actuales, { clave: siguienteClave++, nombre: "", naturaleza: "RESERVA", porcentaje: "", id_bolsillo: null }]);
   }
 
   function quitarFila(clave: number) {
@@ -266,6 +280,7 @@ function FormularioPlan({ plan, plantillas, alGuardar, alCancelar }: Propiedades
       nombre: f.nombre,
       naturaleza: f.naturaleza,
       porcentaje: porcentajeParaEnviar(f.porcentaje),
+      id_bolsillo: f.naturaleza === "RESERVA" ? f.id_bolsillo : null,
     }));
     try {
       if (plan) await editarPlan(plan.id_plan, nombre, porciones);
@@ -303,6 +318,7 @@ function FormularioPlan({ plan, plantillas, alGuardar, alCancelar }: Propiedades
             <th>Porción</th>
             <th>Naturaleza</th>
             <th>Porcentaje</th>
+            <th>Se guarda en</th>
             <th />
           </tr>
         </thead>
@@ -323,8 +339,21 @@ function FormularioPlan({ plan, plantillas, alGuardar, alCancelar }: Propiedades
                 </select>
               </td>
               <td>
-                <input type="text" inputMode="decimal" aria-label="Porcentaje" value={f.porcentaje} required
+                <input type="text" inputMode="decimal" aria-label="Porcentaje" className="campo-porcentaje" value={f.porcentaje} required
                        onChange={(e) => cambiarFila(f.clave, { porcentaje: e.target.value })} />
+              </td>
+              <td>
+                {f.naturaleza === "RESERVA" ? (
+                  <select aria-label="Bolsillo" value={f.id_bolsillo ?? ""}
+                          onChange={(e) => cambiarFila(f.clave, { id_bolsillo: e.target.value === "" ? null : Number(e.target.value) })}>
+                    <option value="">Bolsillo con su mismo nombre</option>
+                    {bolsillos.map((b) => (
+                      <option key={b.id_bolsillo} value={b.id_bolsillo}>{b.nombre}</option>
+                    ))}
+                  </select>
+                ) : (
+                  <span className="ayuda">Para gastar</span>
+                )}
               </td>
               <td>
                 <button type="button" className="boton-enlace" onClick={() => quitarFila(f.clave)}

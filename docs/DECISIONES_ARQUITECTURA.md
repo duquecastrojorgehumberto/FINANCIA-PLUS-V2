@@ -206,6 +206,9 @@ no cambia después de creada (para cambiarla, se quita y se agrega otra).
 se reparte solo, con el plan en uso, sin excepciones por ingreso. Las subcategorías heredan la marca.
 **Descartado.** Una casilla «no repartir este ingreso»: si una nómina trae un reembolso, se registran dos
 ingresos (Salario y Reembolsos).
+**Cómo quedó (migración 0004).** Columna `categoria.se_reparte`; solo se marca una categoría raíz de ingreso
+(lo revisa un CHECK). Marcar o desmarcar no cambia los ingresos ya registrados: la marca se consulta cuando
+el ingreso se registra o cambia.
 
 ## D-25. El reparto queda ligado al ingreso *(etapa 2; reabre D-10 y amplía RN-42)*
 **Decisión.** Una tabla de reparto guarda, por cada ingreso repartido, cuánto recibió cada porción y cada
@@ -218,10 +221,20 @@ un registro (aporte automático), además de la edición a mano de RN-42.
 - Se reparte en pesos enteros; lo que sobre va a la porción más grande.
 **Por qué.** Sin el enlace no se puede deshacer el reparto al anular.
 **Descartado.** Dejar el bolsillo negativo (confunde los totales); bloquear la anulación.
+**Cómo quedó (migración 0004).** Tabla `reparto` (una fila por porción de cada ingreso, con el porcentaje y
+el bolsillo copiados) y columna `plan_porcion.id_bolsillo`. Al usar un plan, cada porción de reserva sin
+bolsillo se enlaza con el bolsillo activo de su mismo nombre, o se crea; en «Editar plan» se elige otro.
+Un solo método, `RepartoServicio.sincronizar`, deja el reparto como debe estar (ingreso vigente y categoría
+marcada → cuenta; si no → 0) y mueve en cada bolsillo solo la diferencia. Va dentro de la transacción del
+movimiento: si un bolsillo está archivado, no se guarda ni el ingreso ni el reparto. Un ingreso reactivado o
+corregido usa los porcentajes con que se repartió la primera vez. Sin plan en uso, el ingreso no se reparte
+y se avisa.
 
 ## D-26. Plata libre *(etapa 2)*
 **Decisión.** Lo que entra en categorías que no se reparten (regalos, reembolsos) es plata libre dentro del
 disponible. Al registrarla, el usuario puede pasar a mano la parte que quiera a uno o varios bolsillos.
+**Cómo quedó.** Botón «Agregar plata» en cada bolsillo (`POST /api/bolsillos/<id>/aportar`): suma el monto
+al valor actual con un registro más en el historial. Se puede usar en cualquier momento, no solo al registrar.
 
 ## D-27. Categorías de egreso con naturaleza *(etapa 3)*
 **Decisión.** Cada categoría de egreso es `NECESIDAD`, `OCIO` o `NINGUNA` (no cuenta en ningún límite; por

@@ -101,6 +101,7 @@ export interface Categoria {
   nombre: string;
   tipo: TipoCategoria;
   activa: boolean;           // false = desactivada (RN-25)
+  se_reparte: boolean;       // v2 (D-24): solo raíces de ingreso; las subcategorías heredan
 }
 
 /** Una categoría raíz con sus subcategorías: el árbol tiene solo dos niveles (RN-21). */
@@ -219,6 +220,8 @@ export interface Porcion {
   nombre: string;
   naturaleza: Naturaleza;
   porcentaje: string;   // "55.00": texto, igual que el dinero
+  id_bolsillo: number | null;       // solo RESERVA: dónde se guarda (D-25)
+  nombre_bolsillo: string | null;
 }
 
 export interface Plan {
@@ -244,4 +247,24 @@ export interface DatosPorcion {
   nombre: string;
   naturaleza: Naturaleza;
   porcentaje: string;
+  id_bolsillo?: number | null;   // solo RESERVA; sin él se enlaza solo al usar el plan
+}
+
+/** Lo que recibió una porción del plan de un ingreso (v2, D-25). */
+export interface Reparto {
+  id_porcion: number;
+  nombre_porcion: string;
+  naturaleza: Naturaleza;
+  id_bolsillo: number | null;
+  nombre_bolsillo: string | null;
+  porcentaje: string;
+  monto: Dinero;
+  aplicado: boolean;   // false = se deshizo (ingreso anulado o en una categoría que no se reparte)
+}
+
+/** Respuesta de registrar, ver, corregir, anular o reactivar un movimiento (v2). */
+export interface RespuestaMovimiento {
+  movimiento: Movimiento;
+  reparto: Reparto[];
+  avisos: string[];
 }

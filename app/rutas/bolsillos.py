@@ -11,6 +11,8 @@
     POST /api/bolsillos/<id>/valor          -> 201 {bolsillo, registrado: true}    valor nuevo
                                             -> 200 {bolsillo, registrado: false}   era igual (RN-46)
          {valor: "350000"}
+    POST /api/bolsillos/<id>/aportar        -> 201 {bolsillo}    suma al valor actual (v2, D-26)
+         {monto: "200000"}
     POST /api/bolsillos/<id>/archivar       -> 200 {bolsillo}
     POST /api/bolsillos/<id>/reactivar      -> 200 {bolsillo}
 
@@ -88,6 +90,15 @@ def cambiar_valor(id_usuario, id_bolsillo):
     entrada.solo_campos(datos, "valor")
     bolsillo, registrado = _servicio().cambiar_valor(id_usuario, id_bolsillo, entrada.dinero(datos, "valor"))
     return jsonify(bolsillo=bolsillo.datos_publicos(), registrado=registrado), (201 if registrado else 200)
+
+
+@bolsillos_bp.post("/<int:id_bolsillo>/aportar")
+@requiere_sesion
+def aportar(id_usuario, id_bolsillo):
+    datos = entrada.leer_cuerpo()
+    entrada.solo_campos(datos, "monto")
+    bolsillo = _servicio().aportar(id_usuario, id_bolsillo, entrada.dinero(datos, "monto"))
+    return jsonify(bolsillo=bolsillo.datos_publicos()), 201
 
 
 @bolsillos_bp.post("/<int:id_bolsillo>/archivar")

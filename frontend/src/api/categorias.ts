@@ -32,6 +32,12 @@ export async function desactivarCategoria(idCategoria: number): Promise<number> 
   return respuesta.subcategorias_desactivadas;
 }
 
+/** v2 (D-24): la casilla «repartir» de una categoría raíz de ingreso. */
+export async function marcarReparto(idCategoria: number, seReparte: boolean): Promise<Categoria> {
+  return (await api.post<{ categoria: Categoria }>(`/categorias/${idCategoria}/reparto`, { se_reparte: seReparte }))
+    .categoria;
+}
+
 /** Reactiva solo esta categoría; una subcategoría necesita a su padre activo. */
 export async function reactivarCategoria(idCategoria: number): Promise<Categoria> {
   return (await api.post<{ categoria: Categoria }>(`/categorias/${idCategoria}/reactivar`)).categoria;

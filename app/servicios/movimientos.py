@@ -14,6 +14,11 @@ Reglas que aplica
   RN-72  Se corrigen monto, fecha, categoría, cuenta y descripción; el tipo no.
   RN-73  Al corregir se actualiza actualizado_en.
 
+v2 (etapa 2, D-25): al registrar, corregir (monto o categoría), anular o
+reactivar un INGRESO, RepartoServicio.sincronizar() ajusta su reparto en la
+misma transacción. Sus avisos quedan en self.avisos (por ejemplo, "el bolsillo
+quedó en $0"), para que la ruta los muestre.
+
 Qué se hace en otro servicio
   * Transferencias y sus cargos: TransferenciaServicio. Aquí se rechaza anular
     o reactivar una TRANSFERENCIA (debe hacerse junto con sus cargos, RN-38) y
@@ -37,6 +42,7 @@ import psycopg
 from app.entidades.movimiento import EstadoMovimiento, Movimiento, MovimientoDetalle, TipoMovimiento
 from app.errores import ErrorNegocio, NoEncontrado
 from app.repositorios.movimientos import MovimientoRepositorio
+from app.servicios.repartos import RepartoServicio
 from app.servicios.validaciones import validar_dinero
 from app.servicios.verificaciones import VerificadorDeUso
 
@@ -71,6 +77,8 @@ class MovimientoServicio:
         self.con = con
         self.movimientos = MovimientoRepositorio(con)
         self.verificar = VerificadorDeUso(con)
+        self.repartos = RepartoServicio(con)
+        self.avisos: list[str] = []   # avisos del reparto de la última acción (v2, D-25)
 
     # ------------------------------------------------------------------
     # Consultas
@@ -105,17 +113,20 @@ class MovimientoServicio:
             raise ErrorNegocio("Aquí solo se registran ingresos y egresos. Las transferencias y los "
                                "ajustes tienen su propio registro.")
         descripcion = self._validar_datos(datos)
+        self.avisos = []
         with self.con.transaction():
             self.verificar.cuenta_activa(id_usuario, datos.id_cuenta)
             self.verificar.categoria_utilizable(id_usuario, datos.id_categoria, tipo_movimiento)
             movimiento = self.movimientos.insertar_ingreso_o_egreso(
                 id_usuario, tipo_movimiento, datos.id_cuenta, datos.id_categoria,
                 datos.monto, datos.fecha, descripcion)
+            self.avisos = self.repartos.sincronizar(id_usuario, movimiento.id_movimiento)
         return self.obtener(id_usuario, movimiento.id_movimiento)
 
     def corregir(self, id_usuario: int, id_movimiento: int, datos: DatosMovimiento) -> MovimientoDetalle:
         """RN-72: corrige un ingreso o egreso VIGENTE. El tipo se conserva."""
         descripcion = self._validar_datos(datos)
+        self.avisos = []
         with self.con.transaction():
             movimiento = self._bloquear(id_usuario, id_movimiento)
             if movimiento.tipo not in TIPOS_INGRESO_EGRESO or movimiento.es_cargo():
@@ -133,15 +144,20 @@ class MovimientoServicio:
                 self.verificar.categoria_utilizable(id_usuario, datos.id_categoria, movimiento.tipo)
             self.movimientos.corregir(id_usuario, id_movimiento, datos.id_cuenta, datos.id_categoria,
                                       datos.monto, datos.fecha, descripcion)
+            # D-25: el reparto solo depende del monto y de la categoría.
+            if datos.monto != movimiento.monto or datos.id_categoria != movimiento.id_categoria:
+                self.avisos = self.repartos.sincronizar(id_usuario, id_movimiento)
         return self.obtener(id_usuario, id_movimiento)
 
     def anular(self, id_usuario: int, id_movimiento: int) -> MovimientoDetalle:
         """RN-70, CA-13: deja de contar, pero sigue en el historial."""
+        self.avisos = []
         with self.con.transaction():
             movimiento = self._bloquear_para_cambiar_estado(id_usuario, id_movimiento)
             if not movimiento.esta_vigente():
                 raise ErrorNegocio("El movimiento ya está anulado.")
             self.movimientos.cambiar_estado(id_usuario, id_movimiento, EstadoMovimiento.ANULADO)
+            self.avisos = self.repartos.sincronizar(id_usuario, id_movimiento)   # D-25: se deshace
         return self.obtener(id_usuario, id_movimiento)
 
     def reactivar(self, id_usuario: int, id_movimiento: int) -> MovimientoDetalle:
@@ -152,6 +168,7 @@ class MovimientoServicio:
         que anular una transferencia bloquea sus cargos (Tarea 11). Bloquear en
         órdenes distintos puede dejar dos transacciones esperándose (deadlock).
         """
+        self.avisos = []
         with self.con.transaction():
             # id_transferencia nunca cambia, así que se puede leer sin bloqueo para saber el orden.
             id_transferencia = self.obtener(id_usuario, id_movimiento).movimiento.id_transferencia
@@ -163,6 +180,7 @@ class MovimientoServicio:
                 raise ErrorNegocio("Este cargo pertenece a una transferencia anulada. "
                                    "Reactive primero la transferencia.")
             self.movimientos.cambiar_estado(id_usuario, id_movimiento, EstadoMovimiento.VIGENTE)
+            self.avisos = self.repartos.sincronizar(id_usuario, id_movimiento)   # D-25: se reparte otra vez
         return self.obtener(id_usuario, id_movimiento)
 
     # ------------------------------------------------------------------

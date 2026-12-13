@@ -328,11 +328,14 @@ def test_api_flujo_completo(api):
     plan = r.get_json()["plan"]
     assert (plan["en_uso"], plan["aviso"], len(plan["porciones"])) == (False, None, 6)
     assert plan["porciones"][0] == {"id_porcion": plan["porciones"][0]["id_porcion"], "nombre": "Necesidades",
-                                    "naturaleza": "NECESIDAD", "porcentaje": "55.00"}
+                                    "naturaleza": "NECESIDAD", "porcentaje": "55.00",
+                                    "id_bolsillo": None, "nombre_bolsillo": None}
 
     # Subir Necesidades a 60 y bajar Dar a 0 (se quita).
+    # nombre_bolsillo solo se muestra: no se envía.
+    editables = [{k: v for k, v in p.items() if k != "nombre_bolsillo"} for p in plan["porciones"]]
     porciones = [dict(p, porcentaje="60") if p["nombre"] == "Necesidades" else p
-                 for p in plan["porciones"] if p["nombre"] != "Dar"]
+                 for p in editables if p["nombre"] != "Dar"]
     r = api.put(f"/api/planes/{plan['id_plan']}", headers=ENCABEZADOS,
                 json={"nombre": "Mis jarras", "porciones": porciones})
     assert r.status_code == 200

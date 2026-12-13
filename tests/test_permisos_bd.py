@@ -25,7 +25,7 @@ import pytest
 from psycopg import errors, sql
 
 TABLAS = ("usuario", "cuenta", "categoria", "movimiento", "bolsillo", "bolsillo_valor",
-          "plan_distribucion", "plan_porcion")   # las dos últimas: migración 0003 (v2)
+          "plan_distribucion", "plan_porcion", "reparto")   # v2: 0003 (planes) y 0004 (reparto)
 
 
 def test_conectado_como_rol_de_la_aplicacion(con_app):

@@ -24,12 +24,13 @@ import type {
   FiltroHistorial,
   Movimiento,
   RamaCategoria,
+  RespuestaMovimiento,
   TipoMovimiento,
 } from "../api/tipos";
 import { CampoDinero } from "../componentes/CampoDinero";
 import { SelectorCategoria } from "../componentes/SelectorCategoria";
 import { ramasUtilizables } from "../util/categorias";
-import { dineroParaCampo, dineroParaEnviar, esDineroValido, formatearFecha, hoy } from "../util/formato";
+import { dineroParaCampo, dineroParaEnviar, esDineroValido, formatearDinero, formatearFecha, formatearPorcentaje, hoy } from "../util/formato";
 import { accionesPermitidas, montoConSigno, NOMBRES_TIPO_MOVIMIENTO, nombreTipo } from "../util/movimientos";
 
 function mensajeDe(e: unknown): string {
@@ -52,6 +53,7 @@ export function Movimientos() {
   const [error, setError] = useState<string | null>(null);
   const [formulario, setFormulario] = useState<Formulario>({ modo: "cerrado" });
   const [ocupado, setOcupado] = useState<number | null>(null);   // movimiento con una acción en curso
+  const [resultado, setResultado] = useState<RespuestaMovimiento | null>(null);   // v2: reparto de la última acción
 
   useEffect(() => {
     Promise.all([listarCuentas(true), listarCategorias("INGRESO", true), listarCategorias("EGRESO", true)])
@@ -77,15 +79,18 @@ export function Movimientos() {
 
   function abrirFormulario(nuevo: Formulario) {
     setError(null);
+    setResultado(null);
     setFormulario(nuevo);
   }
 
   async function cambiarEstado(m: Movimiento) {
     setError(null);
+    setResultado(null);
     setOcupado(m.id_movimiento);
     try {
-      if (m.estado === "VIGENTE") await anularMovimiento(m.id_movimiento);
-      else await reactivarMovimiento(m.id_movimiento);
+      setResultado(m.estado === "VIGENTE"
+        ? await anularMovimiento(m.id_movimiento)
+        : await reactivarMovimiento(m.id_movimiento));
       await cargar();
     } catch (e) {
       setError(mensajeDe(e));   // por ejemplo: "La cuenta está archivada: no admite movimientos."
@@ -94,8 +99,9 @@ export function Movimientos() {
     }
   }
 
-  async function alGuardar() {
+  async function alGuardar(respuesta: RespuestaMovimiento) {
     setFormulario({ modo: "cerrado" });
+    setResultado(respuesta);
     await cargar();
   }
 
@@ -123,6 +129,8 @@ export function Movimientos() {
           alCancelar={() => setFormulario({ modo: "cerrado" })}
         />
       )}
+
+      {resultado && <ResultadoReparto respuesta={resultado} alCerrar={() => setResultado(null)} />}
 
       <Filtros catalogos={catalogos} alAplicar={(f) => { setError(null); setFiltro(f); }} />
 
@@ -290,13 +298,49 @@ function Filtros({ catalogos, alAplicar }: { catalogos: Catalogos; alAplicar: (f
 }
 
 // ---------------------------------------------------------------------------
+// v2 (D-25): cómo quedó repartido el ingreso después de la última acción
+// ---------------------------------------------------------------------------
+
+function ResultadoReparto({ respuesta, alCerrar }: { respuesta: RespuestaMovimiento; alCerrar: () => void }) {
+  const { reparto, avisos } = respuesta;
+  if (reparto.length === 0 && avisos.length === 0) return null;
+  const aplicado = reparto.some((r) => r.aplicado);
+  return (
+    <div className="tarjeta resultado-reparto" role="status">
+      {reparto.length > 0 && (
+        <>
+          <h2>{aplicado ? "Así se repartió el ingreso" : "Se deshizo el reparto del ingreso"}</h2>
+          <table className="tabla">
+            <thead>
+              <tr><th>Porción</th><th>Va a</th><th className="numero">Monto</th></tr>
+            </thead>
+            <tbody>
+              {reparto.map((r) => (
+                <tr key={r.id_porcion}>
+                  <td>{r.nombre_porcion} ({formatearPorcentaje(r.porcentaje)})</td>
+                  <td>{r.nombre_bolsillo ? `Bolsillo «${r.nombre_bolsillo}»` : "Para gastar"}</td>
+                  <td className="numero">{formatearDinero(r.monto)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {!aplicado && <p className="ayuda">Lo que se había sumado a los bolsillos se restó.</p>}
+        </>
+      )}
+      {avisos.map((a) => <p key={a} className="aviso">{a}</p>)}
+      <button type="button" className="boton-enlace" onClick={alCerrar}>Cerrar</button>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Registrar o corregir un ingreso o egreso
 // ---------------------------------------------------------------------------
 
 interface PropiedadesFormulario {
   movimiento: Movimiento | null;   // null = movimiento nuevo
   catalogos: Catalogos;
-  alGuardar: () => Promise<void>;
+  alGuardar: (respuesta: RespuestaMovimiento) => Promise<void>;
   alCancelar: () => void;
 }
 
@@ -333,9 +377,9 @@ function FormularioMovimiento({ movimiento, catalogos, alGuardar, alCancelar }: 
     setEnviando(true);   // evita el doble envío
     const datos = { id_cuenta: idCuenta, id_categoria: idCategoria, monto: dineroParaEnviar(monto), fecha, descripcion };
     try {
-      if (movimiento) await corregirMovimiento(movimiento.id_movimiento, datos);
-      else await registrarMovimiento(tipo, datos);
-      await alGuardar();
+      await alGuardar(movimiento
+        ? await corregirMovimiento(movimiento.id_movimiento, datos)
+        : await registrarMovimiento(tipo, datos));
     } catch (e) {
       setError(mensajeDe(e));
       setEnviando(false);

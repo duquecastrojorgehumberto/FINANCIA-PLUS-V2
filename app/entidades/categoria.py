@@ -30,6 +30,7 @@ class Categoria:
     tipo: TipoCategoria
     activa: bool
     creado_en: datetime
+    se_reparte: bool = False   # v2 (D-24): solo raíces de INGRESO; las subcategorías heredan
 
     def es_subcategoria(self) -> bool:
         """True si tiene padre (segundo nivel, RN-21)."""
@@ -42,6 +43,7 @@ class Categoria:
             "nombre": self.nombre,
             "tipo": str(self.tipo),
             "activa": self.activa,
+            "se_reparte": self.se_reparte,
         }
 
 

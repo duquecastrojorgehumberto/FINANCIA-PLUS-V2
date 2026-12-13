@@ -282,6 +282,10 @@ a:focus-visible {
   border-bottom: 1px solid var(--color-borde);
 }
 
+.tabla th {
+  text-align: left;
+}
+
 .tabla .numero {
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -1006,4 +1010,9 @@ a:focus-visible {
     order: 3;
     flex-basis: 100%;
   }
+}
+
+/* v2: el porcentaje de una porción es corto; así la tabla del plan cabe en pantalla. */
+.campo-porcentaje {
+  width: 5rem;
 }

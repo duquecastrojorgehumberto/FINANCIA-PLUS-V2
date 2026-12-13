@@ -13,6 +13,12 @@
     POST /api/movimientos/<id>/reactivar     -> 200 {movimiento}
 
 Una cuenta, categoría o movimiento de otro usuario responde 404 (RN-06, CA-06).
+
+v2 (etapa 2, D-25): las respuestas de un solo movimiento (registrar, ver,
+corregir, anular, reactivar) traen además:
+    reparto: [{nombre_porcion, naturaleza, nombre_bolsillo, porcentaje, monto, aplicado}, ...]
+             ([] si el ingreso no se repartió o no es un ingreso)
+    avisos:  ["El bolsillo «Dar» ... quedó en $0 ...", ...]   (solo al cambiar algo)
 """
 
 from flask import Blueprint, jsonify
@@ -20,6 +26,7 @@ from flask import Blueprint, jsonify
 from app.bd import obtener_conexion
 from app.rutas import entrada
 from app.servicios.movimientos import DatosMovimiento, FiltroHistorial, MovimientoServicio
+from app.servicios.repartos import RepartoServicio
 from app.sesion import requiere_sesion
 
 movimientos_bp = Blueprint("movimientos", __name__, url_prefix="/api/movimientos")
@@ -29,6 +36,13 @@ CAMPOS_DATOS = ("id_cuenta", "id_categoria", "monto", "fecha", "descripcion")
 
 def _servicio() -> MovimientoServicio:
     return MovimientoServicio(obtener_conexion())
+
+
+def _respuesta(servicio: MovimientoServicio, id_usuario: int, detalle) -> dict:
+    """El movimiento, su reparto y los avisos de la última acción (D-25)."""
+    reparto = RepartoServicio(servicio.con).listar(id_usuario, detalle.movimiento.id_movimiento)
+    return {"movimiento": detalle.datos_publicos(), "reparto": [r.datos_publicos() for r in reparto],
+            "avisos": servicio.avisos}
 
 
 def _leer_datos(datos: dict) -> DatosMovimiento:
@@ -61,14 +75,16 @@ def historial(id_usuario):
 def registrar(id_usuario):
     datos = entrada.leer_cuerpo()
     entrada.solo_campos(datos, "tipo", *CAMPOS_DATOS)
-    movimiento = _servicio().registrar(id_usuario, entrada.texto(datos, "tipo"), _leer_datos(datos))
-    return jsonify(movimiento=movimiento.datos_publicos()), 201
+    servicio = _servicio()
+    movimiento = servicio.registrar(id_usuario, entrada.texto(datos, "tipo"), _leer_datos(datos))
+    return jsonify(_respuesta(servicio, id_usuario, movimiento)), 201
 
 
 @movimientos_bp.get("/<int:id_movimiento>")
 @requiere_sesion
 def ver(id_usuario, id_movimiento):
-    return jsonify(movimiento=_servicio().obtener(id_usuario, id_movimiento).datos_publicos())
+    servicio = _servicio()
+    return jsonify(_respuesta(servicio, id_usuario, servicio.obtener(id_usuario, id_movimiento)))
 
 
 @movimientos_bp.put("/<int:id_movimiento>")
@@ -77,17 +93,20 @@ def corregir(id_usuario, id_movimiento):
     datos = entrada.leer_cuerpo()
     # RN-72: el tipo no cambia; si llega, se rechaza en lugar de ignorarlo.
     entrada.solo_campos(datos, *CAMPOS_DATOS)
-    movimiento = _servicio().corregir(id_usuario, id_movimiento, _leer_datos(datos))
-    return jsonify(movimiento=movimiento.datos_publicos())
+    servicio = _servicio()
+    movimiento = servicio.corregir(id_usuario, id_movimiento, _leer_datos(datos))
+    return jsonify(_respuesta(servicio, id_usuario, movimiento))
 
 
 @movimientos_bp.post("/<int:id_movimiento>/anular")
 @requiere_sesion
 def anular(id_usuario, id_movimiento):
-    return jsonify(movimiento=_servicio().anular(id_usuario, id_movimiento).datos_publicos())
+    servicio = _servicio()
+    return jsonify(_respuesta(servicio, id_usuario, servicio.anular(id_usuario, id_movimiento)))
 
 
 @movimientos_bp.post("/<int:id_movimiento>/reactivar")
 @requiere_sesion
 def reactivar(id_usuario, id_movimiento):
-    return jsonify(movimiento=_servicio().reactivar(id_usuario, id_movimiento).datos_publicos())
+    servicio = _servicio()
+    return jsonify(_respuesta(servicio, id_usuario, servicio.reactivar(id_usuario, id_movimiento)))

@@ -84,6 +84,20 @@ class BolsilloRepositorio:
         ).fetchall()
         return [ValorBolsillo(**f) for f in filas]
 
+    def buscar_activo_por_nombre(self, id_usuario: int, nombre: str) -> int | None:
+        """v2 (D-25): el id del bolsillo ACTIVO con ese nombre (sin distinguir mayúsculas), o None."""
+        fila = self.con.execute(
+            """
+            SELECT id_bolsillo
+              FROM bolsillo
+             WHERE id_usuario = %s
+               AND activo
+               AND lower(nombre) = lower(%s)
+            """,
+            (id_usuario, nombre),
+        ).fetchone()
+        return fila["id_bolsillo"] if fila else None
+
     def obtener_para_actualizar(self, id_usuario: int, id_bolsillo: int) -> Bolsillo | None:
         """Lee el bolsillo y bloquea su fila hasta el final de la transacción (FOR UPDATE)."""
         fila = self.con.execute(

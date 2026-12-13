@@ -42,6 +42,8 @@ class Porcion:
     naturaleza: Naturaleza
     porcentaje: Decimal
     activa: bool
+    id_bolsillo: int | None = None       # v2 (D-25): solo RESERVA; se enlaza al poner el plan en uso
+    nombre_bolsillo: str | None = None   # para mostrarlo sin otra consulta
 
     def datos_publicos(self) -> dict:
         return {
@@ -49,6 +51,8 @@ class Porcion:
             "nombre": self.nombre,
             "naturaleza": self.naturaleza,
             "porcentaje": f"{self.porcentaje:.2f}",
+            "id_bolsillo": self.id_bolsillo,
+            "nombre_bolsillo": self.nombre_bolsillo,
         }
 
 
