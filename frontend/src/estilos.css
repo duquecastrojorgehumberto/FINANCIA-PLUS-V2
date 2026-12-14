@@ -1553,3 +1553,21 @@ details.detalle-tablas > summary {
   font-size: 0.9rem;
   border-color: var(--color-principal);
 }
+
+/* ---------- v2 (rediseño): cuadros de «Este mes con su plan» en Inicio ---------- */
+
+.cifra-plan {
+  gap: 0.2rem;
+}
+
+.cifra-plan-nombre {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--color-texto);
+}
+
+.cifra-plan-ejemplos {
+  margin-top: 0.15rem;
+  font-size: 0.8rem;
+  color: var(--color-suave);
+}

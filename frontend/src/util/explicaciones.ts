@@ -169,16 +169,23 @@ export const EXPLICACION: Record<string, Explicacion> = {
     texto: "Lo que tiene en sus cuentas menos lo reservado en bolsillos: la plata que de verdad puede usar.",
   },
   queda_necesidades: {
-    titulo: "Queda para gastar (necesidades)",
+    titulo: "Necesidades: le queda este mes",
     texto:
       "De lo que el plan repartió este mes para gastos básicos, lo que todavía no ha gastado. Ya tiene " +
       "descontados los aportes fijos a sus bolsillos (por ejemplo, el de la moto).",
   },
   queda_ocio: {
-    titulo: "Queda para ocio",
+    titulo: "Ocio: le queda este mes",
     texto:
       "Lo que le queda este mes para gustos. Lo que sobre al terminar el mes pasa al bolsillo Gustos. Si se pasa, " +
       "el exceso se cubre primero con Gustos y lo que falte se descuenta del ocio del mes siguiente.",
+  },
+  va_a: {
+    titulo: "Va a",
+    texto:
+      "Dónde queda cada parte del ingreso. «Para gastar»: queda libre en su cuenta para los gastos del mes " +
+      "(necesidades u ocio). «Bolsillo»: se aparta para esa meta; sigue en su cuenta, pero ya no cuenta como " +
+      "disponible.",
   },
   bolsillo: {
     titulo: "Bolsillo",

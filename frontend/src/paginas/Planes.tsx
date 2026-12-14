@@ -16,6 +16,7 @@
 // «Editar» y «Archivar» quedan abajo como botones pequeños de borde: se ven como
 // botones, pero el verde lleno queda solo para la acción principal.
 import { useEffect, useState, type FormEvent } from "react";
+import { useSearchParams } from "react-router";
 
 import { listarBolsillos } from "../api/bolsillos";
 import { Ayuda } from "../componentes/Ayuda";
@@ -39,6 +40,8 @@ export function Planes() {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [formulario, setFormulario] = useState<Formulario>({ modo: "cerrado" });
+  // «Editar mi plan →» (desde el reparto de un ingreso) llega con ?editar=en-uso.
+  const [parametros, setParametros] = useSearchParams();
 
   async function cargar() {
     try {
@@ -55,6 +58,14 @@ export function Planes() {
   useEffect(() => {
     void cargar();
   }, []);
+
+  // Si llegó con ?editar=en-uso, abre de una vez el formulario del plan en uso.
+  useEffect(() => {
+    if (parametros.get("editar") !== "en-uso" || cargando) return;
+    const enUso = planes.find((p) => p.en_uso);
+    if (enUso) setFormulario({ modo: "editar", plan: enUso });
+    setParametros({}, { replace: true });
+  }, [parametros, cargando, planes, setParametros]);
 
   function abrirFormulario(nuevo: Formulario) {
     setError(null);

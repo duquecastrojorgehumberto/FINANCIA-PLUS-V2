@@ -11,7 +11,7 @@
 // marcada según la categoría (la casilla «Repartir» de Categorías) y se puede
 // cambiar antes de guardar. El bombillo 💡 explica cómo se va a repartir.
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { AvisoSinCuentas } from "../componentes/AvisoSinCuentas";
 
 import { listarCategorias } from "../api/categorias";
@@ -40,7 +40,7 @@ import { CampoDinero } from "../componentes/CampoDinero";
 import { TextoConEnlaces } from "../componentes/TextoConEnlaces";
 import { SelectorCategoria } from "../componentes/SelectorCategoria";
 import { ramasUtilizables } from "../util/categorias";
-import { CAMPOS_MOVIMIENTO } from "../util/explicaciones";
+import { CAMPOS_MOVIMIENTO, EXPLICACION, explicacionDePorcion } from "../util/explicaciones";
 import { dineroParaCampo, dineroParaEnviar, esDineroValido, formatearDinero, formatearFecha, formatearPorcentaje, hoy } from "../util/formato";
 import { accionesPermitidas, montoConSigno, NOMBRES_TIPO_MOVIMIENTO, nombreTipo } from "../util/movimientos";
 
@@ -363,12 +363,15 @@ function ResultadoReparto({ respuesta, alCerrar }: { respuesta: RespuestaMovimie
           <h2>{aplicado ? "Así se repartió el ingreso" : "Se deshizo el reparto del ingreso"}</h2>
           <table className="tabla">
             <thead>
-              <tr><th>Porción</th><th>Va a</th><th className="numero">Monto</th></tr>
+              <tr><th>Porción</th><th>Va a <Ayuda explicacion={EXPLICACION.va_a} /></th><th className="numero">Monto</th></tr>
             </thead>
             <tbody>
               {reparto.map((r) => (
                 <tr key={r.id_porcion}>
-                  <td>{r.nombre_porcion} ({formatearPorcentaje(r.porcentaje)})</td>
+                  <td>
+                    {r.nombre_porcion} ({formatearPorcentaje(r.porcentaje)})
+                    <Ayuda explicacion={explicacionDePorcion(r.nombre_porcion, r.naturaleza)} />
+                  </td>
                   <td>{r.nombre_bolsillo ? `Bolsillo «${r.nombre_bolsillo}»` : "Para gastar"}</td>
                   <td className="numero">{formatearDinero(r.monto)}</td>
                 </tr>
@@ -376,6 +379,13 @@ function ResultadoReparto({ respuesta, alCerrar }: { respuesta: RespuestaMovimie
             </tbody>
           </table>
           {!aplicado && <p className="ayuda">Lo que se había sumado a los bolsillos se restó.</p>}
+          {aplicado && (
+            <p className="ayuda">
+              ¿Los porcentajes no le sirven? Haga clic en{" "}
+              <Link to="/planes?editar=en-uso" className="enlace-pantalla">Editar mi plan →</Link>{" "}
+              para cambiarlos. Cuentan desde el próximo ingreso: este reparto se queda como está.
+            </p>
+          )}
         </>
       )}
       {avisos.map((a) => <p key={a} className="aviso"><TextoConEnlaces texto={a} /></p>)}

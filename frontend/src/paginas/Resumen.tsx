@@ -159,9 +159,14 @@ function EsteMes({ datos }: { datos: MesConPlan }) {
     <div className="tarjeta este-mes">
       <h2>Este mes con su plan ({formatearMes(datos.mes, true)})</h2>
       <div className="indicadores">
-        <Cifra titulo="Queda para gastar (necesidades)" valor={necesidades.queda} explicacion={EXPLICACION.queda_necesidades} />
-        <Cifra titulo="Queda para ocio" valor={ocio.queda} destacar explicacion={EXPLICACION.queda_ocio} />
-        {datos.gustos !== null && <Cifra titulo="Bolsillo Gustos" valor={datos.gustos} />}
+        <CifraPlan nombre="Necesidades" frase="Le queda este mes" valor={necesidades.queda}
+                   ejemplos="Arriendo, servicios, mercado, transporte" explicacion={EXPLICACION.queda_necesidades} />
+        <CifraPlan nombre="Ocio" frase="Le queda este mes" valor={ocio.queda} destacar
+                   ejemplos="Salidas, gustos, diversión" explicacion={EXPLICACION.queda_ocio} />
+        {datos.gustos !== null && (
+          <CifraPlan nombre="Bolsillo Gustos" frase="Lo que le sobró del ocio" valor={datos.gustos}
+                     ejemplos="Para darse un gusto más adelante" />
+        )}
       </div>
       <p className="ayuda">
         Necesidades: gastó {formatearDinero(necesidades.gastado)} de {formatearDinero(necesidades.asignado)} repartidos.
@@ -248,6 +253,32 @@ function Cifra({ titulo, valor, destacar = false, explicacion }: PropiedadesCifr
     <div className={clases.join(" ").trim()}>
       <span className="cifra-titulo">{titulo}{explicacion && <Ayuda explicacion={explicacion} />}</span>
       <span className="cifra-valor">{formatearDinero(valor)}</span>
+    </div>
+  );
+}
+
+/**
+ * Un cuadro de «Este mes con su plan» (v2, rediseño). Se lee de arriba abajo:
+ * para qué es la plata (título grande), cuánto queda y ejemplos de en qué se usa.
+ * Antes decía «Queda para gastar (necesidades)» y se confundía con un total aparte.
+ */
+interface PropiedadesCifraPlan {
+  nombre: string;
+  frase: string;
+  valor: string;
+  ejemplos: string;
+  destacar?: boolean;
+  explicacion?: Explicacion;
+}
+
+function CifraPlan({ nombre, frase, valor, ejemplos, destacar = false, explicacion }: PropiedadesCifraPlan) {
+  const clases = ["tarjeta", "cifra", "cifra-plan", destacar ? "destacada" : "", esNegativo(valor) ? "negativa" : ""];
+  return (
+    <div className={clases.join(" ").trim()}>
+      <span className="cifra-plan-nombre">{nombre}{explicacion && <Ayuda explicacion={explicacion} />}</span>
+      <span className="cifra-titulo">{frase}</span>
+      <span className="cifra-valor">{formatearDinero(valor)}</span>
+      <span className="cifra-plan-ejemplos">{ejemplos}</span>
     </div>
   );
 }
