@@ -165,8 +165,11 @@ export const EXPLICACION: Record<string, Explicacion> = {
     texto: "La plata que ya tiene apartada para algo (ahorro, metas). Sigue en sus cuentas, pero no es para gastar.",
   },
   disponible: {
-    titulo: "Disponible no reservado",
-    texto: "Lo que tiene en sus cuentas menos lo reservado en bolsillos: la plata que de verdad puede usar.",
+    titulo: "Libre para gastar",
+    texto:
+      "Lo que tiene en sus cuentas menos lo reservado en bolsillos: la plata que de verdad puede usar. " +
+      "Con su plan, aquí queda lo de Necesidades y Ocio (lo de las reservas se aparta en bolsillos). " +
+      "Toque «¿De dónde sale?» para ver el detalle.",
   },
   queda_necesidades: {
     titulo: "Necesidades: le queda este mes",

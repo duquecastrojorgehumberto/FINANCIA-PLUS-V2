@@ -19,6 +19,24 @@ export function esNegativo(valor: string): boolean {
   return valor.startsWith("-") && /[1-9]/.test(valor);
 }
 
+/**
+ * Resta dineros en TEXTO sin perder centavos: "2925000.00" − "55000.00" → "2870000.00".
+ * Pasa cada valor a centavos enteros (BigInt), resta y lo vuelve a texto. Solo para
+ * mostrar un desglose en pantalla: los cálculos de verdad los hace la API con Decimal.
+ */
+export function restarDinero(valor: string, ...restas: string[]): string {
+  const aCentavos = (texto: string) => {
+    const negativo = texto.startsWith("-");
+    const [entero, decimales = ""] = texto.replace("-", "").split(".");
+    const centavos = BigInt(entero || "0") * 100n + BigInt(decimales.padEnd(2, "0").slice(0, 2));
+    return negativo ? -centavos : centavos;
+  };
+  const total = restas.reduce((acumulado, r) => acumulado - aCentavos(r), aCentavos(valor));
+  const absoluto = total < 0n ? -total : total;
+  const texto = `${absoluto / 100n}.${(absoluto % 100n).toString().padStart(2, "0")}`;
+  return total < 0n ? `-${texto}` : texto;
+}
+
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
 /** "2026-11-05" → "5 nov 2026". Se lee del texto, sin Date, para no correr el día por la zona horaria. */

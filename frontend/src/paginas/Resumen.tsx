@@ -18,7 +18,7 @@
 //
 // La pantalla no calcula nada: todos los números (también los porcentajes) vienen ya
 // calculados de la API.
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router";
 
 import { listarCategorias } from "../api/categorias";
@@ -34,7 +34,7 @@ import { GraficoMensual } from "../graficos/GraficoMensual";
 import { useSesion } from "../sesion/ContextoSesion";
 import { Ayuda } from "../componentes/Ayuda";
 import { EXPLICACION, type Explicacion } from "../util/explicaciones";
-import { esNegativo, formatearDinero, formatearFecha, formatearMes, formatearPorcentaje } from "../util/formato";
+import { esNegativo, formatearDinero, formatearFecha, formatearMes, formatearPorcentaje, restarDinero } from "../util/formato";
 
 export function Resumen() {
   const { usuario } = useSesion();
@@ -88,7 +88,7 @@ export function Resumen() {
       {mesConPlan && <EsteMes datos={mesConPlan} />}
 
       <h2 className="titulo-seccion-inicio">Su plata hoy</h2>
-      {resumen && <Indicadores datos={resumen.indicadores} />}
+      {resumen && <Indicadores datos={resumen.indicadores} mesConPlan={mesConPlan} />}
 
       <h2 className="titulo-seccion-inicio">Análisis</h2>
       {meses.length > 0 && (
@@ -118,14 +118,63 @@ export function Resumen() {
   );
 }
 
-function Indicadores({ datos }: { datos: RespuestaResumen["indicadores"] }) {
+// v2 (rediseño): cada cuadro lleva a donde está esa plata (Cuentas, Bolsillos), y el de
+// «Libre para gastar» muestra de dónde sale: lo que queda de Necesidades y Ocio de este
+// mes y el resto de la plata libre. Así se puede comprobar el dato.
+function Indicadores({ datos, mesConPlan }: { datos: RespuestaResumen["indicadores"]; mesConPlan: MesConPlan | null }) {
+  const [verDetalle, setVerDetalle] = useState(false);
+  const conPlan = mesConPlan !== null && (mesConPlan.tiene_plan || mesConPlan.repartido !== "0.00");
+  const necesidades = conPlan ? mesConPlan.necesidades.queda : "0.00";
+  const ocio = conPlan ? mesConPlan.ocio.queda : "0.00";
+  const otra = restarDinero(datos.disponible, necesidades, ocio);
   return (
     <>
       <div className="indicadores">
-        <Cifra titulo="Saldo total de cuentas" valor={datos.saldo_total} explicacion={EXPLICACION.saldo_total} />
-        <Cifra titulo="Reservado en bolsillos" valor={datos.total_reservado} explicacion={EXPLICACION.reservado} />
-        <Cifra titulo="Disponible no reservado" valor={datos.disponible} destacar explicacion={EXPLICACION.disponible} />
+        <Cifra titulo="Saldo total de cuentas" valor={datos.saldo_total} explicacion={EXPLICACION.saldo_total}>
+          <Link to="/cuentas" className="enlace-pantalla enlace-cifra">Ver mis cuentas →</Link>
+        </Cifra>
+        <Cifra titulo="Reservado en bolsillos" valor={datos.total_reservado} explicacion={EXPLICACION.reservado}>
+          <Link to="/bolsillos" className="enlace-pantalla enlace-cifra">Ver mis bolsillos →</Link>
+        </Cifra>
+        <Cifra titulo="Libre para gastar" valor={datos.disponible} destacar explicacion={EXPLICACION.disponible}>
+          <button type="button" className="boton-enlace enlace-cifra" aria-expanded={verDetalle}
+                  onClick={() => setVerDetalle(!verDetalle)}>
+            {verDetalle ? "Ocultar el detalle ▴" : "¿De dónde sale? ▾"}
+          </button>
+        </Cifra>
       </div>
+      {verDetalle && (
+        <div className="tarjeta detalle-disponible">
+          <p className="ayuda">
+            {formatearDinero(datos.saldo_total)} en sus cuentas − {formatearDinero(datos.total_reservado)} reservados
+            en bolsillos = <strong>{formatearDinero(datos.disponible)}</strong> libres. Se reparten así:
+          </p>
+          <table className="tabla">
+            <tbody>
+              {conPlan && (
+                <>
+                  <tr><td>Necesidades: le queda este mes</td><td className="numero">{formatearDinero(necesidades)}</td></tr>
+                  <tr><td>Ocio: le queda este mes</td><td className="numero">{formatearDinero(ocio)}</td></tr>
+                </>
+              )}
+              <tr>
+                <td>
+                  {conPlan ? "Otra plata libre" : "Plata libre"}
+                  <span className="ayuda bloque">
+                    Saldo inicial de sus cuentas, ingresos sin plan o lo que no gastó en meses anteriores.
+                  </span>
+                </td>
+                <td className="numero">{formatearDinero(otra)}</td>
+              </tr>
+            </tbody>
+          </table>
+          {conPlan && (
+            <p className="ayuda">
+              Lo que su plan aparta para metas (educación, ahorro...) no está aquí: ya está en «Reservado en bolsillos».
+            </p>
+          )}
+        </div>
+      )}
       {datos.disponible_negativo && (
         <p className="aviso" role="status">
           Tiene reservado más dinero del que hay en sus cuentas. No se bloquea nada, pero revise sus bolsillos.
@@ -245,14 +294,16 @@ interface PropiedadesCifra {
   valor: string;
   destacar?: boolean;
   explicacion?: Explicacion;   // v2 (rediseño): bombillo 💡 junto al título
+  children?: ReactNode;        // v2 (rediseño): un enlace o botón debajo del valor
 }
 
-function Cifra({ titulo, valor, destacar = false, explicacion }: PropiedadesCifra) {
+function Cifra({ titulo, valor, destacar = false, explicacion, children }: PropiedadesCifra) {
   const clases = ["tarjeta", "cifra", destacar ? "destacada" : "", esNegativo(valor) ? "negativa" : ""];
   return (
     <div className={clases.join(" ").trim()}>
       <span className="cifra-titulo">{titulo}{explicacion && <Ayuda explicacion={explicacion} />}</span>
       <span className="cifra-valor">{formatearDinero(valor)}</span>
+      {children}
     </div>
   );
 }

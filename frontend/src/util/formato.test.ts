@@ -13,6 +13,7 @@ import {
   formatearMes,
   formatearPorcentaje,
   formatearPorcentajeExacto,
+  restarDinero,
 } from "./formato";
 
 describe("formatearDinero", () => {
@@ -142,5 +143,17 @@ describe("formatearPorcentajeExacto", () => {
     ["100.0", "100,0 %"],
   ])("%s → %s", (valor, esperado) => {
     expect(formatearPorcentajeExacto(valor)).toBe(esperado);
+  });
+});
+
+describe("restarDinero", () => {
+  it("resta sin perder centavos", () => {
+    expect(restarDinero("2925000.00", "55000.00", "10000.00")).toBe("2860000.00");
+    expect(restarDinero("0.30", "0.10")).toBe("0.20");
+  });
+
+  it("da negativo si se resta más de lo que hay", () => {
+    expect(restarDinero("100.00", "150.50")).toBe("-50.50");
+    expect(restarDinero("-10.00", "5.00")).toBe("-15.00");
   });
 });

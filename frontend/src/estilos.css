@@ -1571,3 +1571,20 @@ details.detalle-tablas > summary {
   font-size: 0.8rem;
   color: var(--color-suave);
 }
+
+/* ---------- v2 (rediseño): «Su plata hoy» con enlaces y el detalle de lo libre ---------- */
+
+.enlace-cifra {
+  align-self: flex-start;
+  margin-top: 0.2rem;
+  font-size: 0.85rem;
+}
+
+.detalle-disponible {
+  margin-top: 0.75rem;
+}
+
+.detalle-disponible .ayuda.bloque {
+  display: block;
+  font-size: 0.8rem;
+}
