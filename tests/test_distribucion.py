@@ -152,7 +152,7 @@ def test_ingreso_de_otro_mes_no_cuenta(e):
 def test_aviso_al_80(e):
     e.ingreso()
     e.gasto("480000", e.entretenimiento)
-    assert e.mes().aviso_ocio() == "Ya usó el 80 % de su plata de ocio del mes: le quedan $ 120.000."
+    assert e.mes().aviso_ocio() == "Ya usó el 80 % de su dinero de ocio del mes: le quedan $ 120.000."
 
 
 def test_aviso_al_pasarse(e):

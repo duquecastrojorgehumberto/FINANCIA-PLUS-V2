@@ -43,7 +43,7 @@ export const EXPLICACION_PLANTILLA: Record<string, Explicacion> = {
     texto:
       "La propone Ramit Sethi en su libro «I Will Teach You to Be Rich». Primero se cubren los gastos fijos " +
       "(55 %), se invierte (10 %) y se ahorra (10 %); lo que queda (25 %) se gasta sin culpa en lo que a usted " +
-      "le guste. Sirve si quiere disfrutar su plata sabiendo que lo importante ya está cubierto.",
+      "le guste. Sirve si quiere disfrutar su dinero sabiendo que lo importante ya está cubierto.",
   },
   pagate_primero: {
     titulo: "Págate a ti primero",
@@ -76,24 +76,24 @@ const PORCIONES: Record<string, Explicacion> = {
   },
   educación: {
     titulo: "Educación",
-    texto: "Plata que se guarda para aprender cosas nuevas. Se aparta en un bolsillo.",
+    texto: "Dinero que se guarda para aprender cosas nuevas. Se aparta en un bolsillo.",
     ejemplos: ["cursos", "libros", "matrícula", "talleres"],
   },
   "gastos grandes": {
     titulo: "Gastos grandes",
-    texto: "Plata que se va juntando para compras grandes que se planean con tiempo. Se aparta en un bolsillo.",
+    texto: "Dinero que se va juntando para compras grandes que se planean con tiempo. Se aparta en un bolsillo.",
     ejemplos: ["un computador", "un viaje", "arreglos de la moto", "electrodomésticos"],
   },
   "libertad financiera": {
     titulo: "Libertad financiera",
     texto:
-      "Plata que no se gasta nunca: se invierte para que algún día le dé ingresos sin trabajar. " +
+      "Dinero que no se gasta nunca: se invierte para que algún día le dé ingresos sin trabajar. " +
       "Se aparta en un bolsillo.",
     ejemplos: ["CDT", "fondos de inversión", "acciones"],
   },
   diversión: {
     titulo: "Diversión",
-    texto: "Plata para disfrutar sin culpa en el mes. Tiene un límite: la aplicación le avisa cuando va por el 80 %.",
+    texto: "Dinero para disfrutar sin culpa en el mes. Tiene un límite: la aplicación le avisa cuando va por el 80 %.",
     ejemplos: ["salidas", "cine", "restaurantes", "hobbies"],
   },
   deseos: {
@@ -108,17 +108,17 @@ const PORCIONES: Record<string, Explicacion> = {
   },
   dar: {
     titulo: "Dar",
-    texto: "Plata para ayudar a otros. Se aparta en un bolsillo.",
+    texto: "Dinero para ayudar a otros. Se aparta en un bolsillo.",
     ejemplos: ["regalos", "donaciones", "ayudar a la familia"],
   },
   ahorro: {
     titulo: "Ahorro",
-    texto: "Plata que se guarda para emergencias o para metas. Se aparta en un bolsillo.",
+    texto: "Dinero que se guarda para emergencias o para metas. Se aparta en un bolsillo.",
     ejemplos: ["fondo de emergencias", "una meta como la moto o el viaje"],
   },
   inversión: {
     titulo: "Inversión",
-    texto: "Plata que se pone a crecer. Se aparta en un bolsillo hasta que la invierta.",
+    texto: "Dinero que se pone a crecer. Se aparta en un bolsillo hasta que lo invierta.",
     ejemplos: ["CDT", "fondos de inversión", "acciones"],
   },
 };
@@ -131,13 +131,13 @@ export const EXPLICACION_NATURALEZA: Record<Naturaleza, Explicacion> = {
   NECESIDAD: {
     titulo: "Necesidad",
     texto:
-      "Plata para los gastos básicos del mes. En el Inicio verá cuánto le queda. Si tiene bolsillos con un aporte " +
+      "Dinero para los gastos básicos del mes. En el Inicio verá cuánto le queda. Si tiene bolsillos con un aporte " +
       "fijo al mes (por ejemplo, $ 125.000 para el seguro de la moto), ese valor sale de aquí.",
   },
   OCIO: {
     titulo: "Ocio",
     texto:
-      "Plata para gustos, con un límite en el mes. La aplicación le avisa cuando va por el 80 %. Lo que sobre " +
+      "Dinero para gustos, con un límite en el mes. La aplicación le avisa cuando va por el 80 %. Lo que sobre " +
       "pasa al bolsillo Gustos.",
   },
   RESERVA: {
@@ -162,19 +162,19 @@ export const EXPLICACION: Record<string, Explicacion> = {
   },
   reservado: {
     titulo: "Reservado en bolsillos",
-    texto: "La plata que ya tiene apartada para algo (ahorro, metas). Sigue en sus cuentas, pero no es para gastar.",
+    texto: "El dinero que ya tiene apartado para algo (ahorro, metas). Sigue en sus cuentas, pero no es para gastar.",
   },
   disponible: {
     titulo: "Libre para gastar",
     texto:
-      "Lo que tiene en sus cuentas menos lo reservado en bolsillos: la plata que de verdad puede usar. " +
+      "Lo que tiene en sus cuentas menos lo reservado en bolsillos: el dinero que de verdad puede usar. " +
       "Con su plan, aquí queda lo de vivir (Necesidades) y disfrutar (Ocio); lo guardado (Reservas) está en bolsillos. " +
       "Toque «¿De dónde sale?» para ver el detalle.",
   },
   queda_necesidades: {
     titulo: "Para vivir (Necesidades)",
     texto:
-      "La plata para el sustento del día a día: los gastos fijos y básicos que sí o sí tiene cada mes. Es lo que " +
+      "El dinero para el sustento del día a día: los gastos fijos y básicos que sí o sí tiene cada mes. Es lo que " +
       "su plan repartió este mes para eso, menos lo que ya gastó. Ya tiene descontados los aportes fijos a sus " +
       "bolsillos (por ejemplo, el de la moto).",
     ejemplos: ["arriendo", "servicios", "comida", "transporte"],
@@ -182,7 +182,7 @@ export const EXPLICACION: Record<string, Explicacion> = {
   queda_ocio: {
     titulo: "Para disfrutar (Ocio)",
     texto:
-      "La plata para lo que no necesita pero le da gusto y bienestar: también se trabaja para eso. Lo que sobre " +
+      "El dinero para lo que no necesita pero le da gusto y bienestar: también se trabaja para eso. Lo que sobre " +
       "al terminar el mes pasa al bolsillo Gustos. Si se pasa, el exceso se cubre primero con Gustos y lo que " +
       "falte se descuenta del ocio del mes siguiente.",
     ejemplos: ["salidas", "antojos", "planes con amigos", "hobbies"],
@@ -204,14 +204,14 @@ export const EXPLICACION: Record<string, Explicacion> = {
   bolsillo: {
     titulo: "Bolsillo",
     texto:
-      "Plata que aparta para algo, sin sacarla de sus cuentas. Puede ser un ahorro libre o una meta con un " +
+      "Dinero que aparta para algo, sin sacarlo de sus cuentas. Puede ser un ahorro libre o una meta con un " +
       "valor y una fecha.",
     ejemplos: ["fondo de emergencias", "la moto", "un viaje"],
   },
   transferencia: {
     titulo: "Transferencia",
     texto:
-      "Pasar plata de una de sus cuentas a otra. No es un ingreso ni un gasto: su plata total sigue igual.",
+      "Pasar dinero de una de sus cuentas a otra. No es un ingreso ni un gasto: su dinero total sigue igual.",
     ejemplos: ["sacar del cajero (banco → efectivo)", "pasar de Bancolombia a Nequi"],
   },
   ajuste: {
@@ -251,20 +251,20 @@ export const CAMPOS_MOVIMIENTO: Record<"INGRESO" | "EGRESO", ExplicacionesFormul
     cuenta: {
       titulo: "Cuenta",
       texto:
-        "La cuenta a la que le llegó la plata: donde le consignaron, le transfirieron o guardó el efectivo. " +
+        "La cuenta a la que le llegó el dinero: donde le consignaron, le transfirieron o guardó el efectivo. " +
         "El saldo de esa cuenta sube con este ingreso. Si no aparece, haga clic en «Cuentas» para crearla.",
       ejemplos: ["su cuenta de nómina en el banco", "Nequi", "Daviplata", "efectivo"],
     },
     categoria: {
       titulo: "Categoría",
       texto:
-        "De dónde vino la plata. Primero elija el grupo y luego el detalle (la subcategoría). " +
+        "De dónde vino el dinero. Primero elija el grupo y luego el detalle (la subcategoría). " +
         "Así, en Inicio, puede ver de dónde vienen sus ingresos.",
-      ejemplos: ["Salario › Sueldo mensual, para el pago de cada mes", "Otros ingresos › Regalos, para la plata que le regalaron"],
+      ejemplos: ["Salario › Sueldo mensual, para el pago de cada mes", "Otros ingresos › Regalos, para el dinero que le regalaron"],
     },
     monto: {
       titulo: "Monto",
-      texto: "La cantidad de plata que le llegó: lo que le depositaron o le pagaron. Escríbala sin puntos de miles.",
+      texto: "La cantidad de dinero que le llegó: lo que le depositaron o le pagaron. Escríbala sin puntos de miles.",
       ejemplos: ["2400000 para un sueldo de $ 2.400.000"],
     },
     descripcion: {
@@ -277,14 +277,14 @@ export const CAMPOS_MOVIMIENTO: Record<"INGRESO" | "EGRESO", ExplicacionesFormul
     cuenta: {
       titulo: "Cuenta",
       texto:
-        "La cuenta de donde salió la plata: con la que pagó. El saldo de esa cuenta baja con este gasto. " +
+        "La cuenta de donde salió el dinero: con la que pagó. El saldo de esa cuenta baja con este gasto. " +
         "Si no aparece, haga clic en «Cuentas» para crearla.",
       ejemplos: ["la tarjeta débito de su banco", "Nequi", "efectivo"],
     },
     categoria: {
       titulo: "Categoría",
       texto:
-        "En qué gastó la plata. Primero elija el grupo y luego el detalle (la subcategoría). " +
+        "En qué gastó el dinero. Primero elija el grupo y luego el detalle (la subcategoría). " +
         "Así, en Inicio, puede ver en qué se le va el dinero.",
       ejemplos: ["Alimentación › Mercado", "Vivienda › Arriendo", "Transporte › Combustible"],
     },

@@ -44,8 +44,8 @@ const SECCIONES: { titulo: string; enlaces: Enlace[] }[] = [
 ];
 
 const OPCIONES_REGISTRAR: Enlace[] = [
-  { a: "/movimientos?nuevo=INGRESO", texto: "Ingreso (plata que entra)" },
-  { a: "/movimientos?nuevo=EGRESO", texto: "Egreso (plata que sale)" },
+  { a: "/movimientos?nuevo=INGRESO", texto: "Ingreso (dinero que entra)" },
+  { a: "/movimientos?nuevo=EGRESO", texto: "Egreso (dinero que sale)" },
   { a: "/transferencias?nuevo=1", texto: "Transferencia entre mis cuentas" },
 ];
 

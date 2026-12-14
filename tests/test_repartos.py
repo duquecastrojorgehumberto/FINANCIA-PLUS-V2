@@ -10,7 +10,7 @@ Qué verifican
     * Pesos enteros; lo que sobra va a la porción más grande.
     * Anular, reactivar, corregir el monto y cambiar la categoría ajustan los
       bolsillos solo por la diferencia; si falta, el bolsillo queda en 0 con aviso.
-    * Aportar plata libre a un bolsillo (D-26) y la API.
+    * Aportar dinero libre a un bolsillo (D-26) y la API.
     * «Aplicar mi plan» en cada ingreso (D-30, migración 0008): elegirlo al registrar
       y al corregir; sin enviarlo, decide la categoría (como antes).
 
@@ -179,7 +179,7 @@ def test_subcategoria_hereda_el_reparto(e):
 
 
 def test_categoria_sin_marcar_no_se_reparte(e):
-    """D-26: un regalo entra completo como plata libre."""
+    """D-26: un regalo entra completo como dinero libre."""
     otros = next(r.raiz.id_categoria for r in CategoriaServicio(e.con).listar_arbol(e.u)
                  if r.raiz.nombre == "Otros ingresos")
     id_mov = e.ingreso("500000", categoria=otros)
@@ -308,7 +308,7 @@ def test_bd_rechaza_reparto_negativo(e):
 
 
 # =====================================================================
-# 5. Aportar plata libre a un bolsillo (D-26)
+# 5. Aportar dinero libre a un bolsillo (D-26)
 # =====================================================================
 
 def test_aportar_suma_al_valor_actual(e):

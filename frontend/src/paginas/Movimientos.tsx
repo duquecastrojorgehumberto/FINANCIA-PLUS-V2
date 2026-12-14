@@ -424,7 +424,7 @@ function CasillaPlan({ plan, marcada, alCambiar }: PropiedadesCasilla) {
     texto: plan
       ? `Si la marca, este ingreso se reparte con su plan «${plan.nombre}»: ${resumenPlan(plan)}. ` +
         "Las porciones de reserva se guardan solas en sus bolsillos; las de necesidades y ocio quedan para " +
-        "gastar en el mes. Si no la marca, el ingreso entra completo como plata libre. Viene marcada según " +
+        "gastar en el mes. Si no la marca, el ingreso entra completo como dinero libre. Viene marcada según " +
         "la categoría (casilla «Repartir» en «Categorías»), pero puede cambiarla en cada ingreso."
       : "Reparte el ingreso con su plan de distribución. Todavía no tiene un plan en uso: haga clic en «Planes» para elegir uno.",
   };
@@ -440,7 +440,7 @@ function CasillaPlan({ plan, marcada, alCambiar }: PropiedadesCasilla) {
           ? <TextoConEnlaces texto="No tiene un plan en uso: aunque la marque, el ingreso no se repartirá. Haga clic en «Planes» para elegir uno." />
           : marcada
             ? `Se repartirá con «${plan.nombre}»: ${resumenPlan(plan)}.`
-            : "No se reparte: el ingreso entra completo como plata libre."}
+            : "No se reparte: el ingreso entra completo como dinero libre."}
       </p>
     </div>
   );

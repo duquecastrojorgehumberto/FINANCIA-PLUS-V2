@@ -5,13 +5,13 @@
 // historial (RN-44) y no es un ingreso ni un gasto (RN-47). Lo reservado se resta
 // del "disponible" en el Resumen.
 //
-// v2 (D-26): "Agregar plata" suma un monto al valor actual (por ejemplo, parte de un
+// v2 (D-26): "Agregar dinero" suma un monto al valor actual (por ejemplo, parte de un
 // regalo); también queda en el historial. Los bolsillos del plan de distribución se
 // llenan solos al registrar un ingreso que se reparte (D-25).
 //
 // v2 (D-29): un bolsillo puede tener subbolsillos (se muestran debajo de él). Con
 // porcentajes, lo que llega al principal se reparte entre ellos. "Pasar a otro bolsillo"
-// traslada plata. Un bolsillo con aporte mensual recibe ese monto al cerrar cada mes.
+// traslada dinero. Un bolsillo con aporte mensual recibe ese monto al cerrar cada mes.
 //
 // Es una META si tiene monto objetivo (D-08). El progreso lo calcula la API (RN-48)
 // y aquí solo se dibuja la barra.
@@ -268,7 +268,7 @@ function TarjetaBolsillo({ bolsillo: b, todos, color, alCambiar, alEditar }: Pro
         {b.activo && !cambiando && (
           <button type="button" className="boton-enlace" disabled={ocupado}
                   onClick={() => { setAviso(null); setCambiando("aportar"); }}>
-            Agregar plata
+            Agregar dinero
           </button>
         )}
         {b.activo && !cambiando && (
@@ -331,7 +331,7 @@ function Progreso({ porcentaje, objetivo, fecha, color }: PropiedadesProgreso) {
 }
 
 // ---------------------------------------------------------------------------
-// Cambiar el valor (RN-42: se escribe el valor nuevo) o agregar plata (D-26: se suma)
+// Cambiar el valor (RN-42: se escribe el valor nuevo) o agregar dinero (D-26: se suma)
 // ---------------------------------------------------------------------------
 
 type ModoValor = "valor" | "aportar";
@@ -391,7 +391,7 @@ function FormularioValor({ bolsillo, modo, alGuardar, alCancelar }: PropiedadesV
 }
 
 // ---------------------------------------------------------------------------
-// v2 (D-29): pasar plata a otro bolsillo
+// v2 (D-29): pasar dinero a otro bolsillo
 // ---------------------------------------------------------------------------
 
 /** Suma montos de texto ("1000.50") en centavos enteros, sin float. Solo para mostrar. */

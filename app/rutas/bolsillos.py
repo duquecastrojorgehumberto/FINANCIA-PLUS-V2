@@ -14,7 +14,7 @@
          {valor: "350000"}
     POST /api/bolsillos/<id>/aportar        -> 201 {bolsillo}    suma al valor actual (v2, D-26)
          {monto: "200000"}
-    POST /api/bolsillos/<id>/trasladar      -> 201 {origen, destino}   pasa plata a otro (v2, D-29)
+    POST /api/bolsillos/<id>/trasladar      -> 201 {origen, destino}   pasa dinero a otro (v2, D-29)
          {id_destino: 7, monto: "50000"}
     PUT  /api/bolsillos/<id>/porcentajes    -> 200 {bolsillo}   reparto entre subbolsillos (v2, D-29)
          {porcentajes: [{id_bolsillo, porcentaje: "60"}, ...]}   suman 100; [] = se quitan

@@ -25,7 +25,7 @@ def texto_porcentaje(valor: Decimal) -> str:
 class Naturaleza(StrEnum):
     """Valores permitidos por el CHECK ck_plan_porcion_naturaleza.
 
-    NECESIDAD y OCIO son plata para gastar en el mes; RESERVA es plata que se
+    NECESIDAD y OCIO son dinero para gastar en el mes; RESERVA es dinero que se
     guarda en un bolsillo (D-23).
     """
 

@@ -114,7 +114,7 @@ class EstadoMes:
                     f"cubre con el bolsillo «{NOMBRE_GUSTOS}» y lo que falte se resta del ocio del mes siguiente.")
         usado = self.porcentaje_ocio_usado()
         if usado is not None and usado >= AVISO_OCIO:
-            return (f"Ya usó el {usado:.0f} % de su plata de ocio del mes: "
+            return (f"Ya usó el {usado:.0f} % de su dinero de ocio del mes: "
                     f"le quedan {texto_pesos(self.queda_ocio())}.")
         return None
 
@@ -194,7 +194,7 @@ class DistribucionServicio:
     # ------------------------------------------------------------------
 
     def _cerrar_mes(self, id_usuario: int, mes: date, deuda_anterior: Decimal) -> Decimal:
-        """Anota el cierre del mes, mueve la plata de Gustos y devuelve la deuda para el mes siguiente."""
+        """Anota el cierre del mes, mueve el dinero de Gustos y devuelve la deuda para el mes siguiente."""
         asignado = self.distribucion.repartido_por_naturaleza(id_usuario, mes, mes_siguiente(mes)).get("OCIO", CERO)
         gastado = self.distribucion.gastado_por_naturaleza(id_usuario, mes, mes_siguiente(mes)).get("OCIO", CERO)
         disponible = asignado - deuda_anterior - gastado

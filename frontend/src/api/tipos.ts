@@ -224,7 +224,7 @@ export interface DatosBolsillo {
 // Planes de distribución (v2, etapa 1: app/rutas/planes.py, D-22 y D-23)
 // ---------------------------------------------------------------------------
 
-/** NECESIDAD y OCIO: plata para gastar en el mes. RESERVA: plata que se guarda en un bolsillo. */
+/** NECESIDAD y OCIO: dinero para gastar en el mes. RESERVA: dinero que se guarda en un bolsillo. */
 export type Naturaleza = "NECESIDAD" | "OCIO" | "RESERVA";
 
 export interface Porcion {

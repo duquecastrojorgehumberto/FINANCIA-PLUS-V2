@@ -27,12 +27,12 @@ export function cambiarValor(id: number, valor: string): Promise<{ bolsillo: Bol
   return api.post<{ bolsillo: Bolsillo; registrado: boolean }>(`/bolsillos/${id}/valor`, { valor });
 }
 
-/** v2 (D-26): suma plata libre al valor actual (un registro más en el historial). */
+/** v2 (D-26): suma dinero libre al valor actual (un registro más en el historial). */
 export async function aportarBolsillo(id: number, monto: string): Promise<Bolsillo> {
   return (await api.post<{ bolsillo: Bolsillo }>(`/bolsillos/${id}/aportar`, { monto })).bolsillo;
 }
 
-/** v2 (D-29): pasa plata de un bolsillo a otro. */
+/** v2 (D-29): pasa dinero de un bolsillo a otro. */
 export function trasladarBolsillo(
   idOrigen: number, idDestino: number, monto: string,
 ): Promise<{ origen: Bolsillo; destino: Bolsillo }> {

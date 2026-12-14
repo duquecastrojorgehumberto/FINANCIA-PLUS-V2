@@ -14,7 +14,7 @@
 //
 // v2 (rediseño, fase 4): la pantalla se llama «Inicio» y va de lo más útil a lo más
 // detallado: 1) saludo, 2) este mes con su plan (o una invitación a elegir un plan),
-// 3) la plata de hoy, 4) el análisis por periodo (gráficos), 5) las tablas, plegadas.
+// 3) el dinero de hoy, 4) el análisis por periodo (gráficos), 5) las tablas, plegadas.
 //
 // La pantalla no calcula nada: todos los números (también los porcentajes) vienen ya
 // calculados de la API.
@@ -83,11 +83,11 @@ export function Resumen() {
   return (
     <section>
       <h1>Hola, {usuario?.nombre}</h1>
-      <p className="subtitulo">Así va su plata.</p>
+      <p className="subtitulo">Así va su dinero.</p>
 
       {mesConPlan && <EsteMes datos={mesConPlan} />}
 
-      <h2 className="titulo-seccion-inicio">Su plata hoy</h2>
+      <h2 className="titulo-seccion-inicio">Su dinero hoy</h2>
       {resumen && <Indicadores datos={resumen.indicadores} mesConPlan={mesConPlan} />}
 
       <h2 className="titulo-seccion-inicio">Análisis</h2>
@@ -118,9 +118,9 @@ export function Resumen() {
   );
 }
 
-// v2 (rediseño): cada cuadro lleva a donde está esa plata (Cuentas, Bolsillos), y el de
+// v2 (rediseño): cada cuadro lleva a donde está ese dinero (Cuentas, Bolsillos), y el de
 // «Libre para gastar» muestra de dónde sale: lo que queda de Necesidades y Ocio de este
-// mes y el resto de la plata libre. Así se puede comprobar el dato.
+// mes y el resto del dinero libre. Así se puede comprobar el dato.
 function Indicadores({ datos, mesConPlan }: { datos: RespuestaResumen["indicadores"]; mesConPlan: MesConPlan | null }) {
   const [verDetalle, setVerDetalle] = useState(false);
   const conPlan = mesConPlan !== null && (mesConPlan.tiene_plan || mesConPlan.repartido !== "0.00");
@@ -137,6 +137,12 @@ function Indicadores({ datos, mesConPlan }: { datos: RespuestaResumen["indicador
           <Link to="/bolsillos" className="enlace-pantalla enlace-cifra">Ver mis bolsillos →</Link>
         </Cifra>
         <Cifra titulo="Libre para gastar" valor={datos.disponible} destacar explicacion={EXPLICACION.disponible}>
+          {conPlan && (
+            <span className="cifra-plan-ejemplos">
+              Incluye lo de vivir y disfrutar de este mes
+              {otra !== "0.00" && ` y ${formatearDinero(otra)} de otro dinero libre`}.
+            </span>
+          )}
           <button type="button" className="boton-enlace enlace-cifra" aria-expanded={verDetalle}
                   onClick={() => setVerDetalle(!verDetalle)}>
             {verDetalle ? "Ocultar el detalle ▴" : "¿De dónde sale? ▾"}
@@ -159,7 +165,7 @@ function Indicadores({ datos, mesConPlan }: { datos: RespuestaResumen["indicador
               )}
               <tr>
                 <td>
-                  {conPlan ? "Otra plata libre" : "Plata libre"}
+                  {conPlan ? "Otro dinero libre" : "Dinero libre"}
                   <span className="ayuda bloque">
                     Saldo inicial de sus cuentas, ingresos sin plan o lo que no gastó en meses anteriores.
                   </span>
@@ -208,9 +214,11 @@ function EsteMes({ datos }: { datos: MesConPlan }) {
   const usado = ocio.porcentaje_usado === null ? 0 : Math.min(100, Number(ocio.porcentaje_usado));
   return (
     <div className="tarjeta este-mes">
-      <h2>Su plata de {formatearMes(datos.mes, true)}</h2>
+      <h2>Su presupuesto de {formatearMes(datos.mes, true)}</h2>
       <p className="subtitulo-este-mes">
-        Así se repartió lo que le entró: una parte para vivir, otra para disfrutar y otra que se guarda.
+        Lo que su plan repartió este mes: una parte para vivir, otra para disfrutar y otra que se guarda.
+        Se renueva cada mes: lo que sobre para vivir queda libre en su cuenta y lo que sobre para disfrutar
+        pasa al bolsillo Gustos.
       </p>
       <div className="indicadores">
         <CifraPlan nombre="Para vivir" etiquetaPlan="Necesidades" frase="Le queda este mes" valor={necesidades.queda}
@@ -251,7 +259,6 @@ function EsteMes({ datos }: { datos: MesConPlan }) {
         </span>
       </div>
       {ocio.aviso && <p className="aviso" role="status">{ocio.aviso}</p>}
-      <p className="ayuda">Lo que sobre del ocio al terminar el mes pasa al bolsillo Gustos.</p>
     </div>
   );
 }
@@ -322,11 +329,11 @@ function Cifra({ titulo, valor, destacar = false, explicacion, children }: Propi
 
 /**
  * Un cuadro de «Este mes con su plan» (v2, rediseño). Se lee de arriba abajo:
- * para qué es la plata (título grande), cuánto queda y ejemplos de en qué se usa.
+ * para qué es el dinero (título grande), cuánto queda y ejemplos de en qué se usa.
  * Antes decía «Queda para gastar (necesidades)» y se confundía con un total aparte.
  */
 interface PropiedadesCifraPlan {
-  nombre: string;          // para qué es la plata, en palabras de todos los días («Para vivir»)
+  nombre: string;          // para qué es el dinero, en palabras de todos los días («Para vivir»)
   etiquetaPlan: string;    // el nombre en el plan («Necesidades»), para que coincida con Planes
   frase: string;
   valor: string;

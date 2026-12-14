@@ -43,7 +43,7 @@ presupuestos, recurrentes, informes tributarios, notificaciones y auditoría ava
   Gustos y lo que falte se resta del mes siguiente.
 - **Subbolsillos con porcentajes:** un bolsillo puede tener subbolsillos; con porcentajes, lo que le
   llega se reparte solo entre ellos.
-- **Pasar plata entre bolsillos** y **agregar plata** a un bolsillo.
+- **Pasar dinero entre bolsillos** y **agregar dinero** a un bolsillo.
 - **Monto fijo mensual:** un bolsillo puede apartar cada mes un monto de las necesidades (por
   ejemplo, Moto: $ 1.500.000 al año = $ 125.000 al mes).
 

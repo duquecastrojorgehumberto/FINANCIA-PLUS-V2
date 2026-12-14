@@ -20,7 +20,7 @@ import { NOMBRES_TIPO } from "./Cuentas";
 
 /** Cuentas que casi todos tienen. Al tocar una, se llena el formulario. */
 export const SUGERENCIAS: { nombre: string; tipo: TipoCuenta; ayuda: string }[] = [
-  { nombre: "Efectivo", tipo: "EFECTIVO", ayuda: "la plata de su billetera" },
+  { nombre: "Efectivo", tipo: "EFECTIVO", ayuda: "el dinero de su billetera" },
   { nombre: "Bancolombia", tipo: "AHORROS", ayuda: "por ejemplo, donde le llega la nómina" },
   { nombre: "Nequi", tipo: "BILLETERA_DIGITAL", ayuda: "billetera en el celular" },
   { nombre: "Nubank", tipo: "AHORROS", ayuda: "por ejemplo, donde ahorra" },
@@ -52,11 +52,11 @@ export function Bienvenida() {
         {paso === 1 && (
           <>
             <h1>¡Hola, {usuario?.nombre}! Bienvenido a FINANCIA+</h1>
-            <p>Aquí va a llevar la cuenta de su plata, sin conectarse a ningún banco. Con FINANCIA+ puede:</p>
+            <p>Aquí va a llevar la cuenta de su dinero, sin conectarse a ningún banco. Con FINANCIA+ puede:</p>
             <ul className="lista-beneficios">
               <li><strong>Anotar</strong> lo que le entra (ingresos) y lo que gasta (egresos).</li>
               <li><strong>Repartir su sueldo</strong> con un plan: cuánto para necesidades, cuánto para gustos y cuánto para ahorrar.</li>
-              <li><strong>Apartar plata en bolsillos</strong> para sus metas, como una moto o un viaje.</li>
+              <li><strong>Apartar dinero en bolsillos</strong> para sus metas, como una moto o un viaje.</li>
             </ul>
             <p>Le tomará un minuto dejarlo listo.</p>
             <div className="acciones">
@@ -89,7 +89,7 @@ export function Bienvenida() {
               </Link>
               <Link to="/" className="opcion-final">
                 <strong>Ir al inicio</strong>
-                <span className="ayuda">Ver el resumen de su plata.</span>
+                <span className="ayuda">Ver el resumen de su dinero.</span>
               </Link>
             </div>
           </>
@@ -156,7 +156,7 @@ function PasoCuentas({ cuentas, alCrear, alSeguir, alVolver }: PropiedadesPasoCu
     <>
       <h1>Primero, sus cuentas</h1>
       <p>
-        Una <strong>cuenta</strong> es cada lugar donde tiene plata: su billetera, la cuenta del banco donde le pagan,
+        Una <strong>cuenta</strong> es cada lugar donde tiene dinero: su billetera, la cuenta del banco donde le pagan,
         Nequi... Se crean primero porque cada ingreso o gasto sale de una cuenta o llega a una. Escriba cuánto tiene
         hoy en cada una; desde ahí FINANCIA+ calcula el saldo.
       </p>

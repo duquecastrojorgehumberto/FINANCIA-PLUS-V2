@@ -91,7 +91,7 @@ export function Planes() {
       </div>
       <p className="nota">
         Un plan dice cómo repartir su ingreso. Las porciones de <strong>necesidad</strong> y de <strong>ocio</strong>{" "}
-        son plata para gastar en el mes; las de <strong>reserva</strong> se guardan en un bolsillo. Elija el plan
+        son dinero para gastar en el mes; las de <strong>reserva</strong> se guardan en un bolsillo. Elija el plan
         que quiere usar con «Usar este plan».
       </p>
       {!cargando && !hayEnUso && (
@@ -378,7 +378,7 @@ function FormularioPlan({ plan, plantillas, alGuardar, alCancelar }: Propiedades
             <th>Porción</th>
             <th>Naturaleza <Ayuda explicacion={{
               titulo: "Naturaleza",
-              texto: `Dice qué se hace con la plata de la porción. ${EXPLICACION_NATURALEZA.NECESIDAD.titulo}: ` +
+              texto: `Dice qué se hace con el dinero de la porción. ${EXPLICACION_NATURALEZA.NECESIDAD.titulo}: ` +
                 `${EXPLICACION_NATURALEZA.NECESIDAD.texto} ${EXPLICACION_NATURALEZA.OCIO.titulo}: ` +
                 `${EXPLICACION_NATURALEZA.OCIO.texto} ${EXPLICACION_NATURALEZA.RESERVA.titulo}: ` +
                 `${EXPLICACION_NATURALEZA.RESERVA.texto}`,

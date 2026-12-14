@@ -14,7 +14,7 @@ Reglas que aplica
   RN-48  Progreso = valor ÷ monto objetivo (BolsilloConValor.progreso_porcentaje).
   RN-49  Se archiva con cualquier valor; conserva su historial.
   RN-06  Un bolsillo de otro usuario responde "no encontrado".
-  D-26   (v2) Aportar: sumar plata libre al valor actual, en vez de escribir el total.
+  D-26   (v2) Aportar: sumar dinero libre al valor actual, en vez de escribir el total.
   D-29   (v2) Subbolsillos (dos niveles). Con porcentajes que suman 100, lo que llega
          al padre se reparte entre los hijos (PlataBolsillos). Traslados entre
          bolsillos. Aporte mensual fijo, que se aparta al cerrar cada mes.
@@ -131,13 +131,13 @@ class BolsilloServicio:
         """
         validar_dinero(monto, "El monto", permitir_cero=False)
         with self.con.transaction():
-            self._bloquear_activo(id_usuario, id_bolsillo, "agregarle plata")
+            self._bloquear_activo(id_usuario, id_bolsillo, "agregarle dinero")
             self.plata.mover(id_usuario, id_bolsillo, monto)
         return self.obtener(id_usuario, id_bolsillo)
 
     def trasladar(self, id_usuario: int, id_origen: int, id_destino: int,
                   monto: Decimal) -> tuple[BolsilloConValor, BolsilloConValor]:
-        """D-29: pasa plata de un bolsillo a otro. Sale del valor propio del origen; si el
+        """D-29: pasa dinero de un bolsillo a otro. Sale del valor propio del origen; si el
         destino tiene subbolsillos con porcentaje, se reparte entre ellos."""
         validar_dinero(monto, "El monto", permitir_cero=False)
         if id_origen == id_destino:
@@ -145,7 +145,7 @@ class BolsilloServicio:
         with self.con.transaction():
             # Se bloquean en orden de id: dos traslados cruzados no se esperan para siempre.
             for id_bolsillo in sorted((id_origen, id_destino)):
-                self._bloquear_activo(id_usuario, id_bolsillo, "pasarle plata")
+                self._bloquear_activo(id_usuario, id_bolsillo, "pasarle dinero")
             origen = self.bolsillos.obtener_con_valor(id_usuario, id_origen)
             if origen.valor_actual < monto:
                 raise ErrorNegocio(f"«{origen.bolsillo.nombre}» solo tiene {texto_pesos(origen.valor_actual)} "

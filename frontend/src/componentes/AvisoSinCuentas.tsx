@@ -15,7 +15,7 @@ export function AvisoSinCuentas({ minimo = 1, alCancelar }: Propiedades) {
       <p>
         {minimo === 1
           ? "Cada ingreso o gasto sale de una cuenta o llega a una (su billetera, el banco, Nequi...). Cree la primera y vuelva aquí."
-          : "Una transferencia pasa plata de una de sus cuentas a otra. Cree la cuenta que le falta y vuelva aquí."}
+          : "Una transferencia pasa dinero de una de sus cuentas a otra. Cree la cuenta que le falta y vuelva aquí."}
       </p>
       <div className="acciones">
         <Link to="/bienvenida" className="boton enlace-boton">Crear mis cuentas</Link>

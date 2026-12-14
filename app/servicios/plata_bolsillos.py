@@ -1,11 +1,11 @@
-"""Sumar o restar plata en un bolsillo (v2: D-25, D-26, D-28 y D-29).
+"""Sumar o restar dinero en un bolsillo (v2: D-25, D-26, D-28 y D-29).
 
-La usan el reparto de los ingresos, «Agregar plata», los traslados, el cierre
+La usan el reparto de los ingresos, «Agregar dinero», los traslados, el cierre
 del mes (Gustos y aportes mensuales). Así todos siguen las mismas reglas:
 
   * Cada cambio es un registro nuevo en el historial (RN-44).
   * Un bolsillo archivado no recibe plata.
-  * Si al restar falta plata, el bolsillo queda en 0 y se devuelve un aviso
+  * Si al restar falta dinero, el bolsillo queda en 0 y se devuelve un aviso
     (D-25); nunca queda negativo (RN-43).
   * D-29: si el bolsillo tiene subbolsillos con porcentaje, lo que llega (o
     sale) se reparte entre ellos, en pesos enteros, y lo que sobra va al de
@@ -34,7 +34,7 @@ class PlataBolsillos:
         """Suma (diferencia > 0) o resta (< 0). Devuelve los avisos para el usuario."""
         bolsillo = self.bolsillos.obtener_para_actualizar(id_usuario, id_bolsillo)   # FOR UPDATE
         if diferencia > 0 and not bolsillo.activo:
-            raise ErrorNegocio(f"El bolsillo «{bolsillo.nombre}» está archivado: no puede recibir plata. "
+            raise ErrorNegocio(f"El bolsillo «{bolsillo.nombre}» está archivado: no puede recibir dinero. "
                                "Reactívelo o elija otro.")
         hijos = self.subbolsillos_con_porcentaje(id_usuario, id_bolsillo)
         if not hijos:
