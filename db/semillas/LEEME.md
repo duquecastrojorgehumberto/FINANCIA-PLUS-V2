@@ -14,7 +14,7 @@ usuario puede renombrar, desactivar o agregar.
 
 | Categoría | Subcategorías |
 | --- | --- |
-| Salario | Sueldo; Primas y bonificaciones |
+| Salario | Sueldo mensual; Primas y bonificaciones |
 | Trabajo independiente | — |
 | Rendimientos | — |
 | Otros ingresos | Regalos; Reembolsos |

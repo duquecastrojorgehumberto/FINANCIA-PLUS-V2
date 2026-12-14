@@ -91,7 +91,7 @@ def test_solo_raices_de_ingreso_se_marcan(con_tx):
     with pytest.raises(ErrorNegocio, match="Solo las categorías de ingreso"):
         servicio.marcar_reparto(m.u, m.alimentacion, True)
     sueldo = next(s.id_categoria for r in servicio.listar_arbol(m.u) if r.raiz.nombre == "Salario"
-                  for s in r.subcategorias if s.nombre == "Sueldo")
+                  for s in r.subcategorias if s.nombre == "Sueldo mensual")
     with pytest.raises(ErrorNegocio, match="heredan"):
         servicio.marcar_reparto(m.u, sueldo, True)
 
@@ -173,7 +173,7 @@ def test_registrar_reparte_con_el_plan_en_uso(e):
 
 def test_subcategoria_hereda_el_reparto(e):
     sueldo = next(s.id_categoria for r in CategoriaServicio(e.con).listar_arbol(e.u) if r.raiz.nombre == "Salario"
-                  for s in r.subcategorias if s.nombre == "Sueldo")
+                  for s in r.subcategorias if s.nombre == "Sueldo mensual")
     e.ingreso(categoria=sueldo)
     assert e.valores() == SEIS_JARRAS_2M
 

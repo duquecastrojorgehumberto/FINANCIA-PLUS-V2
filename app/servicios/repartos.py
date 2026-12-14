@@ -72,7 +72,7 @@ class RepartoServicio:
             # Primera vez: se copian las porciones del plan en uso.
             plan = self.planes.obtener_en_uso(id_usuario)
             if plan is None:
-                return ["No tiene un plan en uso: este ingreso no se repartió. Elija uno en «Planes»."]
+                return ["No tiene un plan en uso: este ingreso no se repartió. Haga clic en «Planes» para elegir uno."]
             PlanServicio(self.con).enlazar_bolsillos(id_usuario, plan.plan.id_plan)
             for p in self.planes.obtener_con_porciones(id_usuario, plan.plan.id_plan).porciones:
                 self.repartos.insertar(id_usuario, id_movimiento, p.id_porcion, p.id_bolsillo, p.porcentaje)

@@ -11,7 +11,7 @@ from app.entidades.categoria import NaturalezaGasto, TipoCategoria
 
 CATEGORIAS_POR_DEFECTO: dict[TipoCategoria, list[tuple[str, list[str]]]] = {
     TipoCategoria.INGRESO: [
-        ("Salario", ["Sueldo", "Primas y bonificaciones"]),
+        ("Salario", ["Sueldo mensual", "Primas y bonificaciones"]),   # D-31: antes «Sueldo»
         ("Trabajo independiente", []),
         ("Rendimientos", []),
         ("Otros ingresos", ["Regalos", "Reembolsos"]),

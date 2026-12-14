@@ -39,6 +39,7 @@ nacieron como propuesta llevan la nota "Confirmada". Ya no hay decisiones abiert
 | D-28 | Límite de ocio por porcentaje, bolsillo Gustos y aviso al 80 % | Tomada (etapa 3) |
 | D-29 | Subbolsillos, traslados entre bolsillos y bolsillo con monto fijo | Tomada (etapa 4) |
 | D-30 | «Aplicar mi plan» se elige en cada ingreso; la categoría solo lo sugiere (reabre D-24) | Tomada (14/12/2026) |
+| D-31 | En los formularios, la subcategoría es obligatoria si la principal tiene; «Sueldo» pasa a «Sueldo mensual» | Tomada (14/12/2026) |
 
 ---
 
@@ -292,3 +293,20 @@ los repartos ya hechos no se tocaron. La regla del reparto es ahora «vigente y 
 (`RepartoServicio.sincronizar`). En la API `aplicar_plan` es opcional: sin enviarlo, al registrar (o al
 cambiar de categoría) se usa la marca de la categoría, y al corregir sin cambiar de categoría se conserva la
 que tenía. Desmarcar una categoría no toca los ingresos guardados.
+
+## D-31. Subcategoría obligatoria en los formularios y «Sueldo mensual» *(14/12/2026)*
+**Decisión.** El estudiante pidió aclarar la elección de la categoría: con «Salario» aparecían «Ninguna, solo
+«Salario»» y «Sueldo», y no se distinguían (salario y sueldo parecen sinónimos). Ahora, en los formularios
+(movimientos y cargos de transferencias), si la categoría principal tiene subcategorías hay que elegir una:
+la lista empieza en «Elija una subcategoría» y el navegador no deja guardar sin ella. Aplica a todas las
+categorías con subcategorías, no solo a Salario. Además, la subcategoría por defecto «Sueldo» se llama ahora
+«Sueldo mensual».
+**Lo que no cambia.** La API sigue aceptando la principal sola (RN-27); la regla es solo de la interfaz. Un
+movimiento o cargo guardado antes en la principal muestra, al corregirlo, la opción «Solo «Salario» (como
+estaba)». Los filtros del historial siguen ofreciendo «Todas las de «Salario»».
+**Descartado.** Quitar «Ninguna» solo en Salario y dejar «Sueldo mensual» elegida: sería una regla especial
+para una categoría y las demás seguirían con la misma confusión.
+**Cómo quedó (migración 0009).** Cambia el nombre «Sueldo» a «Sueldo mensual» en las subcategorías de la
+raíz de ingreso «Salario» que todavía se llamaban así (si el usuario la renombró, no se toca). Los
+movimientos no cambian: apuntan al id de la categoría. También cambiaron las categorías por defecto de los
+usuarios nuevos (`app/servicios/categorias_por_defecto.py`) y la semilla de datos de prueba.

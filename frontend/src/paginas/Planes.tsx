@@ -10,6 +10,11 @@
 //
 // v2 (rediseño): bombillos 💡 que explican cada plantilla y cada porción
 // (textos en util/explicaciones.ts). Al elegir una plantilla se ve su explicación.
+//
+// v2 (rediseño): «Usar este plan» es un botón grande arriba de cada plan sin usar, y
+// pide confirmación antes de cambiar. El plan en uso se ve resaltado («✓ En uso»).
+// «Editar» y «Archivar» quedan abajo como botones pequeños de borde: se ven como
+// botones, pero el verde lleno queda solo para la acción principal.
 import { useEffect, useState, type FormEvent } from "react";
 
 import { listarBolsillos } from "../api/bolsillos";
@@ -63,6 +68,7 @@ export function Planes() {
 
   const mostrados = verArchivados ? planes : planes.filter((p) => p.activo);
   const hayEnUso = planes.some((p) => p.en_uso);
+  const nombreEnUso = planes.find((p) => p.en_uso)?.nombre ?? null;
 
   return (
     <section>
@@ -105,7 +111,7 @@ export function Planes() {
       ) : (
         <div className="lista-tarjetas anchas">
           {mostrados.map((p) => (
-            <TarjetaPlan key={p.id_plan} plan={p} plantillas={plantillas} alCambiar={cargar}
+            <TarjetaPlan key={p.id_plan} plan={p} plantillas={plantillas} nombreEnUso={nombreEnUso} alCambiar={cargar}
                          alEditar={() => abrirFormulario({ modo: "editar", plan: p })} />
           ))}
         </div>
@@ -121,19 +127,22 @@ export function Planes() {
 interface PropiedadesTarjeta {
   plan: Plan;
   plantillas: Plantilla[];   // para explicar el plan si conserva el nombre de su plantilla
+  nombreEnUso: string | null;   // el plan que se deja de usar si se elige este (para la confirmación)
   alCambiar: () => Promise<void>;
   alEditar: () => void;
 }
 
-function TarjetaPlan({ plan: p, plantillas, alCambiar, alEditar }: PropiedadesTarjeta) {
+function TarjetaPlan({ plan: p, plantillas, nombreEnUso, alCambiar, alEditar }: PropiedadesTarjeta) {
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
+  const [confirmando, setConfirmando] = useState(false);   // pregunta antes de usar el plan
 
   async function ejecutar(accion: "usar" | "dejar-de-usar" | "archivar" | "reactivar") {
     setError(null);
     setOcupado(true);
     try {
       await accionPlan(p.id_plan, accion);
+      setConfirmando(false);
       await alCambiar();
     } catch (e) {
       setError(mensajeDe(e));   // por ejemplo: "El plan está en uso. Ponga otro en uso..."
@@ -144,13 +153,41 @@ function TarjetaPlan({ plan: p, plantillas, alCambiar, alEditar }: PropiedadesTa
 
   const codigo = plantillas.find((pl) => pl.nombre === p.nombre)?.codigo;
   const explicacionPlan = codigo ? EXPLICACION_PLANTILLA[codigo] : undefined;
-  const clases = ["tarjeta", p.activo ? "" : "archivada"];
+  const clases = ["tarjeta", "tarjeta-plan", p.activo ? "" : "archivada", p.en_uso ? "plan-en-uso" : ""];
   return (
     <article className={clases.join(" ").trim()}>
       <div className="cuenta-cabecera">
         <h3>{p.nombre}{explicacionPlan && <Ayuda explicacion={explicacionPlan} />}</h3>
-        <span className="etiqueta">{!p.activo ? "Archivado" : p.en_uso ? "En uso" : "Sin usar"}</span>
+        <span className={p.en_uso ? "etiqueta etiqueta-en-uso" : "etiqueta"}>
+          {!p.activo ? "Archivado" : p.en_uso ? "✓ En uso" : "Sin usar"}
+        </span>
       </div>
+
+      {p.en_uso && <p className="plan-actual">Este es su plan actual: sus ingresos se reparten con él.</p>}
+
+      {p.activo && !p.en_uso && !confirmando && (
+        <button type="button" className="boton-usar-plan" disabled={ocupado}
+                onClick={() => { setError(null); setConfirmando(true); }}>
+          Usar este plan
+        </button>
+      )}
+
+      {confirmando && (
+        <div className="confirmar-plan" role="alertdialog" aria-label="Confirmar el cambio de plan">
+          <p>
+            <strong>¿Usar «{p.nombre}» desde ahora?</strong> Sus próximos ingresos se repartirán con este plan
+            {nombreEnUso ? ` en lugar de «${nombreEnUso}»` : ""}. Los que ya se repartieron no cambian.
+          </p>
+          <div className="acciones">
+            <button type="button" disabled={ocupado} onClick={() => void ejecutar("usar")}>
+              {ocupado ? "Cambiando…" : "Sí, usar este plan"}
+            </button>
+            <button type="button" className="boton-secundario" disabled={ocupado} onClick={() => setConfirmando(false)}>
+              Cancelar
+            </button>
+          </div>
+        </div>
+      )}
 
       <table className="tabla">
         <tbody>
@@ -174,25 +211,20 @@ function TarjetaPlan({ plan: p, plantillas, alCambiar, alEditar }: PropiedadesTa
       {p.aviso && <p className="aviso" role="status">{p.aviso}</p>}
       {error && <p className="mensaje-error" role="alert">{error}</p>}
 
-      <div className="acciones">
-        {p.activo && !p.en_uso && (
-          <button type="button" className="boton-enlace" disabled={ocupado} onClick={() => void ejecutar("usar")}>
-            Usar este plan
-          </button>
-        )}
+      <div className="acciones acciones-secundarias">
         {p.en_uso && (
-          <button type="button" className="boton-enlace" disabled={ocupado}
+          <button type="button" className="boton-secundario boton-pequeno" disabled={ocupado}
                   onClick={() => void ejecutar("dejar-de-usar")}>
             Dejar de usar
           </button>
         )}
         {p.activo && (
-          <button type="button" className="boton-enlace" disabled={ocupado}
+          <button type="button" className="boton-secundario boton-pequeno" disabled={ocupado}
                   onClick={() => { setError(null); alEditar(); }}>
             Editar
           </button>
         )}
-        <button type="button" className="boton-enlace" disabled={ocupado}
+        <button type="button" className="boton-secundario boton-pequeno" disabled={ocupado}
                 onClick={() => void ejecutar(p.activo ? "archivar" : "reactivar")}>
           {p.activo ? "Archivar" : "Reactivar"}
         </button>

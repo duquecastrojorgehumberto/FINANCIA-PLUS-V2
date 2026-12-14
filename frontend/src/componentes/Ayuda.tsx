@@ -4,6 +4,7 @@
 import { useState } from "react";
 
 import type { Explicacion } from "../util/explicaciones";
+import { TextoConEnlaces } from "./TextoConEnlaces";
 
 export function Ayuda({ explicacion }: { explicacion: Explicacion }) {
   const [abierta, setAbierta] = useState(false);
@@ -19,7 +20,7 @@ export function Ayuda({ explicacion }: { explicacion: Explicacion }) {
       {abierta && (
         <span className="globo-ayuda" role="note">
           <strong>{titulo}</strong>
-          <span>{texto}</span>
+          <span><TextoConEnlaces texto={texto} /></span>
           {ejemplos && ejemplos.length > 0 && <span className="ejemplos">Por ejemplo: {ejemplos.join(", ")}.</span>}
           <button type="button" className="boton-enlace" onClick={() => setAbierta(false)}>Entendido</button>
         </span>

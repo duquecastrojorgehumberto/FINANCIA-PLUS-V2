@@ -1484,3 +1484,72 @@ details.detalle-tablas > summary {
   flex-basis: 100%;
   margin: 0.35rem 0 0;
 }
+
+/* ---------- v2 (rediseño): nombre de una pantalla dentro de un texto, como enlace ---------- */
+
+.enlace-pantalla {
+  color: var(--color-principal);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.enlace-pantalla:hover {
+  color: var(--color-principal-oscuro);
+}
+
+/* ---------- v2 (rediseño): elegir el plan en uso ---------- */
+
+/* El plan en uso se reconoce de lejos. */
+.tarjeta-plan.plan-en-uso {
+  border: 2px solid var(--color-principal);
+  background: #f3faf7;
+}
+
+.etiqueta-en-uso {
+  background: var(--color-principal);
+  color: #fff;
+  border-color: var(--color-principal);
+  font-weight: 600;
+}
+
+.plan-actual {
+  margin: 0.25rem 0 0.75rem;
+  color: var(--color-principal-oscuro);
+  font-weight: 600;
+}
+
+/* La acción principal: un botón grande, a lo ancho de la tarjeta. */
+.boton-usar-plan {
+  width: 100%;
+  margin: 0.25rem 0 0.75rem;
+  padding: 0.75rem 1rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.confirmar-plan {
+  margin: 0.25rem 0 0.75rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--color-principal);
+  border-radius: var(--radio);
+  background: #eef7f3;
+}
+
+.confirmar-plan p {
+  margin: 0 0 0.75rem;
+  line-height: 1.45;
+}
+
+/* Editar, Archivar...: botones pequeños de borde, abajo, separados de la tabla por una línea. */
+.acciones-secundarias {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--color-borde);
+  gap: 0.5rem;
+}
+
+.boton-pequeno {
+  padding: 0.4rem 0.9rem;
+  font-size: 0.9rem;
+  border-color: var(--color-principal);
+}

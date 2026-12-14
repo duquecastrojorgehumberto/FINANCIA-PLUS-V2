@@ -295,7 +295,7 @@ def test_api_listar_arbol(api):
     r = api.get("/api/categorias?tipo=INGRESO")
     assert r.status_code == 200
     salario = next(c for c in r.get_json()["categorias"] if c["nombre"] == "Salario")
-    assert [s["nombre"] for s in salario["subcategorias"]] == ["Primas y bonificaciones", "Sueldo"]
+    assert [s["nombre"] for s in salario["subcategorias"]] == ["Primas y bonificaciones", "Sueldo mensual"]
     assert salario["tipo"] == "INGRESO"
 
 

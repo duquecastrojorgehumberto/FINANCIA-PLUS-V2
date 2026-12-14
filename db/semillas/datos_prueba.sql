@@ -92,7 +92,7 @@ SELECT u.id_usuario, v.nombre, v.tipo,
 INSERT INTO categoria (id_usuario, id_padre, nombre, tipo)
 SELECT padre.id_usuario, padre.id_categoria, v.nombre, padre.tipo
   FROM (VALUES
-   ('Salario', 'Sueldo'), ('Salario', 'Primas y bonificaciones'),
+   ('Salario', 'Sueldo mensual'), ('Salario', 'Primas y bonificaciones'),
    ('Otros ingresos', 'Regalos'), ('Otros ingresos', 'Reembolsos'),
    ('Alimentación', 'Mercado'), ('Alimentación', 'Restaurantes'), ('Alimentación', 'Domicilios'),
    ('Vivienda', 'Arriendo'), ('Vivienda', 'Servicios públicos'), ('Vivienda', 'Hogar y aseo'),
@@ -249,13 +249,13 @@ SELECT b.id_usuario, b.id_bolsillo, v.valor, v.registrado_en
 INSERT INTO movimiento (id_usuario, tipo, id_cuenta, id_categoria, monto, fecha, descripcion)
 SELECT u.id_usuario, v.tipo, c.id_cuenta, cat.id_categoria, v.monto, v.fecha, v.descripcion
   FROM (VALUES
-   ('INGRESO', 'Sueldo', 2400000.00, DATE '2026-06-01', 'Sueldo de junio'),
+   ('INGRESO', 'Sueldo mensual', 2400000.00, DATE '2026-06-01', 'Sueldo de junio'),
    ('INGRESO', 'Primas y bonificaciones', 600000.00, DATE '2026-06-30', 'Prima de mitad de año'),
-   ('INGRESO', 'Sueldo', 2400000.00, DATE '2026-07-01', 'Sueldo de julio'),
-   ('INGRESO', 'Sueldo', 2400000.00, DATE '2026-08-01', 'Sueldo de agosto'),
-   ('INGRESO', 'Sueldo', 2400000.00, DATE '2026-09-01', 'Sueldo de septiembre'),
+   ('INGRESO', 'Sueldo mensual', 2400000.00, DATE '2026-07-01', 'Sueldo de julio'),
+   ('INGRESO', 'Sueldo mensual', 2400000.00, DATE '2026-08-01', 'Sueldo de agosto'),
+   ('INGRESO', 'Sueldo mensual', 2400000.00, DATE '2026-09-01', 'Sueldo de septiembre'),
    ('INGRESO', 'Trabajo independiente', 400000.00, DATE '2026-09-20', 'Diseño de un logo'),
-   ('INGRESO', 'Sueldo', 2400000.00, DATE '2026-10-01', 'Sueldo de octubre'),
+   ('INGRESO', 'Sueldo mensual', 2400000.00, DATE '2026-10-01', 'Sueldo de octubre'),
    ('EGRESO',  'Arriendo', 1200000.00, DATE '2026-06-02', 'Arriendo'),
    ('EGRESO',  'Servicios públicos', 185000.00, DATE '2026-06-04', 'Luz, agua e internet'),
    ('EGRESO',  'Mercado', 420000.00, DATE '2026-06-06', 'Mercado del mes'),

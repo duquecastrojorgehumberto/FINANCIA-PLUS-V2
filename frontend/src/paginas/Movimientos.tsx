@@ -37,6 +37,7 @@ import type {
 } from "../api/tipos";
 import { Ayuda } from "../componentes/Ayuda";
 import { CampoDinero } from "../componentes/CampoDinero";
+import { TextoConEnlaces } from "../componentes/TextoConEnlaces";
 import { SelectorCategoria } from "../componentes/SelectorCategoria";
 import { ramasUtilizables } from "../util/categorias";
 import { dineroParaCampo, dineroParaEnviar, esDineroValido, formatearDinero, formatearFecha, formatearPorcentaje, hoy } from "../util/formato";
@@ -326,7 +327,7 @@ function Filtros({ catalogos, activos, alAplicar }: PropiedadesFiltros) {
             ))}
           </select>
         </label>
-        <SelectorCategoria etiqueta="Categoría (incluye sus subcategorías)" ramas={ramas} valor={idCategoria}
+        <SelectorCategoria etiqueta="Categoría" ramas={ramas} valor={idCategoria}
                            alCambiar={setIdCategoria} opcionVacia="Todas" />
         <label>
           Estado
@@ -376,7 +377,7 @@ function ResultadoReparto({ respuesta, alCerrar }: { respuesta: RespuestaMovimie
           {!aplicado && <p className="ayuda">Lo que se había sumado a los bolsillos se restó.</p>}
         </>
       )}
-      {avisos.map((a) => <p key={a} className="aviso">{a}</p>)}
+      {avisos.map((a) => <p key={a} className="aviso"><TextoConEnlaces texto={a} /></p>)}
       <button type="button" className="boton-enlace" onClick={alCerrar}>Cerrar</button>
     </div>
   );
@@ -410,8 +411,8 @@ function CasillaPlan({ plan, marcada, alCambiar }: PropiedadesCasilla) {
       ? `Si la marca, este ingreso se reparte con su plan «${plan.nombre}»: ${resumenPlan(plan)}. ` +
         "Las porciones de reserva se guardan solas en sus bolsillos; las de necesidades y ocio quedan para " +
         "gastar en el mes. Si no la marca, el ingreso entra completo como plata libre. Viene marcada según " +
-        "la categoría (casilla «Repartir» en Categorías), pero puede cambiarla en cada ingreso."
-      : "Reparte el ingreso con su plan de distribución. Todavía no tiene un plan en uso: elija uno en «Planes».",
+        "la categoría (casilla «Repartir» en «Categorías»), pero puede cambiarla en cada ingreso."
+      : "Reparte el ingreso con su plan de distribución. Todavía no tiene un plan en uso: haga clic en «Planes» para elegir uno.",
   };
   return (
     <div className="casilla-plan">
@@ -422,7 +423,7 @@ function CasillaPlan({ plan, marcada, alCambiar }: PropiedadesCasilla) {
       <Ayuda explicacion={explicacion} />
       <p className="ayuda">
         {!plan
-          ? "No tiene un plan en uso: aunque la marque, el ingreso no se repartirá. Elija uno en «Planes»."
+          ? <TextoConEnlaces texto="No tiene un plan en uso: aunque la marque, el ingreso no se repartirá. Haga clic en «Planes» para elegir uno." />
           : marcada
             ? `Se repartirá con «${plan.nombre}»: ${resumenPlan(plan)}.`
             : "No se reparte: el ingreso entra completo como plata libre."}
