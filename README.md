@@ -1,20 +1,18 @@
 # FINANCIA+ v2
 
-> **Versión 2, en desarrollo.** Parte de la versión 1.0 (repositorio `financia-plus`, etiqueta `v1.0`).
-> Usa su propia base de datos (`financia_v2`) y sus propios roles (`financia_v2_admin`, `financia_v2_app`):
-> no comparte nada con la versión 1. El estado descrito abajo es el de la versión 1.0 al copiarla;
-> los cambios de la v2 se registran en [`docs/PUNTO_DE_PARTIDA_V2.md`](docs/PUNTO_DE_PARTIDA_V2.md).
+> **Versión 2.** Parte de la versión 1.0 (repositorio `financia-plus`, etiqueta `v1.0`) y le agrega la
+> **distribución automática del ingreso**. Usa su propia base de datos (`financia_v2`) y sus propios roles
+> (`financia_v2_admin`, `financia_v2_app`): no comparte nada con la versión 1. Las decisiones y cada cambio
+> de la v2 están en [`docs/PUNTO_DE_PARTIDA_V2.md`](docs/PUNTO_DE_PARTIDA_V2.md).
 
 Administrador de finanzas personales con **registro manual**. Proyecto del curso Base de
 Datos 1 (UTP, Colombia).
 
-> **Estado: base de datos creada, migrada (`0001` y `0002`) y probada; esqueleto de la API
-> Flask funcionando con autenticación, cuentas (saldo calculado, archivar con saldo 0),
-> categorías, ingresos, egresos, historial, transferencias con cargos, ajustes de saldo,
-> bolsillos con metas y resumen financiero: **las 15 tareas de la guía están terminadas**, con
-> 555 pruebas automáticas. La interfaz React (`frontend/`) tiene todas las pantallas,
-> probadas en el navegador contra la API, y gráficos en el resumen y en los bolsillos.** El detalle está en
-> [`docs/ESTADO_PROYECTO.md`](docs/ESTADO_PROYECTO.md).
+> **Estado:** todo lo de la versión 1 más las 4 etapas de la distribución automática del ingreso
+> (migraciones `0001` a `0007`), con **708 pruebas automáticas del backend y 116 de la interfaz**, todas
+> aprobadas, y revisado en el navegador. El estado de la versión 1 está en
+> [`docs/ESTADO_PROYECTO.md`](docs/ESTADO_PROYECTO.md); el de la v2, en
+> [`docs/PUNTO_DE_PARTIDA_V2.md`](docs/PUNTO_DE_PARTIDA_V2.md).
 
 ## Qué hace (versión 1)
 
@@ -31,6 +29,24 @@ Datos 1 (UTP, Colombia).
 No hay conexión con bancos. Quedan aplazados: facturas, Gmail, tarjetas de crédito,
 presupuestos, recurrentes, informes tributarios, notificaciones y auditoría avanzada.
 
+## Qué agrega la versión 2: distribución automática del ingreso
+
+- **Planes de distribución** (pantalla «Planes»): el usuario reparte el 100 % de su ingreso en
+  porciones de *necesidad*, *ocio* o *reserva*. Hay 5 plantillas (50/30/20, 6 jarras…) o uno propio.
+  Solo un plan está «en uso».
+- **Reparto automático:** las categorías de ingreso marcadas con «Repartir» (por ejemplo, Salario) se
+  reparten solas al registrarlas. Cada porción de reserva guarda su parte en un bolsillo. Si el ingreso
+  se corrige o se anula, los bolsillos se ajustan.
+- **Este mes con su plan** (en el Resumen): cuánto queda para gastar en necesidades y en ocio, con
+  aviso al 80 % del ocio. Cada categoría de egreso es Necesidad, Ocio o «No cuenta».
+- **Cierre del mes:** lo que sobra del ocio pasa al bolsillo **Gustos**; si se pasó, se cubre con
+  Gustos y lo que falte se resta del mes siguiente.
+- **Subbolsillos con porcentajes:** un bolsillo puede tener subbolsillos; con porcentajes, lo que le
+  llega se reparte solo entre ellos.
+- **Pasar plata entre bolsillos** y **agregar plata** a un bolsillo.
+- **Monto fijo mensual:** un bolsillo puede apartar cada mes un monto de las necesidades (por
+  ejemplo, Moto: $ 1.500.000 al año = $ 125.000 al mes).
+
 ## Tecnología
 
 Python + Flask como API JSON, programada con **orientación a objetos** por capas; PostgreSQL;
@@ -41,7 +57,7 @@ Python + Flask como API JSON, programada con **orientación a objetos** por capa
 ## Organización
 
 ```
-financia-plus/
+FINANCIA-PLUS-V2/
 ├── README.md              Este archivo
 ├── .env.example           Variables de entorno necesarias (valores de ejemplo)
 ├── .gitignore
@@ -71,7 +87,8 @@ financia-plus/
     ├── ARQUITECTURA.md             Capas, flujos, seguridad, concurrencia
     ├── MODELO_DATOS.md             Las 6 tablas, relaciones y diagrama E-R
     ├── REGLAS_NEGOCIO.md           Reglas RN-xx con ejemplos
-    ├── DECISIONES_ARQUITECTURA.md  Qué se decidió y por qué
+    ├── DECISIONES_ARQUITECTURA.md  Qué se decidió y por qué (D-22 a D-29 son de la v2)
+    ├── PUNTO_DE_PARTIDA_V2.md      Qué es la v2, sus etapas y el registro de cambios
     ├── AUDITORIA_DISENO_ANTERIOR.md  Qué se conservó y qué se descartó del diseño de 26 tablas
     ├── ESTADO_PROYECTO.md          Qué está hecho, qué falta, qué hay que confirmar
     └── GUIA_CONTINUIDAD_OPUS.md    Instrucciones para continuar el desarrollo
@@ -81,21 +98,21 @@ Cada carpeta de trabajo tiene un `LEEME.md` que explica qué va ahí y en qué e
 
 ## Por dónde empezar
 
-1. Lee `docs/ESTADO_PROYECTO.md`.
-2. Sigue las tareas de `docs/GUIA_CONTINUIDAD_OPUS.md`, en orden.
+1. Lee `docs/PUNTO_DE_PARTIDA_V2.md`: qué cambió en la v2 y por qué.
+2. Para la base que viene de la versión 1, `docs/ESTADO_PROYECTO.md`.
 
 ## Instalación (Windows)
 
-El código está en GitHub: https://github.com/duquecastrojorgehumberto/financia-plus
+El código está en GitHub: https://github.com/duquecastrojorgehumberto/FINANCIA-PLUS-V2
 
 Para descargarlo (con Git instalado), en PowerShell:
 
 ```powershell
-git clone https://github.com/duquecastrojorgehumberto/financia-plus.git
+git clone https://github.com/duquecastrojorgehumberto/FINANCIA-PLUS-V2.git
 ```
 
 ```powershell
-cd financia-plus
+cd FINANCIA-PLUS-V2
 ```
 
 (Sin Git: en la página de GitHub, botón **Code → Download ZIP**, y descomprimir.)
@@ -192,10 +209,12 @@ sesión. El dinero viaja como texto (`"150000.50"`) y las fechas como `"AAAA-MM-
 | Sesión | `POST /api/registro`; `POST`, `GET`, `DELETE /api/sesion` | `app/rutas/autenticacion.py` |
 | Cuentas | `/api/cuentas`, `/api/cuentas/<id>`, `…/archivar`, `…/reactivar` | `app/rutas/cuentas.py` |
 | Ajustes | `POST /api/cuentas/<id>/ajustes`, `PUT /api/ajustes/<id>` | `app/rutas/ajustes.py` |
-| Categorías | `/api/categorias`, `/api/categorias/<id>`, `…/desactivar`, `…/reactivar` | `app/rutas/categorias.py` |
+| Categorías | `/api/categorias`, `/api/categorias/<id>`, `…/desactivar`, `…/reactivar`, `…/reparto` (v2), `…/naturaleza` (v2) | `app/rutas/categorias.py` |
 | Ingresos, egresos e historial | `/api/movimientos`, `/api/movimientos/<id>`, `…/anular`, `…/reactivar` | `app/rutas/movimientos.py` |
 | Transferencias | `/api/transferencias`, `/api/transferencias/<id>`, `…/anular`, `…/reactivar`, `…/cargos` | `app/rutas/transferencias.py` |
-| Bolsillos | `/api/bolsillos`, `/api/bolsillos/<id>`, `…/valor`, `…/archivar`, `…/reactivar` | `app/rutas/bolsillos.py` |
+| Bolsillos | `/api/bolsillos`, `/api/bolsillos/<id>`, `…/valor`, `…/aportar`, `…/trasladar`, `…/porcentajes`, `…/archivar`, `…/reactivar` | `app/rutas/bolsillos.py` |
+| Planes (v2) | `/api/planes`, `/api/planes/plantillas`, `/api/planes/<id>`, `…/usar`, `…/dejar-de-usar`, `…/archivar`, `…/reactivar` | `app/rutas/planes.py` |
+| Este mes con su plan (v2) | `GET /api/distribucion` (necesidades, ocio, Gustos y lo que se aparta) | `app/rutas/distribucion.py` |
 | Resumen | `GET /api/resumen?desde=&hasta=` (con el porcentaje de cada categoría) | `app/rutas/resumen.py` |
 | Resumen mensual | `GET /api/resumen/mensual?meses=6` (ingresos y egresos de los últimos meses) | `app/rutas/resumen.py` |
 
