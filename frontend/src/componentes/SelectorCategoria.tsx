@@ -13,6 +13,8 @@
 import { useState } from "react";
 
 import type { RamaCategoria } from "../api/tipos";
+import type { Explicacion } from "../util/explicaciones";
+import { Ayuda } from "./Ayuda";
 
 interface Propiedades {
   etiqueta: string;
@@ -22,6 +24,8 @@ interface Propiedades {
   /** Texto de la opción vacía (por ejemplo "Todas"). Sin él, el campo es obligatorio. */
   opcionVacia?: string;
   deshabilitado?: boolean;
+  /** Bombillo 💡 junto a la etiqueta, con la explicación del campo. */
+  explicacion?: Explicacion;
 }
 
 /**
@@ -41,7 +45,7 @@ function ramaDe(ramas: RamaCategoria[], id: number | ""): RamaCategoria | undefi
   return ramas.find((r) => r.id_categoria === id || r.subcategorias.some((s) => s.id_categoria === id));
 }
 
-export function SelectorCategoria({ etiqueta, ramas, valor, alCambiar, opcionVacia, deshabilitado }: Propiedades) {
+export function SelectorCategoria({ etiqueta, ramas, valor, alCambiar, opcionVacia, deshabilitado, explicacion }: Propiedades) {
   const rama = ramaDe(ramas, valor);
   const esFiltro = opcionVacia !== undefined;
   // El valor con que se abrió el formulario: si era una principal, se puede conservar.
@@ -53,8 +57,8 @@ export function SelectorCategoria({ etiqueta, ramas, valor, alCambiar, opcionVac
   return (
     <>
       <label>
-        {etiqueta}
-        <select value={rama?.id_categoria ?? ""} disabled={deshabilitado} required={!esFiltro}
+        <span>{etiqueta}{explicacion && <Ayuda explicacion={explicacion} />}</span>
+        <select aria-label={etiqueta} value={rama?.id_categoria ?? ""} disabled={deshabilitado} required={!esFiltro}
                 onChange={(e) => alCambiar(e.target.value === "" ? "" : Number(e.target.value))}>
           <option value="">{opcionVacia ?? "Elija una categoría"}</option>
           {porUso(ramas).map((r) => (

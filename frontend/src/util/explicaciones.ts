@@ -212,3 +212,70 @@ export const EXPLICACION: Record<string, Explicacion> = {
       "básicos del mes, «Ocio» del ocio, y «No cuenta» de ninguno.",
   },
 };
+
+// ---------------------------------------------------------------------------
+// Campos del formulario «Registrar movimiento» (v2, rediseño). Cambian según sea
+// ingreso o egreso. La fecha no lleva bombillo: se entiende sola.
+// ---------------------------------------------------------------------------
+
+export interface ExplicacionesFormulario {
+  cuenta: Explicacion;
+  categoria: Explicacion;
+  monto: Explicacion;
+  descripcion: Explicacion;
+}
+
+export const CAMPOS_MOVIMIENTO: Record<"INGRESO" | "EGRESO", ExplicacionesFormulario> = {
+  INGRESO: {
+    cuenta: {
+      titulo: "Cuenta",
+      texto:
+        "La cuenta a la que le llegó la plata: donde le consignaron, le transfirieron o guardó el efectivo. " +
+        "El saldo de esa cuenta sube con este ingreso. Si no aparece, haga clic en «Cuentas» para crearla.",
+      ejemplos: ["su cuenta de nómina en el banco", "Nequi", "Daviplata", "efectivo"],
+    },
+    categoria: {
+      titulo: "Categoría",
+      texto:
+        "De dónde vino la plata. Primero elija el grupo y luego el detalle (la subcategoría). " +
+        "Así, en Inicio, puede ver de dónde vienen sus ingresos.",
+      ejemplos: ["Salario › Sueldo mensual, para el pago de cada mes", "Otros ingresos › Regalos, para la plata que le regalaron"],
+    },
+    monto: {
+      titulo: "Monto",
+      texto: "La cantidad de plata que le llegó: lo que le depositaron o le pagaron. Escríbala sin puntos de miles.",
+      ejemplos: ["2400000 para un sueldo de $ 2.400.000"],
+    },
+    descripcion: {
+      titulo: "Descripción",
+      texto: "Una nota corta para reconocer este ingreso después en el historial. No es obligatoria.",
+      ejemplos: ["Sueldo de diciembre", "Prima de mitad de año"],
+    },
+  },
+  EGRESO: {
+    cuenta: {
+      titulo: "Cuenta",
+      texto:
+        "La cuenta de donde salió la plata: con la que pagó. El saldo de esa cuenta baja con este gasto. " +
+        "Si no aparece, haga clic en «Cuentas» para crearla.",
+      ejemplos: ["la tarjeta débito de su banco", "Nequi", "efectivo"],
+    },
+    categoria: {
+      titulo: "Categoría",
+      texto:
+        "En qué gastó la plata. Primero elija el grupo y luego el detalle (la subcategoría). " +
+        "Así, en Inicio, puede ver en qué se le va el dinero.",
+      ejemplos: ["Alimentación › Mercado", "Vivienda › Arriendo", "Transporte › Combustible"],
+    },
+    monto: {
+      titulo: "Monto",
+      texto: "Cuánto pagó. Escríbalo sin puntos de miles.",
+      ejemplos: ["85000 para un mercado de $ 85.000"],
+    },
+    descripcion: {
+      titulo: "Descripción",
+      texto: "Una nota corta para reconocer este gasto después en el historial. No es obligatoria.",
+      ejemplos: ["Mercado de la semana", "Arriendo de diciembre"],
+    },
+  },
+};

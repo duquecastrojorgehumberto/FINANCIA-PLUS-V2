@@ -40,6 +40,7 @@ import { CampoDinero } from "../componentes/CampoDinero";
 import { TextoConEnlaces } from "../componentes/TextoConEnlaces";
 import { SelectorCategoria } from "../componentes/SelectorCategoria";
 import { ramasUtilizables } from "../util/categorias";
+import { CAMPOS_MOVIMIENTO } from "../util/explicaciones";
 import { dineroParaCampo, dineroParaEnviar, esDineroValido, formatearDinero, formatearFecha, formatearPorcentaje, hoy } from "../util/formato";
 import { accionesPermitidas, montoConSigno, NOMBRES_TIPO_MOVIMIENTO, nombreTipo } from "../util/movimientos";
 
@@ -518,8 +519,8 @@ function FormularioMovimiento({ movimiento, tipoInicial, catalogos, alGuardar, a
 
       <div className="campos">
         <label>
-          Cuenta
-          <select value={idCuenta} required onChange={(e) => setIdCuenta(e.target.value === "" ? "" : Number(e.target.value))}>
+          <span>Cuenta<Ayuda explicacion={CAMPOS_MOVIMIENTO[tipo].cuenta} /></span>
+          <select aria-label="Cuenta" value={idCuenta} required onChange={(e) => setIdCuenta(e.target.value === "" ? "" : Number(e.target.value))}>
             <option value="">Elija una cuenta</option>
             {cuentas.map((c) => (
               <option key={c.id_cuenta} value={c.id_cuenta}>
@@ -528,15 +529,16 @@ function FormularioMovimiento({ movimiento, tipoInicial, catalogos, alGuardar, a
             ))}
           </select>
         </label>
-        <SelectorCategoria etiqueta="Categoría" ramas={ramas} valor={idCategoria} alCambiar={elegirCategoria} />
-        <CampoDinero etiqueta="Monto" valor={monto} alCambiar={setMonto} />
+        <SelectorCategoria etiqueta="Categoría" ramas={ramas} valor={idCategoria} alCambiar={elegirCategoria}
+                           explicacion={CAMPOS_MOVIMIENTO[tipo].categoria} />
+        <CampoDinero etiqueta="Monto" valor={monto} alCambiar={setMonto} explicacion={CAMPOS_MOVIMIENTO[tipo].monto} />
         <label>
           Fecha
           <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} required />
         </label>
         <label className="campo-ancho">
-          Descripción (opcional)
-          <input type="text" value={descripcion} onChange={(e) => setDescripcion(e.target.value)} />
+          <span>Descripción (opcional)<Ayuda explicacion={CAMPOS_MOVIMIENTO[tipo].descripcion} /></span>
+          <input type="text" aria-label="Descripción (opcional)" value={descripcion} onChange={(e) => setDescripcion(e.target.value)} />
         </label>
       </div>
       {tipo === "INGRESO" && (
