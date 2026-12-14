@@ -168,20 +168,31 @@ export const EXPLICACION: Record<string, Explicacion> = {
     titulo: "Libre para gastar",
     texto:
       "Lo que tiene en sus cuentas menos lo reservado en bolsillos: la plata que de verdad puede usar. " +
-      "Con su plan, aquí queda lo de Necesidades y Ocio (lo de las reservas se aparta en bolsillos). " +
+      "Con su plan, aquí queda lo de vivir (Necesidades) y disfrutar (Ocio); lo guardado (Reservas) está en bolsillos. " +
       "Toque «¿De dónde sale?» para ver el detalle.",
   },
   queda_necesidades: {
-    titulo: "Necesidades: le queda este mes",
+    titulo: "Para vivir (Necesidades)",
     texto:
-      "De lo que el plan repartió este mes para gastos básicos, lo que todavía no ha gastado. Ya tiene " +
-      "descontados los aportes fijos a sus bolsillos (por ejemplo, el de la moto).",
+      "La plata para el sustento del día a día: los gastos fijos y básicos que sí o sí tiene cada mes. Es lo que " +
+      "su plan repartió este mes para eso, menos lo que ya gastó. Ya tiene descontados los aportes fijos a sus " +
+      "bolsillos (por ejemplo, el de la moto).",
+    ejemplos: ["arriendo", "servicios", "comida", "transporte"],
   },
   queda_ocio: {
-    titulo: "Ocio: le queda este mes",
+    titulo: "Para disfrutar (Ocio)",
     texto:
-      "Lo que le queda este mes para gustos. Lo que sobre al terminar el mes pasa al bolsillo Gustos. Si se pasa, " +
-      "el exceso se cubre primero con Gustos y lo que falte se descuenta del ocio del mes siguiente.",
+      "La plata para lo que no necesita pero le da gusto y bienestar: también se trabaja para eso. Lo que sobre " +
+      "al terminar el mes pasa al bolsillo Gustos. Si se pasa, el exceso se cubre primero con Gustos y lo que " +
+      "falte se descuenta del ocio del mes siguiente.",
+    ejemplos: ["salidas", "antojos", "planes con amigos", "hobbies"],
+  },
+  reservas_mes: {
+    titulo: "Guardado con propósito (Reservas)",
+    texto:
+      "La parte de sus ingresos de este mes que su plan apartó en bolsillos: ahorro y metas. No es para gastar " +
+      "en el mes; sigue en sus cuentas, pero ya no cuenta como «Libre para gastar».",
+    ejemplos: ["fondo de emergencias", "educación", "un viaje"],
   },
   va_a: {
     titulo: "Va a",

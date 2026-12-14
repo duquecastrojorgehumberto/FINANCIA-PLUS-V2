@@ -1607,3 +1607,26 @@ details.detalle-tablas > summary {
   padding: 0.6rem 1.1rem;
   font-size: 0.95rem;
 }
+
+/* ---------- v2 (rediseño): «Su plata de <mes>», para vivir / disfrutar / guardado ---------- */
+
+.subtitulo-este-mes {
+  margin: -0.25rem 0 0.75rem;
+  color: var(--color-suave);
+}
+
+.etiqueta-plan {
+  align-self: flex-start;
+  margin-bottom: 0.2rem;
+}
+
+.cifra-plan.guardado {
+  background: #f4f6fb;
+  border-style: dashed;
+}
+
+.cifra-plan-extra {
+  margin-top: 0.3rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}

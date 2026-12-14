@@ -153,8 +153,8 @@ function Indicadores({ datos, mesConPlan }: { datos: RespuestaResumen["indicador
             <tbody>
               {conPlan && (
                 <>
-                  <tr><td>Necesidades: le queda este mes</td><td className="numero">{formatearDinero(necesidades)}</td></tr>
-                  <tr><td>Ocio: le queda este mes</td><td className="numero">{formatearDinero(ocio)}</td></tr>
+                  <tr><td>Para vivir (Necesidades): le queda este mes</td><td className="numero">{formatearDinero(necesidades)}</td></tr>
+                  <tr><td>Para disfrutar (Ocio): le queda este mes</td><td className="numero">{formatearDinero(ocio)}</td></tr>
                 </>
               )}
               <tr>
@@ -202,20 +202,32 @@ function EsteMes({ datos }: { datos: MesConPlan }) {
       </div>
     );
   }
+  // Lo que el plan mandó a bolsillos este mes: lo repartido menos lo de necesidades y lo de ocio.
+  const reservas = restarDinero(datos.repartido, necesidades.asignado, ocio.asignado);
   // Number() aquí solo decide el ANCHO de la barra (un dibujo), no un valor de dinero.
   const usado = ocio.porcentaje_usado === null ? 0 : Math.min(100, Number(ocio.porcentaje_usado));
   return (
     <div className="tarjeta este-mes">
-      <h2>Este mes con su plan ({formatearMes(datos.mes, true)})</h2>
+      <h2>Su plata de {formatearMes(datos.mes, true)}</h2>
+      <p className="subtitulo-este-mes">
+        Así se repartió lo que le entró: una parte para vivir, otra para disfrutar y otra que se guarda.
+      </p>
       <div className="indicadores">
-        <CifraPlan nombre="Necesidades" frase="Le queda este mes" valor={necesidades.queda}
-                   ejemplos="Arriendo, servicios, mercado, transporte" explicacion={EXPLICACION.queda_necesidades} />
-        <CifraPlan nombre="Ocio" frase="Le queda este mes" valor={ocio.queda} destacar
-                   ejemplos="Salidas, gustos, diversión" explicacion={EXPLICACION.queda_ocio} />
-        {datos.gustos !== null && (
-          <CifraPlan nombre="Bolsillo Gustos" frase="Lo que le sobró del ocio" valor={datos.gustos}
-                     ejemplos="Para darse un gusto más adelante" />
-        )}
+        <CifraPlan nombre="Para vivir" etiquetaPlan="Necesidades" frase="Le queda este mes" valor={necesidades.queda}
+                   ejemplos="Lo que sí o sí se gasta cada mes: arriendo, servicios, comida, transporte."
+                   explicacion={EXPLICACION.queda_necesidades} />
+        <CifraPlan nombre="Para disfrutar" etiquetaPlan="Ocio" frase="Le queda este mes" valor={ocio.queda}
+                   ejemplos="Lo que no necesita pero le da gusto: salidas, antojos, planes."
+                   explicacion={EXPLICACION.queda_ocio}>
+          {datos.gustos !== null && (
+            <span className="cifra-plan-extra">Y en su bolsillo Gustos: {formatearDinero(datos.gustos)}</span>
+          )}
+        </CifraPlan>
+        <CifraPlan nombre="Guardado con propósito" etiquetaPlan="Reservas" frase="Apartado este mes" valor={reservas}
+                   ejemplos="No es para gastar: ahorro y metas en sus bolsillos."
+                   explicacion={EXPLICACION.reservas_mes} guardado>
+          <Link to="/bolsillos" className="enlace-pantalla enlace-cifra">Ver mis bolsillos →</Link>
+        </CifraPlan>
       </div>
       <p className="ayuda">
         Necesidades: gastó {formatearDinero(necesidades.gastado)} de {formatearDinero(necesidades.asignado)} repartidos.
@@ -314,22 +326,29 @@ function Cifra({ titulo, valor, destacar = false, explicacion, children }: Propi
  * Antes decía «Queda para gastar (necesidades)» y se confundía con un total aparte.
  */
 interface PropiedadesCifraPlan {
-  nombre: string;
+  nombre: string;          // para qué es la plata, en palabras de todos los días («Para vivir»)
+  etiquetaPlan: string;    // el nombre en el plan («Necesidades»), para que coincida con Planes
   frase: string;
   valor: string;
   ejemplos: string;
   destacar?: boolean;
+  guardado?: boolean;      // el cuadro de lo apartado: otro color, porque no es para gastar
   explicacion?: Explicacion;
+  children?: ReactNode;    // un enlace o una línea extra al final
 }
 
-function CifraPlan({ nombre, frase, valor, ejemplos, destacar = false, explicacion }: PropiedadesCifraPlan) {
-  const clases = ["tarjeta", "cifra", "cifra-plan", destacar ? "destacada" : "", esNegativo(valor) ? "negativa" : ""];
+function CifraPlan({ nombre, etiquetaPlan, frase, valor, ejemplos, destacar = false, guardado = false,
+                     explicacion, children }: PropiedadesCifraPlan) {
+  const clases = ["tarjeta", "cifra", "cifra-plan", destacar ? "destacada" : "", guardado ? "guardado" : "",
+                  esNegativo(valor) ? "negativa" : ""];
   return (
-    <div className={clases.join(" ").trim()}>
+    <div className={clases.join(" ").replace(/\s+/g, " ").trim()}>
       <span className="cifra-plan-nombre">{nombre}{explicacion && <Ayuda explicacion={explicacion} />}</span>
+      <span className="etiqueta etiqueta-plan">{etiquetaPlan}</span>
       <span className="cifra-titulo">{frase}</span>
       <span className="cifra-valor">{formatearDinero(valor)}</span>
       <span className="cifra-plan-ejemplos">{ejemplos}</span>
+      {children}
     </div>
   );
 }
