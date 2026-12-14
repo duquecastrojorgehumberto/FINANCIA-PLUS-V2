@@ -45,8 +45,8 @@ interface Catalogos {
   categorias: { INGRESO: RamaCategoria[]; EGRESO: RamaCategoria[] };   // también las desactivadas
 }
 
+// v2 (rediseño, fase 3): el formulario de registrar está siempre abierto arriba; ya no hay modo "cerrado".
 type Formulario =
-  | { modo: "cerrado" }
   | { modo: "nuevo"; tipo?: "INGRESO" | "EGRESO" }
   | { modo: "corregir"; movimiento: Movimiento };
 
@@ -56,7 +56,8 @@ export function Movimientos() {
   const [movimientos, setMovimientos] = useState<Movimiento[]>([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [formulario, setFormulario] = useState<Formulario>({ modo: "cerrado" });
+  const [formulario, setFormulario] = useState<Formulario>({ modo: "nuevo" });
+  const [vuelta, setVuelta] = useState(0);   // cambia para dejar el formulario nuevo en blanco otra vez
   const [ocupado, setOcupado] = useState<number | null>(null);   // movimiento con una acción en curso
   const [resultado, setResultado] = useState<RespuestaMovimiento | null>(null);   // v2: reparto de la última acción
 
@@ -97,6 +98,14 @@ export function Movimientos() {
     setError(null);
     setResultado(null);
     setFormulario(nuevo);
+    setVuelta((v) => v + 1);
+    window.scrollTo({ top: 0, behavior: "smooth" });   // el formulario está arriba (por ejemplo, al corregir)
+  }
+
+  /** Después de guardar o cancelar: el formulario queda en blanco para registrar otro. */
+  function formularioEnBlanco(tipo?: "INGRESO" | "EGRESO") {
+    setFormulario({ modo: "nuevo", tipo });
+    setVuelta((v) => v + 1);
   }
 
   async function cambiarEstado(m: Movimiento) {
@@ -116,7 +125,8 @@ export function Movimientos() {
   }
 
   async function alGuardar(respuesta: RespuestaMovimiento) {
-    setFormulario({ modo: "cerrado" });
+    // Se conserva el tipo: quien registra varios gastos seguidos no tiene que volver a elegir «Egreso».
+    formularioEnBlanco(respuesta.movimiento.tipo === "INGRESO" ? "INGRESO" : "EGRESO");
     setResultado(respuesta);
     await cargar();
   }
@@ -127,29 +137,22 @@ export function Movimientos() {
 
   return (
     <section>
-      <div className="titulo-con-acciones">
-        <h1>Movimientos</h1>
-        {formulario.modo === "cerrado" && (
-          <button type="button" onClick={() => abrirFormulario({ modo: "nuevo" })}>
-            Registrar ingreso o egreso
-          </button>
-        )}
-      </div>
+      <h1>Movimientos</h1>
 
-      {formulario.modo !== "cerrado" && (
-        <FormularioMovimiento
-          key={formulario.modo === "corregir" ? formulario.movimiento.id_movimiento : `nuevo-${formulario.tipo ?? ""}`}
-          movimiento={formulario.modo === "corregir" ? formulario.movimiento : null}
-          tipoInicial={formulario.modo === "nuevo" ? formulario.tipo : undefined}
-          catalogos={catalogos}
-          alGuardar={alGuardar}
-          alCancelar={() => setFormulario({ modo: "cerrado" })}
-        />
-      )}
+      <FormularioMovimiento
+        key={vuelta}
+        movimiento={formulario.modo === "corregir" ? formulario.movimiento : null}
+        tipoInicial={formulario.modo === "nuevo" ? formulario.tipo : undefined}
+        catalogos={catalogos}
+        alGuardar={alGuardar}
+        alCancelar={() => formularioEnBlanco(formulario.modo === "nuevo" ? formulario.tipo : undefined)}
+      />
 
       {resultado && <ResultadoReparto respuesta={resultado} alCerrar={() => setResultado(null)} />}
 
-      <Filtros catalogos={catalogos} alAplicar={(f) => { setError(null); setFiltro(f); }} />
+      <h2 className="titulo-historial">Historial</h2>
+      <Filtros catalogos={catalogos} activos={contarFiltros(filtro)}
+               alAplicar={(f) => { setError(null); setFiltro(f); }} />
 
       {error && <p className="mensaje-error" role="alert">{error}</p>}
 
@@ -226,9 +229,22 @@ function FilaMovimiento({ movimiento: m, ocupado, alCorregir, alCambiarEstado }:
 
 // ---------------------------------------------------------------------------
 // Filtros del historial
+// v2 (rediseño, fase 3): van plegados en una sola línea («Filtrar el historial»),
+// para que no se confundan con el formulario de registrar. Se despliegan al tocarla.
 // ---------------------------------------------------------------------------
 
-function Filtros({ catalogos, alAplicar }: { catalogos: Catalogos; alAplicar: (f: FiltroHistorial) => void }) {
+/** Cuántos filtros están en uso (los que tienen valor). */
+function contarFiltros(filtro: FiltroHistorial): number {
+  return Object.values(filtro).filter((v) => v !== undefined && v !== "").length;
+}
+
+interface PropiedadesFiltros {
+  catalogos: Catalogos;
+  activos: number;
+  alAplicar: (f: FiltroHistorial) => void;
+}
+
+function Filtros({ catalogos, activos, alAplicar }: PropiedadesFiltros) {
   const [desde, setDesde] = useState("");
   const [hasta, setHasta] = useState("");
   const [idCuenta, setIdCuenta] = useState<number | "">("");
@@ -265,7 +281,12 @@ function Filtros({ catalogos, alAplicar }: { catalogos: Catalogos; alAplicar: (f
   }
 
   return (
-    <form className="tarjeta filtros" onSubmit={aplicar}>
+    <details className="tarjeta filtros">
+      <summary>
+        Filtrar el historial
+        <span className="ayuda">{activos === 0 ? " · mostrando todo" : ` · ${activos} ${activos === 1 ? "filtro" : "filtros"} en uso`}</span>
+      </summary>
+    <form onSubmit={aplicar}>
       <div className="campos">
         <label>
           Desde
@@ -311,6 +332,7 @@ function Filtros({ catalogos, alAplicar }: { catalogos: Catalogos; alAplicar: (f
         <button type="button" className="boton-secundario" onClick={limpiar}>Quitar filtros</button>
       </div>
     </form>
+    </details>
   );
 }
 
@@ -407,7 +429,7 @@ function FormularioMovimiento({ movimiento, tipoInicial, catalogos, alGuardar, a
 
   // v2 (rediseño): sin cuentas activas no hay de dónde elegir; se explica qué falta.
   if (movimiento === null && cuentas.length === 0) {
-    return <AvisoSinCuentas alCancelar={alCancelar} />;
+    return <AvisoSinCuentas />;
   }
 
   return (
@@ -454,7 +476,7 @@ function FormularioMovimiento({ movimiento, tipoInicial, catalogos, alGuardar, a
       <div className="acciones">
         <button type="submit" disabled={enviando}>{enviando ? "Guardando…" : "Guardar"}</button>
         <button type="button" className="boton-secundario" onClick={alCancelar} disabled={enviando}>
-          Cancelar
+          {movimiento ? "Cancelar" : "Limpiar"}
         </button>
       </div>
     </form>

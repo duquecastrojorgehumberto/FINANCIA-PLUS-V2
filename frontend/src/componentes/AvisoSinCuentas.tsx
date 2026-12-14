@@ -5,7 +5,7 @@ import { Link } from "react-router";
 
 interface Propiedades {
   minimo?: number;          // cuántas cuentas activas hacen falta (una transferencia necesita 2)
-  alCancelar: () => void;
+  alCancelar?: () => void;   // sin él no hay botón «Cerrar» (el formulario de Movimientos siempre está abierto)
 }
 
 export function AvisoSinCuentas({ minimo = 1, alCancelar }: Propiedades) {
@@ -19,7 +19,7 @@ export function AvisoSinCuentas({ minimo = 1, alCancelar }: Propiedades) {
       </p>
       <div className="acciones">
         <Link to="/bienvenida" className="boton enlace-boton">Crear mis cuentas</Link>
-        <button type="button" className="boton-secundario" onClick={alCancelar}>Cerrar</button>
+        {alCancelar && <button type="button" className="boton-secundario" onClick={alCancelar}>Cerrar</button>}
       </div>
     </div>
   );

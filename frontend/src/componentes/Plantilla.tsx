@@ -6,8 +6,10 @@
 // visible: abre una lista corta (Ingreso, Egreso, Transferencia) que lleva a la
 // pantalla correspondiente con el formulario ya abierto (?nuevo=...).
 // En una pantalla angosta (celular) el menú pasa arriba (ver estilos.css).
-import { useState } from "react";
-import { Link, NavLink, Outlet, useNavigate } from "react-router";
+// v2 (rediseño, fase 5): en el celular se ve solo una barra con la marca, «+ Registrar»
+// y el botón «Menú»; las secciones se despliegan al tocarlo y se pliegan al elegir una.
+import { useEffect, useState } from "react";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 
 import { useSesion } from "../sesion/ContextoSesion";
 
@@ -52,6 +54,16 @@ export function Plantilla() {
   const navegar = useNavigate();
   const [saliendo, setSaliendo] = useState(false);
   const [registrarAbierto, setRegistrarAbierto] = useState(false);
+  const [menuAbierto, setMenuAbierto] = useState(false);   // solo importa en el celular
+  const { pathname } = useLocation();
+
+  // Al cambiar de pantalla, el menú y la lista de «Registrar» se pliegan y la página
+  // vuelve arriba (si no, en el celular la pantalla nueva se abre a mitad de camino).
+  useEffect(() => {
+    setMenuAbierto(false);
+    setRegistrarAbierto(false);
+    window.scrollTo(0, 0);
+  }, [pathname]);
 
   async function salir() {
     setSaliendo(true);
@@ -66,7 +78,13 @@ export function Plantilla() {
   return (
     <div className="plantilla">
       <aside className="menu-lateral">
-        <Link to="/" className="marca">FINANCIA+</Link>
+        <div className="barra-superior">
+          <Link to="/" className="marca">FINANCIA+</Link>
+          <button type="button" className="boton-menu boton-secundario" aria-expanded={menuAbierto}
+                  aria-controls="menu-plegable" onClick={() => setMenuAbierto(!menuAbierto)}>
+            {menuAbierto ? "Cerrar" : "Menú"}
+          </button>
+        </div>
 
         <div className="registrar">
           <button type="button" className="boton-registrar" aria-expanded={registrarAbierto}
@@ -86,6 +104,7 @@ export function Plantilla() {
           )}
         </div>
 
+        <div id="menu-plegable" className={menuAbierto ? "menu-plegable abierto" : "menu-plegable"}>
         <nav className="menu" aria-label="Menú principal">
           <NavLink to="/" end className="enlace-inicio">Inicio</NavLink>
           {SECCIONES.map((s) => (
@@ -105,6 +124,7 @@ export function Plantilla() {
           <button type="button" className="boton-secundario" onClick={salir} disabled={saliendo}>
             {saliendo ? "Saliendo…" : "Cerrar sesión"}
           </button>
+        </div>
         </div>
       </aside>
       <main className="contenido">

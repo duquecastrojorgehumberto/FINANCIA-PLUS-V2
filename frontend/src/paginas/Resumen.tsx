@@ -12,9 +12,14 @@
 // v2 (D-28): debajo de los indicadores, "Este mes con su plan": lo que queda para
 // necesidades y para ocio, con el aviso al 80 % y el bolsillo Gustos.
 //
+// v2 (rediseño, fase 4): la pantalla se llama «Inicio» y va de lo más útil a lo más
+// detallado: 1) saludo, 2) este mes con su plan (o una invitación a elegir un plan),
+// 3) la plata de hoy, 4) el análisis por periodo (gráficos), 5) las tablas, plegadas.
+//
 // La pantalla no calcula nada: todos los números (también los porcentajes) vienen ya
 // calculados de la API.
 import { useEffect, useState, type FormEvent } from "react";
+import { Link } from "react-router";
 
 import { listarCategorias } from "../api/categorias";
 import { ErrorApi } from "../api/cliente";
@@ -26,9 +31,11 @@ import { prepararCategorias, prepararMeses } from "../graficos/datos";
 import { GraficoCategorias } from "../graficos/GraficoCategorias";
 import { GraficoDona } from "../graficos/GraficoDona";
 import { GraficoMensual } from "../graficos/GraficoMensual";
+import { useSesion } from "../sesion/ContextoSesion";
 import { esNegativo, formatearDinero, formatearFecha, formatearMes, formatearPorcentaje } from "../util/formato";
 
 export function Resumen() {
+  const { usuario } = useSesion();
   const [resumen, setResumen] = useState<RespuestaResumen | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [cargando, setCargando] = useState(true);
@@ -73,11 +80,15 @@ export function Resumen() {
 
   return (
     <section>
-      <h1>Resumen</h1>
+      <h1>Hola, {usuario?.nombre}</h1>
+      <p className="subtitulo">Así va su plata.</p>
 
-      {resumen && <Indicadores datos={resumen.indicadores} />}
       {mesConPlan && <EsteMes datos={mesConPlan} />}
 
+      <h2 className="titulo-seccion-inicio">Su plata hoy</h2>
+      {resumen && <Indicadores datos={resumen.indicadores} />}
+
+      <h2 className="titulo-seccion-inicio">Análisis</h2>
       {meses.length > 0 && (
         <div className="tarjeta bloque-grafico">
           <h3>Ingresos y egresos de los últimos 6 meses</h3>
@@ -126,11 +137,18 @@ function Indicadores({ datos }: { datos: RespuestaResumen["indicadores"] }) {
 function EsteMes({ datos }: { datos: MesConPlan }) {
   const { necesidades, ocio } = datos;
   if (!datos.tiene_plan && datos.repartido === "0.00") {
+    // v2 (rediseño): una invitación visible, en vez de una nota pequeña.
     return (
-      <p className="ayuda">
-        Para ver cuánto le queda para gastar y para ocio, elija un plan en «Planes» y marque «Repartir»
-        en sus categorías de ingreso.
-      </p>
+      <div className="tarjeta este-mes invitacion-plan">
+        <h2>Sepa cuánto le queda para gastar este mes</h2>
+        <p>
+          Elija un plan para repartir su sueldo (por ejemplo, 50 % necesidades, 30 % gustos y 20 % ahorro) y
+          marque «Repartir» en su categoría de sueldo. Desde ahí, aquí verá cuánto le queda cada mes.
+        </p>
+        <div className="acciones">
+          <Link to="/planes" className="boton enlace-boton">Elegir un plan</Link>
+        </div>
+      </div>
     );
   }
   // Number() aquí solo decide el ANCHO de la barra (un dibujo), no un valor de dinero.
@@ -175,9 +193,9 @@ function Periodo({ datos, colores }: { datos: RespuestaResumen["periodo"]; color
   const hayAjustes = !(datos.ajustes.aumentos === "0.00" && datos.ajustes.disminuciones === "0.00");
   return (
     <>
-      <h2>
+      <h3 className="titulo-periodo">
         Del {formatearFecha(datos.desde)} al {formatearFecha(datos.hasta)}
-      </h2>
+      </h3>
       <div className="indicadores">
         <Cifra titulo="Ingresos" valor={datos.ingresos} />
         <Cifra titulo="Egresos" valor={datos.egresos} />
@@ -202,12 +220,15 @@ function Periodo({ datos, colores }: { datos: RespuestaResumen["periodo"]; color
           </div>
         </>
       )}
-      {/* Las mismas cifras en tablas: se leen con un lector de pantalla y se pueden copiar. */}
-      <h2>Detalle</h2>
-      <div className="columnas">
-        <TablaCategorias titulo="Egresos por categoría" categorias={datos.categorias.egresos} />
-        <TablaCategorias titulo="Ingresos por categoría" categorias={datos.categorias.ingresos} />
-      </div>
+      {/* Las mismas cifras en tablas: se leen con un lector de pantalla y se pueden copiar.
+          v2 (rediseño): plegadas, para no alargar el inicio. */}
+      <details className="detalle-tablas">
+        <summary>Ver el detalle en tablas</summary>
+        <div className="columnas">
+          <TablaCategorias titulo="Egresos por categoría" categorias={datos.categorias.egresos} />
+          <TablaCategorias titulo="Ingresos por categoría" categorias={datos.categorias.ingresos} />
+        </div>
+      </details>
     </>
   );
 }
