@@ -11,6 +11,8 @@
 //     reactiva: cada cargo vuelve aparte.
 //   * La cuenta de origen no cambia si hay cargos (RN-72); las dos cuentas deben estar activas.
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useSearchParams } from "react-router";
+import { AvisoSinCuentas } from "../componentes/AvisoSinCuentas";
 
 import { listarCategorias } from "../api/categorias";
 import { ErrorApi } from "../api/cliente";
@@ -68,6 +70,17 @@ export function Transferencias() {
       setCargando(false);
     }
   }
+
+  // v2 (rediseño): el botón «Registrar» del menú llega con ?nuevo=1 y abre el formulario.
+  const [parametros, setParametros] = useSearchParams();
+  const nuevo = parametros.get("nuevo");
+  useEffect(() => {
+    if (nuevo) {
+      setError(null);
+      setNueva(true);
+      setParametros({}, { replace: true });
+    }
+  }, [nuevo]);
 
   async function alRegistrar(t: Transferencia) {
     setNueva(false);
@@ -364,6 +377,11 @@ function FormularioTransferencia({ transferencia: t, catalogos, alGuardar, alCan
   const opcionesCuenta = cuentas.map((c) => (
     <option key={c.id_cuenta} value={c.id_cuenta}>{c.nombre}{c.activa ? "" : " (archivada)"}</option>
   ));
+
+  // v2 (rediseño): una transferencia necesita dos cuentas activas; si faltan, se explica.
+  if (t === null && cuentas.length < 2) {
+    return <AvisoSinCuentas minimo={2} alCancelar={alCancelar} />;
+  }
 
   return (
     <form className="tarjeta formulario-ancho" onSubmit={enviar}>

@@ -15,9 +15,12 @@ export function Registro() {
   const [clave, setClave] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  const [registrado, setRegistrado] = useState(false);   // v2: recién registrado -> guía de inicio
 
   if (usuario !== null) {
-    return <Navigate to="/" replace />;
+    // Al registrarse, la sesión queda iniciada y esta pantalla se vuelve a dibujar: un usuario
+    // nuevo va a la guía de inicio; quien ya tenía sesión y abrió /registro, al Resumen.
+    return <Navigate to={registrado ? "/bienvenida" : "/"} replace />;
   }
 
   async function enviar(evento: FormEvent) {
@@ -25,9 +28,11 @@ export function Registro() {
     setError(null);
     setEnviando(true);
     try {
+      setRegistrado(true);
       await registrar(nombre, correo, clave);
-      navegar("/", { replace: true });
+      navegar("/bienvenida", { replace: true });   // v2: un usuario nuevo empieza por la guía de inicio
     } catch (e) {
+      setRegistrado(false);
       // Las reglas (correo repetido, contraseña corta...) las decide la API; aquí solo se muestra su mensaje.
       setError(e instanceof ErrorApi ? e.message : "Ocurrió un error inesperado.");
     } finally {

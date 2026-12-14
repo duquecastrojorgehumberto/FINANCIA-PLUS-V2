@@ -175,53 +175,148 @@ a:focus-visible {
   font-size: 0.9rem;
 }
 
-/* ---------- Plantilla con sesión ---------- */
+/* ---------- Plantilla con sesión ----------
+   v2 (rediseño, fase 1): menú lateral fijo a la izquierda, agrupado en secciones,
+   con el botón «Registrar» arriba. En pantallas angostas pasa arriba (ver @media). */
 
-.encabezado {
+.plantilla {
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+.menu-lateral {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
   display: flex;
-  align-items: center;
-  gap: 1.5rem;
-  flex-wrap: wrap;
-  padding: 0.75rem 1.5rem;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.25rem 1rem;
   background: var(--color-superficie);
-  border-bottom: 1px solid var(--color-borde);
+  border-right: 1px solid var(--color-borde);
 }
 
 .marca {
   font-weight: 700;
+  font-size: 1.2rem;
   color: var(--color-principal);
+  text-decoration: none;
+  padding: 0 0.5rem;
+}
+
+.registrar {
+  position: relative;
+}
+
+.boton-registrar {
+  width: 100%;
+  font-size: 1rem;
+  padding: 0.6rem 1rem;
+}
+
+.opciones-registrar {
+  list-style: none;
+  margin: 0.4rem 0 0;
+  padding: 0.3rem;
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: 8px;
+}
+
+.opciones-registrar a {
+  display: block;
+  padding: 0.5rem 0.6rem;
+  border-radius: 6px;
+  color: var(--color-texto);
+  text-decoration: none;
+  font-size: 0.9rem;
+}
+
+.opciones-registrar a:hover {
+  background: var(--color-fondo);
 }
 
 .menu {
   display: flex;
-  flex-wrap: wrap;   /* en un celular los enlaces bajan de línea en vez de salirse de la pantalla */
-  gap: 0.25rem 1rem;
+  flex-direction: column;
+  gap: 0.75rem;
   flex: 1;
 }
 
-.menu a {
-  text-decoration: none;
+.seccion-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.titulo-seccion {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
   color: var(--color-suave);
-  padding: 0.25rem 0;
-  border-bottom: 2px solid transparent;
+  padding: 0 0.6rem 0.2rem;
+}
+
+.menu a {
+  display: block;
+  padding: 0.45rem 0.6rem;
+  border-radius: 6px;
+  color: var(--color-texto);
+  text-decoration: none;
+}
+
+.menu a:hover {
+  background: var(--color-fondo);
 }
 
 .menu a.active {
-  color: var(--color-texto);
-  border-bottom-color: var(--color-principal);
+  background: #e3f1ec;
+  color: var(--color-principal-oscuro);
+  font-weight: 600;
 }
 
 .usuario {
   display: flex;
-  align-items: center;
-  gap: 0.75rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
   font-size: 0.9rem;
+  padding: 0.75rem 0.5rem 0;
+  border-top: 1px solid var(--color-borde);
 }
 
 .contenido {
+  width: 100%;
   max-width: 1000px;
   margin: 0 auto;
-  padding: 1.5rem 1rem 3rem;
+  padding: 1.5rem 1.5rem 3rem;
+}
+
+/* En un celular o tableta, el menú va arriba y los enlaces bajan de línea. */
+@media (max-width: 800px) {
+  .plantilla {
+    grid-template-columns: 1fr;
+  }
+
+  .menu-lateral {
+    position: static;
+    height: auto;
+    border-right: none;
+    border-bottom: 1px solid var(--color-borde);
+  }
+
+  .menu {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+  }
+
+  .usuario {
+    flex-direction: row;
+    align-items: center;
+  }
 }
 
 /* ---------- Resumen ---------- */
@@ -1029,4 +1124,173 @@ a:focus-visible {
 /* v2 (D-29): un subbolsillo, con una línea a la izquierda que lo une a su principal. */
 .subbolsillo {
   border-left: 4px solid var(--color-principal);
+}
+
+/* ---------- v2 (rediseño, fase 2): guía de inicio y mensajes guía ---------- */
+
+/* Un enlace que se ve como botón (por ejemplo, «Saltar la guía»). */
+.enlace-boton {
+  display: inline-block;
+  padding: 0.6rem 1.1rem;
+  border-radius: var(--radio);
+  text-decoration: none;
+}
+
+.enlace-boton.boton {
+  background: var(--color-principal);
+  color: #fff;
+}
+
+.pagina-bienvenida {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem 1rem;
+}
+
+.asistente {
+  width: 100%;
+  max-width: 640px;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 2rem;
+}
+
+.asistente h1 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.asistente p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.pasos {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.punto {
+  width: 2rem;
+  height: 0.35rem;
+  border-radius: 999px;
+  background: var(--color-borde);
+}
+
+.punto.activo {
+  background: var(--color-principal);
+}
+
+.pasos .ayuda {
+  margin-left: 0.5rem;
+}
+
+.lista-beneficios {
+  margin: 0;
+  padding-left: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  line-height: 1.5;
+}
+
+.sugerencias {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 0.5rem;
+}
+
+.sugerencia {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+  text-align: left;
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  border: 1px solid var(--color-borde);
+}
+
+.sugerencia:hover:not(:disabled) {
+  background: #e3f1ec;
+  border-color: var(--color-principal);
+}
+
+.formulario-cuenta-rapida {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 1rem;
+  background: var(--color-fondo);
+  border-radius: var(--radio);
+}
+
+.formulario-cuenta-rapida .campos {
+  width: 100%;
+}
+
+.cuentas-creadas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.cuentas-creadas li {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+}
+
+.opciones-finales {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.opcion-final {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  color: var(--color-texto);
+  text-decoration: none;
+}
+
+.opcion-final:hover {
+  border-color: var(--color-principal);
+  background: #e3f1ec;
+}
+
+.opcion-final:first-child {
+  border-color: var(--color-principal);
+}
+
+.enlace-guia {
+  font-size: 0.85rem;
+  color: var(--color-principal);
+  padding: 0 0.5rem;
+}
+
+.aviso-guia {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  border-color: var(--color-principal);
+  margin-bottom: 1rem;
+}
+
+.aviso-guia h2,
+.aviso-guia p {
+  margin: 0;
 }

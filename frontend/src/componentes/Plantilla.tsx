@@ -1,13 +1,57 @@
-// Marco común de las pantallas con sesión: encabezado, menú y botón de salir.
+// Marco común de las pantallas con sesión: menú lateral, botón «Registrar» y botón de salir.
+//
+// v2 (rediseño, fase 1): el menú va a la izquierda, agrupado en tres secciones
+// (Día a día, Mi plan, Configuración), para que se distinga lo que se usa a
+// diario de lo que se configura una vez. El botón «Registrar» está siempre
+// visible: abre una lista corta (Ingreso, Egreso, Transferencia) que lleva a la
+// pantalla correspondiente con el formulario ya abierto (?nuevo=...).
+// En una pantalla angosta (celular) el menú pasa arriba (ver estilos.css).
 import { useState } from "react";
-import { NavLink, Outlet, useNavigate } from "react-router";
+import { Link, NavLink, Outlet, useNavigate } from "react-router";
 
 import { useSesion } from "../sesion/ContextoSesion";
+
+interface Enlace {
+  a: string;
+  texto: string;
+}
+
+const SECCIONES: { titulo: string; enlaces: Enlace[] }[] = [
+  {
+    titulo: "Día a día",
+    enlaces: [
+      { a: "/movimientos", texto: "Movimientos" },
+      { a: "/transferencias", texto: "Transferencias" },
+    ],
+  },
+  {
+    titulo: "Mi plan",
+    enlaces: [
+      { a: "/bolsillos", texto: "Bolsillos" },
+      { a: "/planes", texto: "Planes" },
+    ],
+  },
+  {
+    titulo: "Configuración",
+    enlaces: [
+      { a: "/cuentas", texto: "Cuentas" },
+      { a: "/categorias", texto: "Categorías" },
+      { a: "/ajustes", texto: "Ajustes de saldo" },
+    ],
+  },
+];
+
+const OPCIONES_REGISTRAR: Enlace[] = [
+  { a: "/movimientos?nuevo=INGRESO", texto: "Ingreso (plata que entra)" },
+  { a: "/movimientos?nuevo=EGRESO", texto: "Egreso (plata que sale)" },
+  { a: "/transferencias?nuevo=1", texto: "Transferencia entre mis cuentas" },
+];
 
 export function Plantilla() {
   const { usuario, cerrarSesion } = useSesion();
   const navegar = useNavigate();
   const [saliendo, setSaliendo] = useState(false);
+  const [registrarAbierto, setRegistrarAbierto] = useState(false);
 
   async function salir() {
     setSaliendo(true);
@@ -21,27 +65,48 @@ export function Plantilla() {
 
   return (
     <div className="plantilla">
-      <header className="encabezado">
-        <span className="marca">FINANCIA+</span>
-        <nav className="menu">
-          <NavLink to="/" end>
-            Resumen
-          </NavLink>
-          <NavLink to="/movimientos">Movimientos</NavLink>
-          <NavLink to="/transferencias">Transferencias</NavLink>
-          <NavLink to="/ajustes">Ajustes</NavLink>
-          <NavLink to="/bolsillos">Bolsillos</NavLink>
-          <NavLink to="/planes">Planes</NavLink>
-          <NavLink to="/cuentas">Cuentas</NavLink>
-          <NavLink to="/categorias">Categorías</NavLink>
+      <aside className="menu-lateral">
+        <Link to="/" className="marca">FINANCIA+</Link>
+
+        <div className="registrar">
+          <button type="button" className="boton-registrar" aria-expanded={registrarAbierto}
+                  onClick={() => setRegistrarAbierto(!registrarAbierto)}>
+            + Registrar
+          </button>
+          {registrarAbierto && (
+            <ul className="opciones-registrar">
+              {OPCIONES_REGISTRAR.map((o) => (
+                <li key={o.a}>
+                  <Link to={o.a} onClick={() => setRegistrarAbierto(false)}>
+                    {o.texto}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <nav className="menu" aria-label="Menú principal">
+          <NavLink to="/" end className="enlace-inicio">Inicio</NavLink>
+          {SECCIONES.map((s) => (
+            <div key={s.titulo} className="seccion-menu">
+              <span className="titulo-seccion">{s.titulo}</span>
+              {s.enlaces.map((e) => (
+                <NavLink key={e.a} to={e.a}>{e.texto}</NavLink>
+              ))}
+            </div>
+          ))}
         </nav>
+
+        <NavLink to="/bienvenida" className="enlace-guia">¿Cómo empiezo? Guía de inicio</NavLink>
+
         <div className="usuario">
           <span>{usuario?.nombre}</span>
           <button type="button" className="boton-secundario" onClick={salir} disabled={saliendo}>
             {saliendo ? "Saliendo…" : "Cerrar sesión"}
           </button>
         </div>
-      </header>
+      </aside>
       <main className="contenido">
         <Outlet />
       </main>

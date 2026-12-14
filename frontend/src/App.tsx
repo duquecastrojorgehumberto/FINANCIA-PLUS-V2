@@ -9,6 +9,7 @@
 //   /ajustes           Ajustes             con sesión
 //   /bolsillos         Bolsillos           con sesión
 //   /planes            Planes              con sesión (v2: planes de distribución)
+//   /bienvenida        Bienvenida          con sesión, sin menú (v2: guía de inicio en 3 pasos)
 //
 // Cualquier otra dirección lleva al Resumen.
 import { BrowserRouter, Navigate, Route, Routes } from "react-router";
@@ -16,6 +17,7 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 import { Plantilla } from "./componentes/Plantilla";
 import { RutaProtegida } from "./componentes/RutaProtegida";
 import { Ajustes } from "./paginas/Ajustes";
+import { Bienvenida } from "./paginas/Bienvenida";
 import { Bolsillos } from "./paginas/Bolsillos";
 import { Categorias } from "./paginas/Categorias";
 import { Cuentas } from "./paginas/Cuentas";
@@ -35,6 +37,7 @@ export function App() {
           <Route path="/iniciar-sesion" element={<IniciarSesion />} />
           <Route path="/registro" element={<Registro />} />
           <Route element={<RutaProtegida />}>
+            <Route path="/bienvenida" element={<Bienvenida />} />
             <Route element={<Plantilla />}>
               <Route path="/" element={<Resumen />} />
               <Route path="/cuentas" element={<Cuentas />} />

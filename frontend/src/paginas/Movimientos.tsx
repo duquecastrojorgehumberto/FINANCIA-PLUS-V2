@@ -7,6 +7,8 @@
 // Las reglas (cuenta archivada, categoría desactivada o de otro tipo, monto > 0...)
 // las decide la API y esta pantalla muestra su mensaje.
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useSearchParams } from "react-router";
+import { AvisoSinCuentas } from "../componentes/AvisoSinCuentas";
 
 import { listarCategorias } from "../api/categorias";
 import { ErrorApi } from "../api/cliente";
@@ -43,7 +45,10 @@ interface Catalogos {
   categorias: { INGRESO: RamaCategoria[]; EGRESO: RamaCategoria[] };   // también las desactivadas
 }
 
-type Formulario = { modo: "cerrado" } | { modo: "nuevo" } | { modo: "corregir"; movimiento: Movimiento };
+type Formulario =
+  | { modo: "cerrado" }
+  | { modo: "nuevo"; tipo?: "INGRESO" | "EGRESO" }
+  | { modo: "corregir"; movimiento: Movimiento };
 
 export function Movimientos() {
   const [catalogos, setCatalogos] = useState<Catalogos | null>(null);
@@ -76,6 +81,17 @@ export function Movimientos() {
   useEffect(() => {
     void cargar();
   }, [filtro]);
+
+  // v2 (rediseño): el botón «Registrar» del menú llega con ?nuevo=INGRESO o ?nuevo=EGRESO.
+  // Se abre el formulario con ese tipo y se quita el parámetro, para que un segundo clic lo vuelva a abrir.
+  const [parametros, setParametros] = useSearchParams();
+  const nuevo = parametros.get("nuevo");
+  useEffect(() => {
+    if (nuevo === "INGRESO" || nuevo === "EGRESO") {
+      abrirFormulario({ modo: "nuevo", tipo: nuevo });
+      setParametros({}, { replace: true });
+    }
+  }, [nuevo]);
 
   function abrirFormulario(nuevo: Formulario) {
     setError(null);
@@ -122,8 +138,9 @@ export function Movimientos() {
 
       {formulario.modo !== "cerrado" && (
         <FormularioMovimiento
-          key={formulario.modo === "corregir" ? formulario.movimiento.id_movimiento : "nuevo"}
+          key={formulario.modo === "corregir" ? formulario.movimiento.id_movimiento : `nuevo-${formulario.tipo ?? ""}`}
           movimiento={formulario.modo === "corregir" ? formulario.movimiento : null}
+          tipoInicial={formulario.modo === "nuevo" ? formulario.tipo : undefined}
           catalogos={catalogos}
           alGuardar={alGuardar}
           alCancelar={() => setFormulario({ modo: "cerrado" })}
@@ -339,13 +356,15 @@ function ResultadoReparto({ respuesta, alCerrar }: { respuesta: RespuestaMovimie
 
 interface PropiedadesFormulario {
   movimiento: Movimiento | null;   // null = movimiento nuevo
+  tipoInicial?: "INGRESO" | "EGRESO";   // v2: el tipo elegido en «Registrar» del menú
   catalogos: Catalogos;
   alGuardar: (respuesta: RespuestaMovimiento) => Promise<void>;
   alCancelar: () => void;
 }
 
-function FormularioMovimiento({ movimiento, catalogos, alGuardar, alCancelar }: PropiedadesFormulario) {
-  const [tipo, setTipo] = useState<"INGRESO" | "EGRESO">(movimiento?.tipo === "INGRESO" ? "INGRESO" : "EGRESO");
+function FormularioMovimiento({ movimiento, tipoInicial, catalogos, alGuardar, alCancelar }: PropiedadesFormulario) {
+  const [tipo, setTipo] = useState<"INGRESO" | "EGRESO">(
+    movimiento ? (movimiento.tipo === "INGRESO" ? "INGRESO" : "EGRESO") : (tipoInicial ?? "EGRESO"));
   const [idCuenta, setIdCuenta] = useState<number | "">(movimiento?.id_cuenta ?? "");
   const [idCategoria, setIdCategoria] = useState<number | "">(movimiento?.id_categoria ?? "");
   const [monto, setMonto] = useState(movimiento ? dineroParaCampo(movimiento.monto) : "");
@@ -384,6 +403,11 @@ function FormularioMovimiento({ movimiento, catalogos, alGuardar, alCancelar }: 
       setError(mensajeDe(e));
       setEnviando(false);
     }
+  }
+
+  // v2 (rediseño): sin cuentas activas no hay de dónde elegir; se explica qué falta.
+  if (movimiento === null && cuentas.length === 0) {
+    return <AvisoSinCuentas alCancelar={alCancelar} />;
   }
 
   return (
