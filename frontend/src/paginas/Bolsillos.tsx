@@ -31,6 +31,7 @@ import {
 } from "../api/bolsillos";
 import { ErrorApi } from "../api/cliente";
 import type { Bolsillo, ValorBolsillo } from "../api/tipos";
+import { Ayuda } from "../componentes/Ayuda";
 import { CampoDinero } from "../componentes/CampoDinero";
 import { coloresPorId } from "../graficos/colores";
 import { prepararMetas } from "../graficos/datos";
@@ -44,6 +45,7 @@ import {
   formatearFechaHora,
   formatearPorcentaje,
 } from "../util/formato";
+import { EXPLICACION } from "../util/explicaciones";
 import { esPorcentajeValido, porcentajeParaEnviar, sumarPorcentajes } from "../util/planes";
 
 function mensajeDe(e: unknown): string {
@@ -98,7 +100,7 @@ export function Bolsillos() {
   return (
     <section>
       <div className="titulo-con-acciones">
-        <h1>Bolsillos</h1>
+        <h1>Bolsillos <Ayuda explicacion={EXPLICACION.bolsillo} /></h1>
         {formulario.modo === "cerrado" && (
           <button type="button" onClick={() => abrirFormulario({ modo: "nuevo" })}>Nuevo bolsillo</button>
         )}

@@ -29,9 +29,11 @@ import {
   reactivarTransferencia,
   registrarTransferencia,
 } from "../api/transferencias";
+import { Ayuda } from "../componentes/Ayuda";
 import { CampoDinero } from "../componentes/CampoDinero";
 import { SelectorCategoria } from "../componentes/SelectorCategoria";
 import { ramasUtilizables } from "../util/categorias";
+import { EXPLICACION } from "../util/explicaciones";
 import { dineroParaCampo, dineroParaEnviar, esDineroValido, formatearDinero, formatearFecha, hoy } from "../util/formato";
 
 function mensajeDe(e: unknown): string {
@@ -95,7 +97,7 @@ export function Transferencias() {
   return (
     <section>
       <div className="titulo-con-acciones">
-        <h1>Transferencias</h1>
+        <h1>Transferencias <Ayuda explicacion={EXPLICACION.transferencia} /></h1>
         {!nueva && (
           <button type="button" onClick={() => { setError(null); setNueva(true); }}>
             Nueva transferencia

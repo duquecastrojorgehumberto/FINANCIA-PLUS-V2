@@ -7,12 +7,17 @@
 // Etapa 2 (D-25): cada porción de reserva guarda su parte en un bolsillo. Al usar el
 // plan, la que no tiene se enlaza con el bolsillo de su mismo nombre (o se crea);
 // en "Editar" se puede elegir otro.
+//
+// v2 (rediseño): bombillos 💡 que explican cada plantilla y cada porción
+// (textos en util/explicaciones.ts). Al elegir una plantilla se ve su explicación.
 import { useEffect, useState, type FormEvent } from "react";
 
 import { listarBolsillos } from "../api/bolsillos";
+import { Ayuda } from "../componentes/Ayuda";
 import { ErrorApi } from "../api/cliente";
 import { accionPlan, crearPlan, editarPlan, listarPlanes, listarPlantillas } from "../api/planes";
 import type { Bolsillo, Naturaleza, Plan, Plantilla } from "../api/tipos";
+import { EXPLICACION_NATURALEZA, EXPLICACION_PLANTILLA, explicacionDePorcion } from "../util/explicaciones";
 import { formatearPorcentaje } from "../util/formato";
 import { esPorcentajeValido, NOMBRE_NATURALEZA, porcentajeParaEnviar, sumarPorcentajes } from "../util/planes";
 
@@ -100,7 +105,7 @@ export function Planes() {
       ) : (
         <div className="lista-tarjetas anchas">
           {mostrados.map((p) => (
-            <TarjetaPlan key={p.id_plan} plan={p} alCambiar={cargar}
+            <TarjetaPlan key={p.id_plan} plan={p} plantillas={plantillas} alCambiar={cargar}
                          alEditar={() => abrirFormulario({ modo: "editar", plan: p })} />
           ))}
         </div>
@@ -115,11 +120,12 @@ export function Planes() {
 
 interface PropiedadesTarjeta {
   plan: Plan;
+  plantillas: Plantilla[];   // para explicar el plan si conserva el nombre de su plantilla
   alCambiar: () => Promise<void>;
   alEditar: () => void;
 }
 
-function TarjetaPlan({ plan: p, alCambiar, alEditar }: PropiedadesTarjeta) {
+function TarjetaPlan({ plan: p, plantillas, alCambiar, alEditar }: PropiedadesTarjeta) {
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
 
@@ -136,11 +142,13 @@ function TarjetaPlan({ plan: p, alCambiar, alEditar }: PropiedadesTarjeta) {
     }
   }
 
+  const codigo = plantillas.find((pl) => pl.nombre === p.nombre)?.codigo;
+  const explicacionPlan = codigo ? EXPLICACION_PLANTILLA[codigo] : undefined;
   const clases = ["tarjeta", p.activo ? "" : "archivada"];
   return (
     <article className={clases.join(" ").trim()}>
       <div className="cuenta-cabecera">
-        <h3>{p.nombre}</h3>
+        <h3>{p.nombre}{explicacionPlan && <Ayuda explicacion={explicacionPlan} />}</h3>
         <span className="etiqueta">{!p.activo ? "Archivado" : p.en_uso ? "En uso" : "Sin usar"}</span>
       </div>
 
@@ -148,7 +156,10 @@ function TarjetaPlan({ plan: p, alCambiar, alEditar }: PropiedadesTarjeta) {
         <tbody>
           {p.porciones.map((porcion) => (
             <tr key={porcion.id_porcion}>
-              <td>{porcion.nombre}</td>
+              <td>
+                {porcion.nombre}
+                <Ayuda explicacion={explicacionDePorcion(porcion.nombre, porcion.naturaleza)} />
+              </td>
               <td className="ayuda">
                 {porcion.nombre_bolsillo
                   ? `Reserva → bolsillo «${porcion.nombre_bolsillo}»`
@@ -266,6 +277,7 @@ function FormularioPlan({ plan, plantillas, alGuardar, alCancelar }: Propiedades
 
   const suma = sumarPorcentajes(filas.map((f) => f.porcentaje));
   const sumaCorrecta = suma === "100.00";
+  const explicacionPlantilla = plan === null ? EXPLICACION_PLANTILLA[codigo] : undefined;
 
   async function enviar(evento: FormEvent) {
     evento.preventDefault();
@@ -311,12 +323,23 @@ function FormularioPlan({ plan, plantillas, alGuardar, alCancelar }: Propiedades
           <input type="text" value={nombre} onChange={(e) => setNombre(e.target.value)} required />
         </label>
       </div>
+      {explicacionPlantilla && (
+        <p className="explicacion-plantilla" role="status">
+          <span aria-hidden="true">💡 </span>{explicacionPlantilla.texto}
+        </p>
+      )}
 
       <table className="tabla">
         <thead>
           <tr>
             <th>Porción</th>
-            <th>Naturaleza</th>
+            <th>Naturaleza <Ayuda explicacion={{
+              titulo: "Naturaleza",
+              texto: `Dice qué se hace con la plata de la porción. ${EXPLICACION_NATURALEZA.NECESIDAD.titulo}: ` +
+                `${EXPLICACION_NATURALEZA.NECESIDAD.texto} ${EXPLICACION_NATURALEZA.OCIO.titulo}: ` +
+                `${EXPLICACION_NATURALEZA.OCIO.texto} ${EXPLICACION_NATURALEZA.RESERVA.titulo}: ` +
+                `${EXPLICACION_NATURALEZA.RESERVA.texto}`,
+            }} /></th>
             <th>Porcentaje</th>
             <th>Se guarda en</th>
             <th />
@@ -326,8 +349,11 @@ function FormularioPlan({ plan, plantillas, alGuardar, alCancelar }: Propiedades
           {filas.map((f) => (
             <tr key={f.clave}>
               <td>
-                <input type="text" aria-label="Nombre de la porción" value={f.nombre} required
-                       onChange={(e) => cambiarFila(f.clave, { nombre: e.target.value })} />
+                <span className="campo-con-ayuda">
+                  <input type="text" aria-label="Nombre de la porción" value={f.nombre} required
+                         onChange={(e) => cambiarFila(f.clave, { nombre: e.target.value })} />
+                  <Ayuda explicacion={explicacionDePorcion(f.nombre || "Porción nueva", f.naturaleza)} />
+                </span>
               </td>
               <td>
                 {/* La naturaleza de una porción guardada no cambia (D-23): se quita y se agrega otra. */}

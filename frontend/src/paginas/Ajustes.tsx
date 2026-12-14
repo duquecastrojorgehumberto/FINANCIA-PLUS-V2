@@ -15,7 +15,9 @@ import { ErrorApi } from "../api/cliente";
 import { listarCuentas } from "../api/cuentas";
 import { anularMovimiento, reactivarMovimiento } from "../api/movimientos";
 import type { Cuenta, Movimiento, ResultadoAjuste } from "../api/tipos";
+import { Ayuda } from "../componentes/Ayuda";
 import { CampoDinero } from "../componentes/CampoDinero";
+import { EXPLICACION } from "../util/explicaciones";
 import { dineroParaEnviar, esDineroValido, esNegativo, formatearDinero, formatearFecha, hoy } from "../util/formato";
 import { montoConSigno } from "../util/movimientos";
 
@@ -66,7 +68,7 @@ export function Ajustes() {
 
   return (
     <section>
-      <h1>Ajustes de saldo</h1>
+      <h1>Ajustes de saldo <Ayuda explicacion={EXPLICACION.ajuste} /></h1>
       <p className="nota">
         Si el saldo de una cuenta no coincide con el de su banco, escriba el saldo real. Se registra la
         diferencia como un ajuste: no cuenta como ingreso ni como gasto, y se puede anular.

@@ -24,6 +24,8 @@ import {
   renombrarCategoria,
 } from "../api/categorias";
 import { ErrorApi } from "../api/cliente";
+import { Ayuda } from "../componentes/Ayuda";
+import { EXPLICACION } from "../util/explicaciones";
 import type { Categoria, NaturalezaGasto, RamaCategoria, TipoCategoria } from "../api/tipos";
 
 const NOMBRE_NATURALEZA_GASTO: Record<NaturalezaGasto, string> = {
@@ -283,6 +285,7 @@ function FilaCategoria({ categoria, esRaiz, subcategoriasActivas, acciones }: Pr
             Repartir
           </label>
         )}
+        {esRaiz && categoria.tipo === "INGRESO" && categoria.activa && <Ayuda explicacion={EXPLICACION.repartir} />}
         {esRaiz && categoria.naturaleza !== null && categoria.activa && (
           <select aria-label="Naturaleza del gasto" value={categoria.naturaleza} disabled={ocupada}
                   title="Necesidad y ocio cuentan en lo que le queda del mes; «No cuenta», en ninguno."
@@ -292,6 +295,7 @@ function FilaCategoria({ categoria, esRaiz, subcategoriasActivas, acciones }: Pr
             ))}
           </select>
         )}
+        {esRaiz && categoria.naturaleza !== null && categoria.activa && <Ayuda explicacion={EXPLICACION.naturaleza_gasto} />}
         {categoria.activa && (
           <button type="button" className="boton-enlace" onClick={() => setRenombrando(true)} disabled={ocupada}>
             Renombrar

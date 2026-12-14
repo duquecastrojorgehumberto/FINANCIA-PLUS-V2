@@ -32,6 +32,8 @@ import { GraficoCategorias } from "../graficos/GraficoCategorias";
 import { GraficoDona } from "../graficos/GraficoDona";
 import { GraficoMensual } from "../graficos/GraficoMensual";
 import { useSesion } from "../sesion/ContextoSesion";
+import { Ayuda } from "../componentes/Ayuda";
+import { EXPLICACION, type Explicacion } from "../util/explicaciones";
 import { esNegativo, formatearDinero, formatearFecha, formatearMes, formatearPorcentaje } from "../util/formato";
 
 export function Resumen() {
@@ -120,9 +122,9 @@ function Indicadores({ datos }: { datos: RespuestaResumen["indicadores"] }) {
   return (
     <>
       <div className="indicadores">
-        <Cifra titulo="Saldo total de cuentas" valor={datos.saldo_total} />
-        <Cifra titulo="Reservado en bolsillos" valor={datos.total_reservado} />
-        <Cifra titulo="Disponible no reservado" valor={datos.disponible} destacar />
+        <Cifra titulo="Saldo total de cuentas" valor={datos.saldo_total} explicacion={EXPLICACION.saldo_total} />
+        <Cifra titulo="Reservado en bolsillos" valor={datos.total_reservado} explicacion={EXPLICACION.reservado} />
+        <Cifra titulo="Disponible no reservado" valor={datos.disponible} destacar explicacion={EXPLICACION.disponible} />
       </div>
       {datos.disponible_negativo && (
         <p className="aviso" role="status">
@@ -157,8 +159,8 @@ function EsteMes({ datos }: { datos: MesConPlan }) {
     <div className="tarjeta este-mes">
       <h2>Este mes con su plan ({formatearMes(datos.mes, true)})</h2>
       <div className="indicadores">
-        <Cifra titulo="Queda para gastar (necesidades)" valor={necesidades.queda} />
-        <Cifra titulo="Queda para ocio" valor={ocio.queda} destacar />
+        <Cifra titulo="Queda para gastar (necesidades)" valor={necesidades.queda} explicacion={EXPLICACION.queda_necesidades} />
+        <Cifra titulo="Queda para ocio" valor={ocio.queda} destacar explicacion={EXPLICACION.queda_ocio} />
         {datos.gustos !== null && <Cifra titulo="Bolsillo Gustos" valor={datos.gustos} />}
       </div>
       <p className="ayuda">
@@ -233,11 +235,18 @@ function Periodo({ datos, colores }: { datos: RespuestaResumen["periodo"]; color
   );
 }
 
-function Cifra({ titulo, valor, destacar = false }: { titulo: string; valor: string; destacar?: boolean }) {
+interface PropiedadesCifra {
+  titulo: string;
+  valor: string;
+  destacar?: boolean;
+  explicacion?: Explicacion;   // v2 (rediseño): bombillo 💡 junto al título
+}
+
+function Cifra({ titulo, valor, destacar = false, explicacion }: PropiedadesCifra) {
   const clases = ["tarjeta", "cifra", destacar ? "destacada" : "", esNegativo(valor) ? "negativa" : ""];
   return (
     <div className={clases.join(" ").trim()}>
-      <span className="cifra-titulo">{titulo}</span>
+      <span className="cifra-titulo">{titulo}{explicacion && <Ayuda explicacion={explicacion} />}</span>
       <span className="cifra-valor">{formatearDinero(valor)}</span>
     </div>
   );

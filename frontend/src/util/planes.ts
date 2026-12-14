@@ -33,7 +33,7 @@ export function sumarPorcentajes(textos: string[]): string {
 }
 
 export const NOMBRE_NATURALEZA: Record<Naturaleza, string> = {
-  NECESIDAD: "Necesidad (para gastar)",
+  NECESIDAD: "Necesidad (gastos básicos)",
   OCIO: "Ocio (para gastar, con límite)",
   RESERVA: "Reserva (se guarda en un bolsillo)",
 };
