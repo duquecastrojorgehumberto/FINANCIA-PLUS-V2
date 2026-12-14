@@ -9,6 +9,7 @@
 // Abajo, los ajustes registrados: se corrigen la fecha y el motivo (el monto salió de
 // un cálculo, no se corrige) y se anulan o reactivan como cualquier movimiento (RN-54).
 import { useEffect, useState, type FormEvent } from "react";
+import { useSearchParams } from "react-router";
 
 import { ajustarSaldo, corregirAjuste, listarAjustes } from "../api/ajustes";
 import { ErrorApi } from "../api/cliente";
@@ -26,6 +27,9 @@ function mensajeDe(e: unknown): string {
 }
 
 export function Ajustes() {
+  // v2 (rediseño): desde Cuentas, «Ajustar al saldo real» llega con ?cuenta=ID.
+  const [parametros] = useSearchParams();
+  const cuentaPedida = Number(parametros.get("cuenta")) || undefined;
   const [cuentas, setCuentas] = useState<Cuenta[]>([]);
   const [ajustes, setAjustes] = useState<Movimiento[]>([]);
   const [cargando, setCargando] = useState(true);
@@ -74,7 +78,7 @@ export function Ajustes() {
         diferencia como un ajuste: no cuenta como ingreso ni como gasto, y se puede anular.
       </p>
 
-      <FormularioAjuste cuentas={cuentas} alAjustar={cargar} />
+      <FormularioAjuste cuentas={cuentas} alAjustar={cargar} cuentaInicial={cuentaPedida} />
 
       <h2>Ajustes registrados</h2>
       {error && <p className="mensaje-error" role="alert">{error}</p>}
@@ -104,8 +108,14 @@ export function Ajustes() {
 // Ajustar el saldo de una cuenta
 // ---------------------------------------------------------------------------
 
-function FormularioAjuste({ cuentas, alAjustar }: { cuentas: Cuenta[]; alAjustar: () => Promise<void> }) {
-  const [idCuenta, setIdCuenta] = useState<number | "">("");
+interface PropiedadesFormularioAjuste {
+  cuentas: Cuenta[];
+  alAjustar: () => Promise<void>;
+  cuentaInicial?: number;   // v2: si se llegó desde Cuentas con «Ajustar al saldo real»
+}
+
+function FormularioAjuste({ cuentas, alAjustar, cuentaInicial }: PropiedadesFormularioAjuste) {
+  const [idCuenta, setIdCuenta] = useState<number | "">(cuentaInicial ?? "");
   const [saldoReal, setSaldoReal] = useState("");
   const [motivo, setMotivo] = useState("");
   const [fecha, setFecha] = useState(hoy());

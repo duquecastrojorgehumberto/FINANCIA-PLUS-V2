@@ -57,7 +57,7 @@ interface Catalogos {
 
 // v2 (rediseño, fase 3): el formulario de registrar está siempre abierto arriba; ya no hay modo "cerrado".
 type Formulario =
-  | { modo: "nuevo"; tipo?: "INGRESO" | "EGRESO" }
+  | { modo: "nuevo"; tipo?: "INGRESO" | "EGRESO"; idCuenta?: number }
   | { modo: "corregir"; movimiento: Movimiento };
 
 export function Movimientos() {
@@ -97,11 +97,13 @@ export function Movimientos() {
 
   // v2 (rediseño): el botón «Registrar» del menú llega con ?nuevo=INGRESO o ?nuevo=EGRESO.
   // Se abre el formulario con ese tipo y se quita el parámetro, para que un segundo clic lo vuelva a abrir.
+  // Desde Cuentas también llega &cuenta=ID («Registrar un ingreso» en una cuenta en negativo).
   const [parametros, setParametros] = useSearchParams();
   const nuevo = parametros.get("nuevo");
+  const cuentaPedida = Number(parametros.get("cuenta")) || undefined;
   useEffect(() => {
     if (nuevo === "INGRESO" || nuevo === "EGRESO") {
-      abrirFormulario({ modo: "nuevo", tipo: nuevo });
+      abrirFormulario({ modo: "nuevo", tipo: nuevo, idCuenta: cuentaPedida });
       setParametros({}, { replace: true });
     }
   }, [nuevo]);
@@ -155,6 +157,7 @@ export function Movimientos() {
         key={vuelta}
         movimiento={formulario.modo === "corregir" ? formulario.movimiento : null}
         tipoInicial={formulario.modo === "nuevo" ? formulario.tipo : undefined}
+        cuentaInicial={formulario.modo === "nuevo" ? formulario.idCuenta : undefined}
         catalogos={catalogos}
         alGuardar={alGuardar}
         alCancelar={() => formularioEnBlanco(formulario.modo === "nuevo" ? formulario.tipo : undefined)}
@@ -450,15 +453,16 @@ function CasillaPlan({ plan, marcada, alCambiar }: PropiedadesCasilla) {
 interface PropiedadesFormulario {
   movimiento: Movimiento | null;   // null = movimiento nuevo
   tipoInicial?: "INGRESO" | "EGRESO";   // v2: el tipo elegido en «Registrar» del menú
+  cuentaInicial?: number;               // v2: la cuenta, si se llegó desde Cuentas
   catalogos: Catalogos;
   alGuardar: (respuesta: RespuestaMovimiento) => Promise<void>;
   alCancelar: () => void;
 }
 
-function FormularioMovimiento({ movimiento, tipoInicial, catalogos, alGuardar, alCancelar }: PropiedadesFormulario) {
+function FormularioMovimiento({ movimiento, tipoInicial, cuentaInicial, catalogos, alGuardar, alCancelar }: PropiedadesFormulario) {
   const [tipo, setTipo] = useState<"INGRESO" | "EGRESO">(
     movimiento ? (movimiento.tipo === "INGRESO" ? "INGRESO" : "EGRESO") : (tipoInicial ?? "EGRESO"));
-  const [idCuenta, setIdCuenta] = useState<number | "">(movimiento?.id_cuenta ?? "");
+  const [idCuenta, setIdCuenta] = useState<number | "">(movimiento?.id_cuenta ?? cuentaInicial ?? "");
   const [idCategoria, setIdCategoria] = useState<number | "">(movimiento?.id_categoria ?? "");
   const [monto, setMonto] = useState(movimiento ? dineroParaCampo(movimiento.monto) : "");
   const [fecha, setFecha] = useState(movimiento?.fecha ?? hoy());

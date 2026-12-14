@@ -6,6 +6,7 @@
 //   * Un saldo negativo se avisa, pero no se bloquea (RN-14).
 // Después de cada acción se vuelve a pedir la lista: el saldo siempre lo calcula la API.
 import { useEffect, useState, type FormEvent } from "react";
+import { Link } from "react-router";
 
 import { ErrorApi } from "../api/cliente";
 import { archivarCuenta, crearCuenta, editarCuenta, listarCuentas, reactivarCuenta } from "../api/cuentas";
@@ -142,7 +143,21 @@ function TarjetaCuenta({ cuenta, ocupada, alEditar, alCambiarEstado }: Propiedad
         {formatearDinero(cuenta.saldo)}
       </span>
       {cuenta.saldo_negativo && (
-        <p className="aviso" role="status">El saldo es negativo. Se permite, pero revise sus movimientos.</p>
+        <div className="aviso" role="status">
+          <p>El saldo es negativo. Se permite, pero algo falta: ¿olvidó registrar un ingreso en esta cuenta?</p>
+          <ul className="opciones-negativo">
+            <li>
+              <Link to={`/movimientos?nuevo=INGRESO&cuenta=${cuenta.id_cuenta}`} className="enlace-pantalla">
+                Registrar el ingreso que falta →
+              </Link>{" "}
+              (lo mejor: queda en el historial y se reparte con su plan).
+            </li>
+            <li>
+              <Link to={`/ajustes?cuenta=${cuenta.id_cuenta}`} className="enlace-pantalla">Ajustar al saldo real →</Link>{" "}
+              (lo más rápido: escriba lo que ve en su banco y la diferencia queda como un ajuste).
+            </li>
+          </ul>
+        </div>
       )}
       <span className="ayuda">Saldo inicial: {formatearDinero(cuenta.saldo_inicial)}</span>
       <div className="acciones">
@@ -150,6 +165,12 @@ function TarjetaCuenta({ cuenta, ocupada, alEditar, alCambiarEstado }: Propiedad
           <button type="button" className="boton-secundario" onClick={alEditar} disabled={ocupada}>
             Editar
           </button>
+        )}
+        {cuenta.activa && (
+          <Link to={`/ajustes?cuenta=${cuenta.id_cuenta}`} className="boton-secundario enlace-boton"
+                title="Escriba el saldo que ve en su banco y la diferencia queda como un ajuste">
+            Ajustar al saldo real
+          </Link>
         )}
         <button type="button" className="boton-secundario" onClick={alCambiarEstado} disabled={ocupada}>
           {ocupada ? "Un momento…" : cuenta.activa ? "Archivar" : "Reactivar"}

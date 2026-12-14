@@ -1588,3 +1588,22 @@ details.detalle-tablas > summary {
   display: block;
   font-size: 0.8rem;
 }
+
+/* ---------- v2 (rediseño): cuenta en negativo, con los dos caminos para corregirla ---------- */
+
+.cuenta .aviso p {
+  margin: 0;
+}
+
+.opciones-negativo {
+  margin: 0.5rem 0 0;
+  padding-left: 1.1rem;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+/* «Ajustar al saldo real» es un enlace con forma de botón de borde, como «Editar». */
+.enlace-boton.boton-secundario {
+  padding: 0.6rem 1.1rem;
+  font-size: 0.95rem;
+}
