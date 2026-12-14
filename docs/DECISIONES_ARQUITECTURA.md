@@ -262,3 +262,17 @@ no cambia. Gustos es el bolsillo activo llamado «Gustos»; se crea solo cuando 
 los hijos. Con porcentajes, lo que llega se reparte solo entre ellos; sin porcentajes, se queda en el padre.
 El usuario puede pasar plata a mano entre bolsillos. Una porción de necesidad puede apartar un monto fijo al
 mes en un bolsillo (fondo de amortización; ejemplo: Moto, $1.500.000 al año = $125.000 al mes).
+
+**Cómo quedó (migración 0007).** Columnas nuevas en `bolsillo`: `id_padre` (FK de dueño, D-02), `porcentaje`
+(solo en subbolsillos) y `aporte_mensual`. El servicio exige los dos niveles; no se cambia el padre después de
+crear. Cada bolsillo guarda en `bolsillo_valor` solo su valor **propio**; el padre muestra además la suma de
+sus hijos activos (`valor_total`), y el total reservado del Resumen no cuenta nada dos veces. Los porcentajes
+se definen todos a la vez en el padre (`PUT /api/bolsillos/<id>/porcentajes`, deben sumar 100) o se quitan;
+mientras existan no se agrega, archiva ni reactiva un hijo. Toda la plata que llega a un bolsillo (reparto
+de un ingreso, «Agregar plata», traslado, Gustos, aporte mensual) pasa por `PlataBolsillos.mover`: con
+porcentajes se reparte entre los hijos en pesos enteros (lo que sobra va al de mayor porcentaje). Al anular
+un ingreso se resta con los porcentajes actuales; cada hijo queda en 0 como mínimo, con aviso.
+Traslado: `POST /api/bolsillos/<id>/trasladar`, sale del valor propio del origen. El monto fijo quedó en el
+**bolsillo** (no en la porción): durante el mes se descuenta de «queda para gastar (necesidades)», y al
+cerrar el mes pasa al bolsillo (tabla `cierre_aporte`, una fila por bolsillo y mes). Si lo repartido a
+necesidades no alcanza, recibe lo que haya, en el orden en que se crearon los bolsillos.

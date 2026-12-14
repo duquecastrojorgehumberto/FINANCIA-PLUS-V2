@@ -33,6 +33,9 @@ class BolsilloRepositorio:
             fecha_objetivo=fila["fecha_objetivo"],
             activo=fila["activo"],
             creado_en=fila["creado_en"],
+            id_padre=fila["id_padre"],
+            porcentaje=fila["porcentaje"],
+            aporte_mensual=fila["aporte_mensual"],
         )
 
     # ------------------------------------------------------------------
@@ -49,7 +52,7 @@ class BolsilloRepositorio:
         filas = self.con.execute(
             """
             SELECT b.id_bolsillo, b.id_usuario, b.nombre, b.descripcion, b.monto_objetivo,
-                   b.fecha_objetivo, b.activo, b.creado_en,
+                   b.fecha_objetivo, b.activo, b.creado_en, b.id_padre, b.porcentaje, b.aporte_mensual,
                    v.valor AS valor_actual
               FROM bolsillo b
               JOIN (SELECT DISTINCT ON (id_bolsillo) id_bolsillo, valor
@@ -103,7 +106,7 @@ class BolsilloRepositorio:
         fila = self.con.execute(
             """
             SELECT id_bolsillo, id_usuario, nombre, descripcion, monto_objetivo, fecha_objetivo,
-                   activo, creado_en
+                   activo, creado_en, id_padre, porcentaje, aporte_mensual
               FROM bolsillo
              WHERE id_usuario = %s
                AND id_bolsillo = %s
@@ -118,15 +121,17 @@ class BolsilloRepositorio:
     # ------------------------------------------------------------------
 
     def insertar(self, id_usuario: int, nombre: str, descripcion: str | None,
-                 monto_objetivo: Decimal | None, fecha_objetivo: date | None) -> Bolsillo:
+                 monto_objetivo: Decimal | None, fecha_objetivo: date | None,
+                 id_padre: int | None = None, aporte_mensual: Decimal | None = None) -> Bolsillo:
         fila = self.con.execute(
             """
-            INSERT INTO bolsillo (id_usuario, nombre, descripcion, monto_objetivo, fecha_objetivo)
-            VALUES (%s, %s, %s, %s, %s)
+            INSERT INTO bolsillo (id_usuario, nombre, descripcion, monto_objetivo, fecha_objetivo,
+                                  id_padre, aporte_mensual)
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
             RETURNING id_bolsillo, id_usuario, nombre, descripcion, monto_objetivo, fecha_objetivo,
-                      activo, creado_en
+                      activo, creado_en, id_padre, porcentaje, aporte_mensual
             """,
-            (id_usuario, nombre, descripcion, monto_objetivo, fecha_objetivo),
+            (id_usuario, nombre, descripcion, monto_objetivo, fecha_objetivo, id_padre, aporte_mensual),
         ).fetchone()
         return self._a_bolsillo(fila)
 
@@ -139,15 +144,24 @@ class BolsilloRepositorio:
         )
 
     def actualizar(self, id_usuario: int, id_bolsillo: int, nombre: str, descripcion: str | None,
-                   monto_objetivo: Decimal | None, fecha_objetivo: date | None) -> None:
+                   monto_objetivo: Decimal | None, fecha_objetivo: date | None,
+                   aporte_mensual: Decimal | None = None) -> None:
         self.con.execute(
             """
             UPDATE bolsillo
-               SET nombre = %s, descripcion = %s, monto_objetivo = %s, fecha_objetivo = %s
+               SET nombre = %s, descripcion = %s, monto_objetivo = %s, fecha_objetivo = %s,
+                   aporte_mensual = %s
              WHERE id_usuario = %s
                AND id_bolsillo = %s
             """,
-            (nombre, descripcion, monto_objetivo, fecha_objetivo, id_usuario, id_bolsillo),
+            (nombre, descripcion, monto_objetivo, fecha_objetivo, aporte_mensual, id_usuario, id_bolsillo),
+        )
+
+    def cambiar_porcentaje(self, id_usuario: int, id_bolsillo: int, porcentaje: Decimal | None) -> None:
+        """v2 (D-29): la parte que recibe un subbolsillo de lo que llega a su padre."""
+        self.con.execute(
+            "UPDATE bolsillo SET porcentaje = %s WHERE id_usuario = %s AND id_bolsillo = %s",
+            (porcentaje, id_usuario, id_bolsillo),
         )
 
     def cambiar_activo(self, id_usuario: int, id_bolsillo: int, activo: bool) -> None:

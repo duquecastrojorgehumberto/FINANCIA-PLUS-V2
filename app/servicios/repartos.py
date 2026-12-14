@@ -32,42 +32,19 @@ No abre transacciones: se llama DENTRO de la transacción de MovimientoServicio,
 para que el ingreso y su reparto queden juntos o ninguno.
 """
 
-from decimal import ROUND_FLOOR, Decimal
+from decimal import Decimal
 
 import psycopg
 
 from app.entidades.movimiento import TipoMovimiento
 from app.entidades.reparto import Reparto
-from app.errores import ErrorNegocio
-from app.repositorios.bolsillos import BolsilloRepositorio
 from app.repositorios.categorias import CategoriaRepositorio
 from app.repositorios.movimientos import MovimientoRepositorio
 from app.repositorios.planes import PlanRepositorio
 from app.repositorios.repartos import RepartoRepositorio
+from app.servicios.montos import calcular_montos, texto_pesos  # noqa: F401  (texto_pesos se usa en otros módulos)
 from app.servicios.planes import PlanServicio
-
-CIEN = Decimal("100")
-PESO = Decimal("1")
-
-
-def texto_pesos(valor: Decimal) -> str:
-    """Decimal("100000") -> "$ 100.000"   (como formatearDinero en la interfaz)."""
-    entero = f"{valor:,.0f}".replace(",", ".")
-    return f"$ {entero}"
-
-
-def calcular_montos(monto: Decimal, porcentajes: list[Decimal]) -> list[Decimal]:
-    """D-25: la parte de cada porción, en pesos enteros (hacia abajo).
-
-    Lo que sobra (pesos y centavos) va a la porción de mayor porcentaje, que es
-    la primera de la lista. Así la suma da exactamente el monto.
-        1.000.001 con 50/30/20 -> 500.001, 300.000, 200.000
-    """
-    partes = [(monto * p / CIEN).quantize(PESO, rounding=ROUND_FLOOR) for p in porcentajes]
-    if partes:
-        partes[0] += monto - sum(partes)
-    return partes
-
+from app.servicios.plata_bolsillos import PlataBolsillos
 
 class RepartoServicio:
     def __init__(self, con: psycopg.Connection):
@@ -76,7 +53,7 @@ class RepartoServicio:
         self.movimientos = MovimientoRepositorio(con)
         self.categorias = CategoriaRepositorio(con)
         self.planes = PlanRepositorio(con)
-        self.bolsillos = BolsilloRepositorio(con)
+        self.plata = PlataBolsillos(con)
 
     def listar(self, id_usuario: int, id_movimiento: int) -> list[Reparto]:
         return self.repartos.listar(id_usuario, id_movimiento)
@@ -109,29 +86,8 @@ class RepartoServicio:
         for fila, nuevo in zip(filas, nuevos):
             antes = fila.monto if fila.aplicado else Decimal("0")
             if fila.id_bolsillo is not None and nuevo != antes:
-                aviso = self._mover_bolsillo(id_usuario, fila.id_bolsillo, nuevo - antes)
-                if aviso:
-                    avisos.append(aviso)
+                # D-29: si el bolsillo tiene subbolsillos con porcentaje, se reparte entre ellos.
+                avisos += self.plata.mover(id_usuario, fila.id_bolsillo, nuevo - antes)
             # Al deshacer se conserva el monto, para que el historial muestre cuánto fue.
             self.repartos.actualizar(id_usuario, fila.id_reparto, nuevo if debe_contar else fila.monto, debe_contar)
         return avisos
-
-    def _mover_bolsillo(self, id_usuario: int, id_bolsillo: int, diferencia: Decimal) -> str | None:
-        """Suma (diferencia > 0) o resta (< 0) en el bolsillo, con un registro nuevo en su historial.
-
-        D-25: nunca queda negativo. Si falta, queda en 0 y se devuelve un aviso.
-        """
-        bolsillo = self.bolsillos.obtener_para_actualizar(id_usuario, id_bolsillo)   # FOR UPDATE
-        if diferencia > 0 and not bolsillo.activo:
-            raise ErrorNegocio(f"El bolsillo «{bolsillo.nombre}» está archivado y el plan en uso guarda plata "
-                               "en él. Reactívelo o elija otro bolsillo en «Planes».")
-        actual = self.bolsillos.obtener_con_valor(id_usuario, id_bolsillo).valor_actual
-        nuevo = actual + diferencia
-        aviso = None
-        if nuevo < 0:
-            aviso = (f"El bolsillo «{bolsillo.nombre}» no tenía suficiente para devolver lo repartido: "
-                     f"quedó en $ 0 (faltaron {texto_pesos(-nuevo)}).")
-            nuevo = Decimal("0")
-        if nuevo != actual:
-            self.bolsillos.insertar_valor(id_usuario, id_bolsillo, nuevo)
-        return aviso

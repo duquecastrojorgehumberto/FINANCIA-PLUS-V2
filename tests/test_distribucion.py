@@ -124,7 +124,9 @@ def test_cifras_del_mes(e):
     datos = e.mes().datos_publicos()
     assert datos["mes"] == "2026-11" and datos["tiene_plan"] is True
     assert datos["repartido"] == "2000000.00"
-    assert datos["necesidades"] == {"asignado": "1000000.00", "gastado": "300000.00", "queda": "700000.00"}
+    assert datos["necesidades"] == {"asignado": "1000000.00", "gastado": "300000.00", "apartado": "0.00",
+                                    "queda": "700000.00"}
+    assert datos["apartados"] == []
     assert datos["ocio"] == {"asignado": "600000.00", "deuda_anterior": "0.00", "limite": "600000.00",
                              "gastado": "100000.00", "queda": "500000.00", "porcentaje_usado": "16.7",
                              "aviso": None}

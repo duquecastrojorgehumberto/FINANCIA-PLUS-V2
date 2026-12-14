@@ -136,7 +136,7 @@ def test_existen_exactamente_las_tablas_del_modelo(con):
     ).fetchall()
     tablas = {f[0] for f in filas} - {"migracion_aplicada"}  # tabla de control del script de migraciones
     assert tablas == {"usuario", "cuenta", "categoria", "movimiento", "bolsillo", "bolsillo_valor",
-                      "plan_distribucion", "plan_porcion", "reparto", "cierre_ocio"}
+                      "plan_distribucion", "plan_porcion", "reparto", "cierre_ocio", "cierre_aporte"}
 
 
 def test_no_hay_triggers(con):

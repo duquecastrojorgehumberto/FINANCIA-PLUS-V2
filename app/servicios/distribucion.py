@@ -19,6 +19,12 @@ Cierre del mes (D-28)
   empieza en el mes del primer ingreso repartido (antes no había plan).
   Un mes cerrado no cambia: si después se corrige un movimiento de ese mes,
   el cierre queda como estaba.
+
+Aporte mensual fijo (D-29)
+  Un bolsillo puede tener un aporte mensual (Moto: 125.000). Sale de lo
+  repartido a necesidades: durante el mes se descuenta de lo que queda para
+  gastar, y al cerrar el mes pasa al bolsillo (cierre_aporte). Si lo repartido
+  no alcanza, recibe lo que haya, en el orden en que se crearon los bolsillos.
 """
 
 from dataclasses import dataclass
@@ -27,10 +33,12 @@ from decimal import Decimal
 
 import psycopg
 
+from app.entidades.bolsillo import Bolsillo
 from app.repositorios.bolsillos import BolsilloRepositorio
 from app.repositorios.distribucion import DistribucionRepositorio
 from app.repositorios.planes import PlanRepositorio
-from app.servicios.repartos import texto_pesos
+from app.servicios.montos import texto_pesos
+from app.servicios.plata_bolsillos import PlataBolsillos
 from app.servicios.resumen import porcentaje
 
 CERO = Decimal("0")
@@ -55,6 +63,22 @@ def _texto(valor: Decimal) -> str:
 
 
 @dataclass(frozen=True)
+class Apartado:
+    """D-29: lo que se aparta este mes para un bolsillo con aporte mensual."""
+
+    bolsillo: Bolsillo
+    monto: Decimal      # el aporte, o menos si lo repartido a necesidades no alcanza
+
+    def datos_publicos(self) -> dict:
+        return {
+            "id_bolsillo": self.bolsillo.id_bolsillo,
+            "nombre": self.bolsillo.nombre,
+            "aporte_mensual": _texto(self.bolsillo.aporte_mensual),
+            "monto": _texto(self.monto),
+        }
+
+
+@dataclass(frozen=True)
 class EstadoMes:
     mes: date
     tiene_plan: bool
@@ -65,9 +89,13 @@ class EstadoMes:
     ocio_deuda_anterior: Decimal       # lo que se pasó el mes anterior y Gustos no cubrió
     ocio_gastado: Decimal
     gustos: Decimal | None             # valor actual del bolsillo Gustos (None si no existe)
+    apartados: tuple[Apartado, ...] = ()   # D-29: aportes mensuales fijos
+
+    def total_apartado(self) -> Decimal:
+        return sum((a.monto for a in self.apartados), CERO)
 
     def queda_necesidades(self) -> Decimal:
-        return self.necesidades_asignado - self.necesidades_gastado
+        return self.necesidades_asignado - self.total_apartado() - self.necesidades_gastado
 
     def limite_ocio(self) -> Decimal:
         return self.ocio_asignado - self.ocio_deuda_anterior
@@ -99,8 +127,10 @@ class EstadoMes:
             "necesidades": {
                 "asignado": _texto(self.necesidades_asignado),
                 "gastado": _texto(self.necesidades_gastado),
+                "apartado": _texto(self.total_apartado()),
                 "queda": _texto(self.queda_necesidades()),
             },
+            "apartados": [a.datos_publicos() for a in self.apartados],
             "ocio": {
                 "asignado": _texto(self.ocio_asignado),
                 "deuda_anterior": _texto(self.ocio_deuda_anterior),
@@ -120,6 +150,7 @@ class DistribucionServicio:
         self.distribucion = DistribucionRepositorio(con)
         self.bolsillos = BolsilloRepositorio(con)
         self.planes = PlanRepositorio(con)
+        self.plata = PlataBolsillos(con)
 
     def mes_actual(self, id_usuario: int, hoy: date) -> EstadoMes:
         """Cierra los meses que ya terminaron y devuelve las cifras del mes de «hoy»."""
@@ -140,6 +171,7 @@ class DistribucionServicio:
             ocio_deuda_anterior=cierre_anterior["deuda_siguiente"] if cierre_anterior else CERO,
             ocio_gastado=gastado.get("OCIO", CERO),
             gustos=self._valor(id_usuario, id_gustos) if id_gustos else None,
+            apartados=tuple(self._planear_apartados(id_usuario, repartido.get("NECESIDAD", CERO))),
         )
 
     def cerrar_meses_pendientes(self, id_usuario: int, hoy: date) -> None:
@@ -176,7 +208,7 @@ class DistribucionServicio:
                 id_gustos = self.bolsillos.insertar(id_usuario, NOMBRE_GUSTOS,
                                                     "Lo que sobra del ocio de cada mes.", None, None).id_bolsillo
                 self.bolsillos.insertar_valor(id_usuario, id_gustos, CERO)
-            self._sumar(id_usuario, id_gustos, sobrante)
+            self.plata.mover(id_usuario, id_gustos, sobrante)
         elif disponible < 0:
             # Se pasó: primero se cubre con Gustos; lo que falte pasa al mes siguiente.
             exceso = -disponible
@@ -189,7 +221,27 @@ class DistribucionServicio:
         movio_gustos = sobrante > 0 or cubierto > 0
         self.distribucion.insertar_cierre(id_usuario, mes, asignado, deuda_anterior, gastado, sobrante, cubierto,
                                           deuda_siguiente, id_gustos if movio_gustos else None)
+
+        # D-29: los aportes mensuales fijos, de lo repartido a necesidades.
+        necesidades = self.distribucion.repartido_por_naturaleza(id_usuario, mes, mes_siguiente(mes)).get(
+            "NECESIDAD", CERO)
+        for apartado in self._planear_apartados(id_usuario, necesidades):
+            if apartado.monto > 0:
+                self.plata.mover(id_usuario, apartado.bolsillo.id_bolsillo, apartado.monto)
+                self.distribucion.insertar_aporte(id_usuario, mes, apartado.bolsillo.id_bolsillo, apartado.monto)
         return deuda_siguiente
+
+    def _planear_apartados(self, id_usuario: int, necesidades: Decimal) -> list[Apartado]:
+        """D-29: cuánto recibe cada bolsillo con aporte mensual, sin pasar de lo repartido a necesidades."""
+        con_aporte = sorted((b.bolsillo for b in self.bolsillos.listar_con_valor(id_usuario, incluir_archivados=False)
+                             if b.bolsillo.aporte_mensual is not None),
+                            key=lambda b: (b.creado_en, b.id_bolsillo))
+        apartados, restante = [], necesidades
+        for bolsillo in con_aporte:
+            monto = min(bolsillo.aporte_mensual, restante)
+            apartados.append(Apartado(bolsillo, monto))
+            restante -= monto
+        return apartados
 
     def _valor(self, id_usuario: int, id_bolsillo: int) -> Decimal:
         return self.bolsillos.obtener_con_valor(id_usuario, id_bolsillo).valor_actual

@@ -3,21 +3,28 @@
     GET  /api/bolsillos                     -> 200 {bolsillos: [...]}   solo activos
     GET  /api/bolsillos?archivados=1        -> 200 {bolsillos: [...]}   también los archivados
     POST /api/bolsillos                     -> 201 {bolsillo}
-         {nombre, descripcion?, monto_objetivo?, fecha_objetivo?, valor?}
+         {nombre, descripcion?, monto_objetivo?, fecha_objetivo?, aporte_mensual?, id_padre?, valor?}
          sin monto_objetivo: bolsillo genérico; valor: el primer valor (por defecto "0")
+         id_padre: crea un subbolsillo (v2, D-29); no se puede cambiar después
     GET  /api/bolsillos/<id>                -> 200 {bolsillo, historial: [{valor, registrado_en}, ...]}
     PUT  /api/bolsillos/<id>                -> 200 {bolsillo}
-         {nombre, descripcion?, monto_objetivo?, fecha_objetivo?}   (el valor NO va aquí)
+         {nombre, descripcion?, monto_objetivo?, fecha_objetivo?, aporte_mensual?}   (el valor NO va aquí)
     POST /api/bolsillos/<id>/valor          -> 201 {bolsillo, registrado: true}    valor nuevo
                                             -> 200 {bolsillo, registrado: false}   era igual (RN-46)
          {valor: "350000"}
     POST /api/bolsillos/<id>/aportar        -> 201 {bolsillo}    suma al valor actual (v2, D-26)
          {monto: "200000"}
+    POST /api/bolsillos/<id>/trasladar      -> 201 {origen, destino}   pasa plata a otro (v2, D-29)
+         {id_destino: 7, monto: "50000"}
+    PUT  /api/bolsillos/<id>/porcentajes    -> 200 {bolsillo}   reparto entre subbolsillos (v2, D-29)
+         {porcentajes: [{id_bolsillo, porcentaje: "60"}, ...]}   suman 100; [] = se quitan
     POST /api/bolsillos/<id>/archivar       -> 200 {bolsillo}
     POST /api/bolsillos/<id>/reactivar      -> 200 {bolsillo}
 
 Cada bolsillo en JSON trae "valor_actual", "es_meta" y "progreso_porcentaje"
 ("35.00"; null si no es meta). Un bolsillo de otro usuario responde 404 (RN-06).
+v2 (D-29): también "valor_total" (propio + subbolsillos), "id_padre", "porcentaje"
+y "aporte_mensual".
 """
 
 from decimal import Decimal
@@ -25,13 +32,14 @@ from decimal import Decimal
 from flask import Blueprint, jsonify, request
 
 from app.bd import obtener_conexion
+from app.errores import ErrorNegocio
 from app.rutas import entrada
 from app.servicios.bolsillos import BolsilloServicio, DatosBolsillo
 from app.sesion import requiere_sesion
 
 bolsillos_bp = Blueprint("bolsillos", __name__, url_prefix="/api/bolsillos")
 
-CAMPOS_DATOS = ("nombre", "descripcion", "monto_objetivo", "fecha_objetivo")
+CAMPOS_DATOS = ("nombre", "descripcion", "monto_objetivo", "fecha_objetivo", "aporte_mensual")
 
 
 def _servicio() -> BolsilloServicio:
@@ -44,6 +52,8 @@ def _leer_datos(datos: dict) -> DatosBolsillo:
         descripcion=entrada.texto_opcional(datos, "descripcion"),
         monto_objetivo=entrada.dinero_opcional(datos, "monto_objetivo"),
         fecha_objetivo=entrada.fecha_opcional(datos, "fecha_objetivo"),
+        aporte_mensual=entrada.dinero_opcional(datos, "aporte_mensual"),
+        id_padre=entrada.entero_opcional(datos, "id_padre"),
     )
 
 
@@ -58,7 +68,7 @@ def listar(id_usuario):
 @requiere_sesion
 def crear(id_usuario):
     datos = entrada.leer_cuerpo()
-    entrada.solo_campos(datos, *CAMPOS_DATOS, "valor")
+    entrada.solo_campos(datos, *CAMPOS_DATOS, "id_padre", "valor")
     valor = entrada.dinero_opcional(datos, "valor")
     bolsillo = _servicio().crear(id_usuario, _leer_datos(datos), valor if valor is not None else Decimal("0"))
     return jsonify(bolsillo=bolsillo.datos_publicos()), 201
@@ -99,6 +109,33 @@ def aportar(id_usuario, id_bolsillo):
     entrada.solo_campos(datos, "monto")
     bolsillo = _servicio().aportar(id_usuario, id_bolsillo, entrada.dinero(datos, "monto"))
     return jsonify(bolsillo=bolsillo.datos_publicos()), 201
+
+
+@bolsillos_bp.post("/<int:id_bolsillo>/trasladar")
+@requiere_sesion
+def trasladar(id_usuario, id_bolsillo):
+    datos = entrada.leer_cuerpo()
+    entrada.solo_campos(datos, "id_destino", "monto")
+    id_destino = entrada.entero_opcional(datos, "id_destino")
+    if id_destino is None:
+        raise ErrorNegocio("Elija el bolsillo de destino.")
+    origen, destino = _servicio().trasladar(id_usuario, id_bolsillo, id_destino, entrada.dinero(datos, "monto"))
+    return jsonify(origen=origen.datos_publicos(), destino=destino.datos_publicos()), 201
+
+
+@bolsillos_bp.put("/<int:id_bolsillo>/porcentajes")
+@requiere_sesion
+def definir_porcentajes(id_usuario, id_bolsillo):
+    datos = entrada.leer_cuerpo()
+    entrada.solo_campos(datos, "porcentajes")
+    porcentajes = {}
+    for p in entrada.lista_de_objetos(datos, "porcentajes"):
+        entrada.solo_campos(p, "id_bolsillo", "porcentaje")
+        id_hijo = entrada.entero_opcional(p, "id_bolsillo")
+        if id_hijo is None:
+            raise ErrorNegocio("Falta el id_bolsillo de un subbolsillo.")
+        porcentajes[id_hijo] = entrada.dinero(p, "porcentaje")   # mismo formato que el dinero: "60.5"
+    return jsonify(bolsillo=_servicio().definir_porcentajes(id_usuario, id_bolsillo, porcentajes).datos_publicos())
 
 
 @bolsillos_bp.post("/<int:id_bolsillo>/archivar")

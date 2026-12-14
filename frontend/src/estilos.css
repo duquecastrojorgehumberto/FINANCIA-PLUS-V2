@@ -1025,3 +1025,8 @@ a:focus-visible {
 .relleno.pasado {
   background: var(--color-negativo);
 }
+
+/* v2 (D-29): un subbolsillo, con una línea a la izquierda que lo une a su principal. */
+.subbolsillo {
+  border-left: 4px solid var(--color-principal);
+}

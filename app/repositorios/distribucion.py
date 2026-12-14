@@ -110,6 +110,13 @@ class DistribucionRepositorio:
              cubierto_por_gustos, deuda_siguiente, id_bolsillo_gustos),
         )
 
+    def insertar_aporte(self, id_usuario: int, mes: date, id_bolsillo: int, monto: Decimal) -> None:
+        """v2 (D-29): lo que recibió un bolsillo de su aporte mensual al cerrar el mes."""
+        self.con.execute(
+            "INSERT INTO cierre_aporte (id_usuario, mes, id_bolsillo, monto) VALUES (%s, %s, %s, %s)",
+            (id_usuario, mes, id_bolsillo, monto),
+        )
+
     def bloquear_cierres(self, id_usuario: int) -> None:
         """Si dos pestañas consultan a la vez, la segunda espera a que la primera cierre los meses.
         Es un candado de PostgreSQL que se suelta solo al terminar la transacción."""

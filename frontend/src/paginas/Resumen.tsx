@@ -145,6 +145,12 @@ function EsteMes({ datos }: { datos: MesConPlan }) {
       </div>
       <p className="ayuda">
         Necesidades: gastó {formatearDinero(necesidades.gastado)} de {formatearDinero(necesidades.asignado)} repartidos.
+        {datos.apartados.length > 0 && (
+          <>
+            {" "}Se apartan {formatearDinero(necesidades.apartado)} al cerrar el mes:{" "}
+            {datos.apartados.map((a) => `${a.nombre} ${formatearDinero(a.monto)}`).join(", ")}.
+          </>
+        )}
       </p>
       <div className="progreso">
         <div className="barra" role="progressbar" aria-valuenow={usado} aria-valuemin={0} aria-valuemax={100}

@@ -46,6 +46,7 @@ describe("prepararMetas", () => {
   const base: Bolsillo = {
     id_bolsillo: 1, nombre: "Computador", descripcion: null, es_meta: true, monto_objetivo: "1000000.00",
     fecha_objetivo: null, valor_actual: "350000.00", progreso_porcentaje: "35.00", activo: true, creado_en: "",
+    valor_total: "350000.00", id_padre: null, porcentaje: null, aporte_mensual: null,
   };
 
   it("solo bolsillos activos con meta", () => {

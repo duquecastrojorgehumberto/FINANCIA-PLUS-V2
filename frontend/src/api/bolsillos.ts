@@ -32,6 +32,21 @@ export async function aportarBolsillo(id: number, monto: string): Promise<Bolsil
   return (await api.post<{ bolsillo: Bolsillo }>(`/bolsillos/${id}/aportar`, { monto })).bolsillo;
 }
 
+/** v2 (D-29): pasa plata de un bolsillo a otro. */
+export function trasladarBolsillo(
+  idOrigen: number, idDestino: number, monto: string,
+): Promise<{ origen: Bolsillo; destino: Bolsillo }> {
+  return api.post<{ origen: Bolsillo; destino: Bolsillo }>(`/bolsillos/${idOrigen}/trasladar`,
+    { id_destino: idDestino, monto });
+}
+
+/** v2 (D-29): cuánto recibe cada subbolsillo de lo que llega al padre. Lista vacía = se quitan. */
+export async function definirPorcentajes(
+  idPadre: number, porcentajes: { id_bolsillo: number; porcentaje: string }[],
+): Promise<Bolsillo> {
+  return (await api.put<{ bolsillo: Bolsillo }>(`/bolsillos/${idPadre}/porcentajes`, { porcentajes })).bolsillo;
+}
+
 export async function archivarBolsillo(id: number): Promise<Bolsillo> {
   return (await api.post<{ bolsillo: Bolsillo }>(`/bolsillos/${id}/archivar`)).bolsillo;
 }

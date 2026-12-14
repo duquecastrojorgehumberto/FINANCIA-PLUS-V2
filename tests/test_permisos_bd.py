@@ -26,7 +26,8 @@ from psycopg import errors, sql
 
 TABLAS = ("usuario", "cuenta", "categoria", "movimiento", "bolsillo", "bolsillo_valor",
           "plan_distribucion", "plan_porcion", "reparto",   # v2: 0003 (planes) y 0004 (reparto)
-          "cierre_ocio")                                     # v2: 0005 (ocio del mes)
+          "cierre_ocio",                                     # v2: 0005 (ocio del mes)
+          "cierre_aporte")                                   # v2: 0007 (aporte mensual)
 
 
 def test_conectado_como_rol_de_la_aplicacion(con_app):
@@ -51,6 +52,12 @@ def test_update_sobre_cierre_ocio_rechazado(con_app):
     """D-28 (v2): un mes cerrado no se cambia."""
     with pytest.raises(errors.InsufficientPrivilege):
         con_app.execute("UPDATE cierre_ocio SET gastado = 0 WHERE false")
+
+
+def test_update_sobre_cierre_aporte_rechazado(con_app):
+    """D-29 (v2): el aporte de un mes cerrado no se cambia."""
+    with pytest.raises(errors.InsufficientPrivilege):
+        con_app.execute("UPDATE cierre_aporte SET monto = 1 WHERE false")
 
 
 def test_update_sobre_bolsillo_valor_rechazado(con_app):

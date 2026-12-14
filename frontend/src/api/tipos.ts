@@ -196,6 +196,10 @@ export interface Bolsillo {
   progreso_porcentaje: string | null;   // "35.00", calculado por la API (RN-48); null si no es meta
   activo: boolean;                      // false = archivado (RN-49)
   creado_en: string;
+  valor_total: Dinero;                  // v2 (D-29): propio + subbolsillos activos
+  id_padre: number | null;              // v2 (D-29): null = bolsillo principal
+  porcentaje: string | null;            // v2 (D-29): parte de lo que llega al padre
+  aporte_mensual: Dinero | null;        // v2 (D-29): monto fijo que se aparta cada mes
 }
 
 /** Un cambio de valor del historial (RN-44). */
@@ -210,6 +214,8 @@ export interface DatosBolsillo {
   descripcion: string;
   monto_objetivo: Dinero | null;
   fecha_objetivo: string | null;
+  aporte_mensual: Dinero | null;   // v2 (D-29)
+  id_padre?: number | null;        // v2 (D-29): solo al crear
 }
 
 // ---------------------------------------------------------------------------
@@ -278,7 +284,8 @@ export interface MesConPlan {
   mes: string;            // "2026-12"
   tiene_plan: boolean;
   repartido: Dinero;
-  necesidades: { asignado: Dinero; gastado: Dinero; queda: Dinero };
+  necesidades: { asignado: Dinero; gastado: Dinero; apartado: Dinero; queda: Dinero };
+  apartados: { id_bolsillo: number; nombre: string; aporte_mensual: Dinero; monto: Dinero }[];   // D-29
   ocio: {
     asignado: Dinero;
     deuda_anterior: Dinero;   // lo que se pasó el mes anterior y Gustos no cubrió

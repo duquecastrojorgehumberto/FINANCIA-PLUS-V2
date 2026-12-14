@@ -88,7 +88,7 @@ export function prepararMetas(bolsillos: Bolsillo[], colores: Map<number, string
         nombre: b.nombre,
         valor: Math.min(100, Number(porcentaje)),
         porcentaje,
-        valorActual: b.valor_actual,
+        valorActual: b.valor_total,   // v2 (D-29): con lo de sus subbolsillos
         objetivo: b.monto_objetivo as string,
         fecha: b.fecha_objetivo,
         cumplida: Number(porcentaje) >= 100,

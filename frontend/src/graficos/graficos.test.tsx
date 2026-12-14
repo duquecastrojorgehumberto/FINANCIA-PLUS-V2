@@ -102,6 +102,7 @@ describe("GraficoDona", () => {
 const BOLSILLO: Bolsillo = {
   id_bolsillo: 1, nombre: "Bicicleta", descripcion: null, es_meta: true, monto_objetivo: "400000.00",
   fecha_objetivo: "2027-03-31", valor_actual: "120000.00", progreso_porcentaje: "30.00", activo: true, creado_en: "",
+  valor_total: "120000.00", id_padre: null, porcentaje: null, aporte_mensual: null,
 };
 
 describe("ProgresoMetas", () => {
