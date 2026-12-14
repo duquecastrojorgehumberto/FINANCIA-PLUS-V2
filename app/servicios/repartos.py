@@ -1,12 +1,12 @@
 """Reparto automático del ingreso (v2, etapa 2: decisiones D-24 y D-25).
 
-Cuando entra un ingreso en una categoría marcada «repartir», se divide con el
+Cuando entra un ingreso marcado «Aplicar mi plan» (D-30), se divide con el
 plan en uso. Cada porción queda anotada en la tabla reparto; las de RESERVA
 además se suman a su bolsillo (un registro nuevo en bolsillo_valor).
 
 Una sola regla, que se aplica cada vez que el ingreso cambia:
 
-    ¿debe contar?  =  el ingreso está VIGENTE  y  su categoría se reparte
+    ¿debe contar?  =  el ingreso está VIGENTE  y  está marcado «Aplicar mi plan»
 
   * Si debe contar, cada porción recibe su parte del monto ACTUAL.
   * Si no, su parte vuelve a 0 (se deshace).
@@ -24,9 +24,9 @@ Reglas
   D-25  Si a un bolsillo le falta para restar, queda en 0 y se avisa cuánto faltó.
   D-25  Se reparte en pesos enteros; lo que sobra va a la porción más grande.
   D-25  Un ingreso que ya se repartió conserva sus porcentajes aunque el plan cambie.
-  D-24  La marca de la categoría se consulta en cada cambio del ingreso. Si la
-        categoría se desmarca, los ingresos viejos no se tocan hasta que se anulen,
-        reactiven o se les corrija el monto o la categoría.
+  D-30  Cada ingreso guarda su marca «Aplicar mi plan» (reabre D-24). La marca
+        «Repartir» de la categoría solo es la sugerencia con la que viene la
+        casilla; cambiarla no toca los ingresos ya guardados.
 
 No abre transacciones: se llama DENTRO de la transacción de MovimientoServicio,
 para que el ingreso y su reparto queden juntos o ninguno.
@@ -64,7 +64,7 @@ class RepartoServicio:
         if movimiento is None or movimiento.tipo != TipoMovimiento.INGRESO:
             return []
 
-        debe_contar = movimiento.esta_vigente() and self.categorias.se_reparte(id_usuario, movimiento.id_categoria)
+        debe_contar = movimiento.esta_vigente() and movimiento.aplicar_plan   # D-30
         filas = self.repartos.listar(id_usuario, id_movimiento)
         avisos = []
 

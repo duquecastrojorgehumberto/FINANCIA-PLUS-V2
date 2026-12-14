@@ -28,6 +28,8 @@ class MovimientoRepositorio:
             estado=EstadoMovimiento(fila["estado"]),
             creado_en=fila["creado_en"],
             actualizado_en=fila["actualizado_en"],
+            # v2 (D-30). .get(): algunas consultas viejas no la leen; ahí no se usa.
+            aplicar_plan=fila.get("aplicar_plan", False),
         )
 
     @classmethod
@@ -67,7 +69,7 @@ class MovimientoRepositorio:
             """
             SELECT m.id_movimiento, m.id_usuario, m.tipo, m.id_cuenta, m.id_cuenta_destino,
                    m.id_categoria, m.id_transferencia, m.monto, m.fecha, m.descripcion,
-                   m.estado, m.creado_en, m.actualizado_en,
+                   m.estado, m.creado_en, m.actualizado_en, m.aplicar_plan,
                    c.nombre   AS nombre_cuenta,
                    d.nombre   AS nombre_cuenta_destino,
                    cat.nombre AS nombre_categoria
@@ -112,7 +114,8 @@ class MovimientoRepositorio:
         fila = self.con.execute(
             """
             SELECT id_movimiento, id_usuario, tipo, id_cuenta, id_cuenta_destino, id_categoria,
-                   id_transferencia, monto, fecha, descripcion, estado, creado_en, actualizado_en
+                   id_transferencia, monto, fecha, descripcion, estado, creado_en, actualizado_en,
+                   aplicar_plan
               FROM movimiento
              WHERE id_usuario = %s
                AND id_movimiento = %s
@@ -128,15 +131,17 @@ class MovimientoRepositorio:
 
     def insertar_ingreso_o_egreso(self, id_usuario: int, tipo: TipoMovimiento, id_cuenta: int,
                                   id_categoria: int, monto: Decimal, fecha: date,
-                                  descripcion: str | None) -> Movimiento:
+                                  descripcion: str | None, aplicar_plan: bool = False) -> Movimiento:
         fila = self.con.execute(
             """
-            INSERT INTO movimiento (id_usuario, tipo, id_cuenta, id_categoria, monto, fecha, descripcion)
-            VALUES (%s, %s, %s, %s, %s, %s, %s)
+            INSERT INTO movimiento (id_usuario, tipo, id_cuenta, id_categoria, monto, fecha, descripcion,
+                                    aplicar_plan)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
             RETURNING id_movimiento, id_usuario, tipo, id_cuenta, id_cuenta_destino, id_categoria,
-                      id_transferencia, monto, fecha, descripcion, estado, creado_en, actualizado_en
+                      id_transferencia, monto, fecha, descripcion, estado, creado_en, actualizado_en,
+                      aplicar_plan
             """,
-            (id_usuario, str(tipo), id_cuenta, id_categoria, monto, fecha, descripcion),
+            (id_usuario, str(tipo), id_cuenta, id_categoria, monto, fecha, descripcion, aplicar_plan),
         ).fetchone()
         return self._a_movimiento(fila)
 
@@ -258,17 +263,18 @@ class MovimientoRepositorio:
         )
 
     def corregir(self, id_usuario: int, id_movimiento: int, id_cuenta: int, id_categoria: int,
-                 monto: Decimal, fecha: date, descripcion: str | None) -> None:
-        """RN-72 y RN-73: cambia los datos corregibles y marca actualizado_en. El tipo no se toca."""
+                 monto: Decimal, fecha: date, descripcion: str | None, aplicar_plan: bool) -> None:
+        """RN-72 y RN-73: cambia los datos corregibles y marca actualizado_en. El tipo no se toca.
+        v2 (D-30): también «aplicar mi plan» (siempre false en un egreso)."""
         self.con.execute(
             """
             UPDATE movimiento
                SET id_cuenta = %s, id_categoria = %s, monto = %s, fecha = %s, descripcion = %s,
-                   actualizado_en = now()
+                   aplicar_plan = %s, actualizado_en = now()
              WHERE id_usuario = %s
                AND id_movimiento = %s
             """,
-            (id_cuenta, id_categoria, monto, fecha, descripcion, id_usuario, id_movimiento),
+            (id_cuenta, id_categoria, monto, fecha, descripcion, aplicar_plan, id_usuario, id_movimiento),
         )
 
     def cambiar_estado(self, id_usuario: int, id_movimiento: int, estado: EstadoMovimiento) -> None:

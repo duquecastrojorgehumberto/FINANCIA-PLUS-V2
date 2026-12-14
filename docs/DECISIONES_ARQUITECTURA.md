@@ -32,12 +32,13 @@ nacieron como propuesta llevan la nota "Confirmada". Ya no hay decisiones abiert
 | **Versión 2** | *(confirmadas por el estudiante el 13/12/2026; ver la sección «Versión 2» al final)* | |
 | D-22 | Planes de distribución por usuario, creados desde plantillas | Tomada (etapa 1) |
 | D-23 | Porciones con naturaleza NECESIDAD, OCIO o RESERVA; suman 100 %; un solo plan en uso | Tomada (etapa 1) |
-| D-24 | Categorías de ingreso marcadas «repartir»; sin excepciones por ingreso | Tomada (etapa 2) |
+| D-24 | Categorías de ingreso marcadas «repartir»; sin excepciones por ingreso | Reabierta por D-30 (14/12/2026) |
 | D-25 | El reparto queda ligado al ingreso (reabre D-10 y amplía RN-42) | Tomada (etapa 2) |
 | D-26 | Ingresos no repartidos = plata libre, que se puede pasar a mano a bolsillos | Tomada (etapa 2) |
 | D-27 | Categorías de egreso con naturaleza NECESIDAD, OCIO o NINGUNA | Tomada (etapa 3) |
 | D-28 | Límite de ocio por porcentaje, bolsillo Gustos y aviso al 80 % | Tomada (etapa 3) |
 | D-29 | Subbolsillos, traslados entre bolsillos y bolsillo con monto fijo | Tomada (etapa 4) |
+| D-30 | «Aplicar mi plan» se elige en cada ingreso; la categoría solo lo sugiere (reabre D-24) | Tomada (14/12/2026) |
 
 ---
 
@@ -276,3 +277,18 @@ Traslado: `POST /api/bolsillos/<id>/trasladar`, sale del valor propio del origen
 **bolsillo** (no en la porción): durante el mes se descuenta de «queda para gastar (necesidades)», y al
 cerrar el mes pasa al bolsillo (tabla `cierre_aporte`, una fila por bolsillo y mes). Si lo repartido a
 necesidades no alcanza, recibe lo que haya, en el orden en que se crearon los bolsillos.
+
+## D-30. «Aplicar mi plan» en cada ingreso *(reabre D-24, 14/12/2026)*
+**Decisión.** El estudiante pidió reabrir D-24: no se entendía a qué ingresos se aplicaba el plan, y no había
+forma de repartir, por ejemplo, un regalo sin marcar todos los regalos. Ahora cada ingreso tiene la casilla
+«Aplicar mi plan de distribución», que se elige al registrarlo o corregirlo. La marca «Repartir» de la
+categoría se conserva, pero solo dice cómo viene marcada la casilla (la sugerencia). Un bombillo 💡 junto a
+la casilla explica con qué plan y porcentajes se va a repartir.
+**Descartado.** Quitar la marca de las categorías: sin ella habría que marcar la casilla en cada sueldo.
+**Cómo quedó (migración 0008).** Columna `movimiento.aplicar_plan` (boolean, false por defecto); un CHECK
+impide marcarla en algo que no sea un INGRESO. Cada ingreso que ya existía recibió la marca de su categoría
+(o de su raíz): justo la regla con la que se volvía a repartir antes, así que nada cambia para lo guardado, y
+los repartos ya hechos no se tocaron. La regla del reparto es ahora «vigente y `aplicar_plan`»
+(`RepartoServicio.sincronizar`). En la API `aplicar_plan` es opcional: sin enviarlo, al registrar (o al
+cambiar de categoría) se usa la marca de la categoría, y al corregir sin cambiar de categoría se conserva la
+que tenía. Desmarcar una categoría no toca los ingresos guardados.

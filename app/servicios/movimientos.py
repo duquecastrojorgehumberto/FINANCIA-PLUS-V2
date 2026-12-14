@@ -14,8 +14,11 @@ Reglas que aplica
   RN-72  Se corrigen monto, fecha, categoría, cuenta y descripción; el tipo no.
   RN-73  Al corregir se actualiza actualizado_en.
 
-v2 (etapa 2, D-25): al registrar, corregir (monto o categoría), anular o
-reactivar un INGRESO, RepartoServicio.sincronizar() ajusta su reparto en la
+v2 (D-30): cada ingreso dice si se reparte («Aplicar mi plan»). Si no se envía,
+se usa la marca «Repartir» de su categoría (así funcionaba antes, D-24).
+
+v2 (etapa 2, D-25): al registrar, corregir (monto, categoría o «aplicar mi
+plan»), anular o reactivar un INGRESO, RepartoServicio.sincronizar() ajusta su reparto en la
 misma transacción. Sus avisos quedan en self.avisos (por ejemplo, "el bolsillo
 quedó en $0"), para que la ruta los muestre.
 
@@ -41,6 +44,7 @@ import psycopg
 
 from app.entidades.movimiento import EstadoMovimiento, Movimiento, MovimientoDetalle, TipoMovimiento
 from app.errores import ErrorNegocio, NoEncontrado
+from app.repositorios.categorias import CategoriaRepositorio
 from app.repositorios.movimientos import MovimientoRepositorio
 from app.servicios.repartos import RepartoServicio
 from app.servicios.validaciones import validar_dinero
@@ -58,6 +62,7 @@ class DatosMovimiento:
     monto: Decimal
     fecha: date
     descripcion: str | None = None
+    aplicar_plan: bool | None = None   # v2 (D-30): solo ingresos. None = lo que diga la categoría
 
 
 @dataclass(frozen=True)
@@ -78,6 +83,7 @@ class MovimientoServicio:
         self.movimientos = MovimientoRepositorio(con)
         self.verificar = VerificadorDeUso(con)
         self.repartos = RepartoServicio(con)
+        self.categorias = CategoriaRepositorio(con)
         self.avisos: list[str] = []   # avisos del reparto de la última acción (v2, D-25)
 
     # ------------------------------------------------------------------
@@ -113,13 +119,15 @@ class MovimientoServicio:
             raise ErrorNegocio("Aquí solo se registran ingresos y egresos. Las transferencias y los "
                                "ajustes tienen su propio registro.")
         descripcion = self._validar_datos(datos)
+        self._validar_aplicar_plan(datos, tipo_movimiento)
         self.avisos = []
         with self.con.transaction():
             self.verificar.cuenta_activa(id_usuario, datos.id_cuenta)
             self.verificar.categoria_utilizable(id_usuario, datos.id_categoria, tipo_movimiento)
+            aplicar_plan = self._aplicar_plan(id_usuario, tipo_movimiento, datos, anterior=None)
             movimiento = self.movimientos.insertar_ingreso_o_egreso(
                 id_usuario, tipo_movimiento, datos.id_cuenta, datos.id_categoria,
-                datos.monto, datos.fecha, descripcion)
+                datos.monto, datos.fecha, descripcion, aplicar_plan)
             self.avisos = self.repartos.sincronizar(id_usuario, movimiento.id_movimiento)
         return self.obtener(id_usuario, movimiento.id_movimiento)
 
@@ -134,6 +142,7 @@ class MovimientoServicio:
                                    "cargos y los ajustes se corrigen desde su propio registro.")
             if not movimiento.esta_vigente():
                 raise ErrorNegocio("El movimiento está anulado. Reactívelo para corregirlo.")
+            self._validar_aplicar_plan(datos, movimiento.tipo)
             self.verificar.cuenta_activa(id_usuario, movimiento.id_cuenta,
                                 "La cuenta del movimiento está archivada. Reactívela para corregirlo.")
             if datos.id_cuenta != movimiento.id_cuenta:
@@ -142,10 +151,12 @@ class MovimientoServicio:
                 # Una categoría nueva debe poder usarse; si no cambia, se conserva aunque
                 # se haya desactivado después (el movimiento no es nuevo).
                 self.verificar.categoria_utilizable(id_usuario, datos.id_categoria, movimiento.tipo)
+            aplicar_plan = self._aplicar_plan(id_usuario, movimiento.tipo, datos, anterior=movimiento)
             self.movimientos.corregir(id_usuario, id_movimiento, datos.id_cuenta, datos.id_categoria,
-                                      datos.monto, datos.fecha, descripcion)
-            # D-25: el reparto solo depende del monto y de la categoría.
-            if datos.monto != movimiento.monto or datos.id_categoria != movimiento.id_categoria:
+                                      datos.monto, datos.fecha, descripcion, aplicar_plan)
+            # D-25 y D-30: el reparto depende del monto, de la categoría y de «aplicar mi plan».
+            if (datos.monto != movimiento.monto or datos.id_categoria != movimiento.id_categoria
+                    or aplicar_plan != movimiento.aplicar_plan):
                 self.avisos = self.repartos.sincronizar(id_usuario, id_movimiento)
         return self.obtener(id_usuario, id_movimiento)
 
@@ -202,6 +213,30 @@ class MovimientoServicio:
         self.verificar.cuenta_activa(id_usuario, movimiento.id_cuenta,
                             "La cuenta del movimiento está archivada. Reactívela primero.")
         return movimiento
+
+    @staticmethod
+    def _validar_aplicar_plan(datos: DatosMovimiento, tipo: TipoMovimiento) -> None:
+        """D-30: solo un ingreso se reparte."""
+        if datos.aplicar_plan and tipo != TipoMovimiento.INGRESO:
+            raise ErrorNegocio("Solo los ingresos se reparten con el plan.")
+
+    def _aplicar_plan(self, id_usuario: int, tipo: TipoMovimiento, datos: DatosMovimiento,
+                      anterior: Movimiento | None) -> bool:
+        """D-30: si el ingreso se reparte.
+
+        * Un egreso: nunca.
+        * Si el usuario lo eligió (true o false): eso.
+        * Si no lo envió: al registrar, o al cambiar de categoría, la marca «Repartir»
+          de la categoría (como antes, D-24); al corregir sin cambiar de categoría,
+          lo que ya tenía.
+        """
+        if tipo != TipoMovimiento.INGRESO:
+            return False
+        if datos.aplicar_plan is not None:
+            return datos.aplicar_plan
+        if anterior is not None and anterior.id_categoria == datos.id_categoria:
+            return anterior.aplicar_plan
+        return self.categorias.se_reparte(id_usuario, datos.id_categoria)
 
     @staticmethod
     def _validar_datos(datos: DatosMovimiento) -> str | None:

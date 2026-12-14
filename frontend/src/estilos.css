@@ -1461,3 +1461,26 @@ details.detalle-tablas > summary {
   display: flex;
   align-items: center;
 }
+
+/* ---------- v2 (D-30): casilla «Aplicar mi plan» en un ingreso ---------- */
+
+.casilla-plan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.25rem;
+  margin: 1rem 0 0.5rem;
+  padding: 0.75rem 1rem;
+  background: #eef7f3;
+  border-radius: var(--radio);
+}
+
+.casilla-plan .casilla {
+  margin: 0;
+  font-weight: 600;
+}
+
+.casilla-plan .ayuda {
+  flex-basis: 100%;
+  margin: 0.35rem 0 0;
+}

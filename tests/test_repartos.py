@@ -11,10 +11,13 @@ Qué verifican
     * Anular, reactivar, corregir el monto y cambiar la categoría ajustan los
       bolsillos solo por la diferencia; si falta, el bolsillo queda en 0 con aviso.
     * Aportar plata libre a un bolsillo (D-26) y la API.
+    * «Aplicar mi plan» en cada ingreso (D-30, migración 0008): elegirlo al registrar
+      y al corregir; sin enviarlo, decide la categoría (como antes).
 
 Usan con_tx, cliente_api y Mundo (conftest.py): no dejan datos en la base.
 """
 
+import dataclasses
 import uuid
 from decimal import Decimal
 
@@ -380,3 +383,115 @@ def test_api_reparto_valida_el_cuerpo(api, cuerpo, mensaje):
                    if c["nombre"] == "Salario")
     r = api.post(f"/api/categorias/{salario}/reparto", headers=ENCABEZADOS, json=cuerpo)
     assert r.status_code == 400 and mensaje in r.get_json()["error"]
+
+
+# =====================================================================
+# 7. «Aplicar mi plan» en cada ingreso (D-30)
+# =====================================================================
+
+def _otros_ingresos(e) -> int:
+    return next(r.raiz.id_categoria for r in CategoriaServicio(e.con).listar_arbol(e.u)
+                if r.raiz.nombre == "Otros ingresos")
+
+
+def _registrar(e, monto, categoria, aplicar_plan) -> int:
+    datos = dataclasses.replace(e.datos(monto, categoria=categoria), aplicar_plan=aplicar_plan)
+    return e.movs.registrar(e.u, "INGRESO", datos).movimiento.id_movimiento
+
+
+def _corregir(e, id_mov, monto, categoria, aplicar_plan=None):
+    datos = dataclasses.replace(e.datos(monto, categoria=categoria), aplicar_plan=aplicar_plan)
+    return e.movs.corregir(e.u, id_mov, datos)
+
+
+def test_sin_enviarlo_decide_la_categoria(e):
+    """Como antes de D-30: Salario (marcada) se reparte; Otros ingresos no."""
+    con_plan = e.ingreso("2000000")
+    sin_plan = e.ingreso("500000", categoria=_otros_ingresos(e))
+    assert e.movs.obtener(e.u, con_plan).movimiento.aplicar_plan is True
+    assert e.movs.obtener(e.u, sin_plan).movimiento.aplicar_plan is False
+    assert e.valores() == SEIS_JARRAS_2M
+
+
+def test_aplicar_el_plan_a_un_regalo(e):
+    """La razón de D-30: repartir un ingreso de una categoría no marcada, solo esa vez."""
+    _registrar(e, "2000000", _otros_ingresos(e), True)
+    assert e.valores() == SEIS_JARRAS_2M
+    # La categoría sigue sin marcar: el próximo regalo no se reparte.
+    e.ingreso("500000", categoria=_otros_ingresos(e))
+    assert e.valores() == SEIS_JARRAS_2M
+
+
+def test_no_aplicar_el_plan_a_un_sueldo(e):
+    id_mov = _registrar(e, "2000000", e.salario, False)
+    assert e.valores() == EN_CERO
+    assert e.movs.repartos.listar(e.u, id_mov) == []
+
+
+def test_marcar_y_desmarcar_al_corregir(e):
+    id_mov = _registrar(e, "2000000", e.salario, False)
+    _corregir(e, id_mov, "2000000", e.salario, True)
+    assert e.valores() == SEIS_JARRAS_2M
+    _corregir(e, id_mov, "2000000", e.salario, False)
+    assert e.valores() == EN_CERO
+
+
+def test_corregir_sin_enviarlo_conserva_la_marca(e):
+    """Un regalo repartido a mano sigue repartido al corregirle el monto."""
+    id_mov = _registrar(e, "2000000", _otros_ingresos(e), True)
+    _corregir(e, id_mov, "1000000", _otros_ingresos(e))
+    assert e.movs.obtener(e.u, id_mov).movimiento.aplicar_plan is True
+    assert e.valores()["Dar"] == Decimal("50000.00")
+
+
+def test_la_marca_sobrevive_a_anular_y_reactivar(e):
+    id_mov = _registrar(e, "2000000", _otros_ingresos(e), True)
+    e.movs.anular(e.u, id_mov)
+    assert e.valores() == EN_CERO
+    e.movs.reactivar(e.u, id_mov)
+    assert e.valores() == SEIS_JARRAS_2M
+
+
+def test_desmarcar_la_categoria_no_toca_los_ingresos_guardados(e):
+    id_mov = e.ingreso("2000000")
+    CategoriaServicio(e.con).marcar_reparto(e.u, e.salario, False)
+    _corregir(e, id_mov, "2000000", e.salario)   # sin enviar la marca: la conserva
+    assert e.valores() == SEIS_JARRAS_2M
+
+
+def test_un_egreso_no_puede_aplicar_el_plan(e):
+    datos = dataclasses.replace(e.datos("50000"), aplicar_plan=True)
+    with pytest.raises(ErrorNegocio, match="Solo los ingresos"):
+        e.movs.registrar(e.u, "EGRESO", datos)
+
+
+def test_bd_rechaza_aplicar_plan_en_un_egreso(e):
+    id_mov = e.movs.registrar(e.u, "EGRESO", e.datos("50000")).movimiento.id_movimiento
+    with pytest.raises(errors.CheckViolation):
+        with e.con.transaction():
+            e.con.execute("UPDATE movimiento SET aplicar_plan = true WHERE id_movimiento = %s", (id_mov,))
+
+
+def test_api_aplicar_plan(api):
+    categorias = api.get("/api/categorias?tipo=INGRESO").get_json()["categorias"]
+    otros = next(c["id_categoria"] for c in categorias if c["nombre"] == "Otros ingresos")
+    jarras = api.get("/api/planes/plantillas").get_json()["plantillas"][0]
+    plan = api.post("/api/planes", headers=ENCABEZADOS, json={"nombre": "Jarras", "porciones": jarras["porciones"]})
+    api.post(f"/api/planes/{plan.get_json()['plan']['id_plan']}/usar", headers=ENCABEZADOS, json={})
+    id_cuenta = api.post("/api/cuentas", headers=ENCABEZADOS,
+                         json={"nombre": "Nequi", "tipo": "BILLETERA_DIGITAL", "saldo_inicial": "0"}
+                         ).get_json()["cuenta"]["id_cuenta"]
+    base = {"id_cuenta": id_cuenta, "id_categoria": otros, "monto": "2000000", "fecha": "2026-12-01"}
+
+    r = api.post("/api/movimientos", headers=ENCABEZADOS, json={"tipo": "INGRESO", **base, "aplicar_plan": True})
+    assert r.status_code == 201
+    assert r.get_json()["movimiento"]["aplicar_plan"] is True
+    assert len(r.get_json()["reparto"]) == 6
+
+    id_mov = r.get_json()["movimiento"]["id_movimiento"]
+    r = api.put(f"/api/movimientos/{id_mov}", headers=ENCABEZADOS, json={**base, "aplicar_plan": False})
+    assert r.get_json()["movimiento"]["aplicar_plan"] is False
+    assert all(not x["aplicado"] for x in r.get_json()["reparto"])
+
+    r = api.post("/api/movimientos", headers=ENCABEZADOS, json={"tipo": "INGRESO", **base, "aplicar_plan": "si"})
+    assert r.status_code == 400 and "true o false" in r.get_json()["error"]

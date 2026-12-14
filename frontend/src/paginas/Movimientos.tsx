@@ -6,6 +6,10 @@
 // se anulan junto con sus cargos desde su propia pantalla (RN-38).
 // Las reglas (cuenta archivada, categoría desactivada o de otro tipo, monto > 0...)
 // las decide la API y esta pantalla muestra su mensaje.
+//
+// v2 (D-30): un ingreso tiene la casilla «Aplicar mi plan de distribución». Viene
+// marcada según la categoría (la casilla «Repartir» de Categorías) y se puede
+// cambiar antes de guardar. El bombillo 💡 explica cómo se va a repartir.
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router";
 import { AvisoSinCuentas } from "../componentes/AvisoSinCuentas";
@@ -20,15 +24,18 @@ import {
   reactivarMovimiento,
   registrarMovimiento,
 } from "../api/movimientos";
+import { listarPlanes } from "../api/planes";
 import type {
   Cuenta,
   EstadoMovimiento,
   FiltroHistorial,
   Movimiento,
+  Plan,
   RamaCategoria,
   RespuestaMovimiento,
   TipoMovimiento,
 } from "../api/tipos";
+import { Ayuda } from "../componentes/Ayuda";
 import { CampoDinero } from "../componentes/CampoDinero";
 import { SelectorCategoria } from "../componentes/SelectorCategoria";
 import { ramasUtilizables } from "../util/categorias";
@@ -43,6 +50,7 @@ function mensajeDe(e: unknown): string {
 interface Catalogos {
   cuentas: Cuenta[];   // también las archivadas (para filtrar el historial)
   categorias: { INGRESO: RamaCategoria[]; EGRESO: RamaCategoria[] };   // también las desactivadas
+  plan: Plan | null;   // v2 (D-30): el plan en uso, para explicar cómo se reparte un ingreso
 }
 
 // v2 (rediseño, fase 3): el formulario de registrar está siempre abierto arriba; ya no hay modo "cerrado".
@@ -62,8 +70,10 @@ export function Movimientos() {
   const [resultado, setResultado] = useState<RespuestaMovimiento | null>(null);   // v2: reparto de la última acción
 
   useEffect(() => {
-    Promise.all([listarCuentas(true), listarCategorias("INGRESO", true), listarCategorias("EGRESO", true)])
-      .then(([cuentas, ingreso, egreso]) => setCatalogos({ cuentas, categorias: { INGRESO: ingreso, EGRESO: egreso } }))
+    Promise.all([listarCuentas(true), listarCategorias("INGRESO", true), listarCategorias("EGRESO", true), listarPlanes()])
+      .then(([cuentas, ingreso, egreso, planes]) => setCatalogos({
+        cuentas, categorias: { INGRESO: ingreso, EGRESO: egreso }, plan: planes.find((p) => p.en_uso) ?? null,
+      }))
       .catch((e: unknown) => setError(mensajeDe(e)));
   }, []);
 
@@ -373,6 +383,55 @@ function ResultadoReparto({ respuesta, alCerrar }: { respuesta: RespuestaMovimie
 }
 
 // ---------------------------------------------------------------------------
+// v2 (D-30): «Aplicar mi plan de distribución» en un ingreso
+// ---------------------------------------------------------------------------
+
+/** true si la categoría (o su raíz) está marcada «Repartir» en Categorías: es la sugerencia. */
+function categoriaSeReparte(ramas: RamaCategoria[], id: number): boolean {
+  const rama = ramas.find((r) => r.id_categoria === id || r.subcategorias.some((s) => s.id_categoria === id));
+  return rama?.se_reparte ?? false;
+}
+
+/** "55 % Necesidades, 10 % Educación, ..." */
+function resumenPlan(plan: Plan): string {
+  return plan.porciones.map((p) => `${formatearPorcentaje(p.porcentaje)} ${p.nombre}`).join(", ");
+}
+
+interface PropiedadesCasilla {
+  plan: Plan | null;
+  marcada: boolean;
+  alCambiar: (marcada: boolean) => void;
+}
+
+function CasillaPlan({ plan, marcada, alCambiar }: PropiedadesCasilla) {
+  const explicacion = {
+    titulo: "Aplicar mi plan de distribución",
+    texto: plan
+      ? `Si la marca, este ingreso se reparte con su plan «${plan.nombre}»: ${resumenPlan(plan)}. ` +
+        "Las porciones de reserva se guardan solas en sus bolsillos; las de necesidades y ocio quedan para " +
+        "gastar en el mes. Si no la marca, el ingreso entra completo como plata libre. Viene marcada según " +
+        "la categoría (casilla «Repartir» en Categorías), pero puede cambiarla en cada ingreso."
+      : "Reparte el ingreso con su plan de distribución. Todavía no tiene un plan en uso: elija uno en «Planes».",
+  };
+  return (
+    <div className="casilla-plan">
+      <label className="casilla">
+        <input type="checkbox" checked={marcada} onChange={(e) => alCambiar(e.target.checked)} />
+        Aplicar mi plan de distribución
+      </label>
+      <Ayuda explicacion={explicacion} />
+      <p className="ayuda">
+        {!plan
+          ? "No tiene un plan en uso: aunque la marque, el ingreso no se repartirá. Elija uno en «Planes»."
+          : marcada
+            ? `Se repartirá con «${plan.nombre}»: ${resumenPlan(plan)}.`
+            : "No se reparte: el ingreso entra completo como plata libre."}
+      </p>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Registrar o corregir un ingreso o egreso
 // ---------------------------------------------------------------------------
 
@@ -392,6 +451,7 @@ function FormularioMovimiento({ movimiento, tipoInicial, catalogos, alGuardar, a
   const [monto, setMonto] = useState(movimiento ? dineroParaCampo(movimiento.monto) : "");
   const [fecha, setFecha] = useState(movimiento?.fecha ?? hoy());
   const [descripcion, setDescripcion] = useState(movimiento?.descripcion ?? "");
+  const [aplicarPlan, setAplicarPlan] = useState(movimiento?.aplicar_plan ?? false);   // v2 (D-30)
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const formularioRef = useRef<HTMLFormElement>(null);
@@ -407,6 +467,12 @@ function FormularioMovimiento({ movimiento, tipoInicial, catalogos, alGuardar, a
   const cuentas = catalogos.cuentas.filter((c) => c.activa || c.id_cuenta === movimiento?.id_cuenta);
   const ramas = ramasUtilizables(catalogos.categorias[tipo], movimiento?.id_categoria);
 
+  /** v2 (D-30): al elegir la categoría de un ingreso, la casilla toma la sugerencia de la categoría. */
+  function elegirCategoria(id: number | "") {
+    setIdCategoria(id);
+    if (tipo === "INGRESO" && id !== "") setAplicarPlan(categoriaSeReparte(catalogos.categorias.INGRESO, id));
+  }
+
   async function enviar(evento: FormEvent) {
     evento.preventDefault();
     if (!esDineroValido(monto)) {
@@ -416,7 +482,8 @@ function FormularioMovimiento({ movimiento, tipoInicial, catalogos, alGuardar, a
     if (idCuenta === "" || idCategoria === "") return;   // el navegador ya lo exige (required)
     setError(null);
     setEnviando(true);   // evita el doble envío
-    const datos = { id_cuenta: idCuenta, id_categoria: idCategoria, monto: dineroParaEnviar(monto), fecha, descripcion };
+    const datos = { id_cuenta: idCuenta, id_categoria: idCategoria, monto: dineroParaEnviar(monto), fecha, descripcion,
+                    ...(tipo === "INGRESO" ? { aplicar_plan: aplicarPlan } : {}) };
     try {
       await alGuardar(movimiento
         ? await corregirMovimiento(movimiento.id_movimiento, datos)
@@ -460,7 +527,7 @@ function FormularioMovimiento({ movimiento, tipoInicial, catalogos, alGuardar, a
             ))}
           </select>
         </label>
-        <SelectorCategoria etiqueta="Categoría" ramas={ramas} valor={idCategoria} alCambiar={setIdCategoria} />
+        <SelectorCategoria etiqueta="Categoría" ramas={ramas} valor={idCategoria} alCambiar={elegirCategoria} />
         <CampoDinero etiqueta="Monto" valor={monto} alCambiar={setMonto} />
         <label>
           Fecha
@@ -471,6 +538,9 @@ function FormularioMovimiento({ movimiento, tipoInicial, catalogos, alGuardar, a
           <input type="text" value={descripcion} onChange={(e) => setDescripcion(e.target.value)} />
         </label>
       </div>
+      {tipo === "INGRESO" && (
+        <CasillaPlan plan={catalogos.plan} marcada={aplicarPlan} alCambiar={setAplicarPlan} />
+      )}
       {movimiento && <p className="ayuda">El tipo no se puede cambiar. Si se equivocó de tipo, anule este y registre otro.</p>}
       {error && <p className="mensaje-error" role="alert">{error}</p>}
       <div className="acciones">

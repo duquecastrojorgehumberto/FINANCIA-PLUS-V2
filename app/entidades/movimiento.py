@@ -46,6 +46,7 @@ class Movimiento:
     estado: EstadoMovimiento
     creado_en: datetime
     actualizado_en: datetime
+    aplicar_plan: bool = False     # v2 (D-30): solo INGRESO; true = se reparte con el plan en uso
 
     def esta_vigente(self) -> bool:
         return self.estado == EstadoMovimiento.VIGENTE
@@ -79,6 +80,7 @@ class MovimientoDetalle:
             "id_categoria": m.id_categoria,
             "nombre_categoria": self.nombre_categoria,
             "id_transferencia": m.id_transferencia,
+            "aplicar_plan": m.aplicar_plan,
             "creado_en": m.creado_en.isoformat(),
             "actualizado_en": m.actualizado_en.isoformat(),
         }

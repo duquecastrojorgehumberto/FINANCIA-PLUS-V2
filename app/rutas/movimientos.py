@@ -5,10 +5,10 @@
                              &id_categoria=7&estado=VIGENTE
     POST /api/movimientos                    -> 201 {movimiento}
          {tipo: "INGRESO" | "EGRESO", id_cuenta, id_categoria, monto: "50000.00",
-          fecha: "2026-11-01", descripcion?}
+          fecha: "2026-11-01", descripcion?, aplicar_plan?: true | false}   (v2, D-30: solo ingresos)
     GET  /api/movimientos/<id>               -> 200 {movimiento}
     PUT  /api/movimientos/<id>               -> 200 {movimiento}   corregir (RN-72); el tipo no se envía
-         {id_cuenta, id_categoria, monto, fecha, descripcion?}
+         {id_cuenta, id_categoria, monto, fecha, descripcion?, aplicar_plan?}
     POST /api/movimientos/<id>/anular        -> 200 {movimiento}
     POST /api/movimientos/<id>/reactivar     -> 200 {movimiento}
 
@@ -24,6 +24,7 @@ corregir, anular, reactivar) traen además:
 from flask import Blueprint, jsonify
 
 from app.bd import obtener_conexion
+from app.errores import ErrorNegocio
 from app.rutas import entrada
 from app.servicios.movimientos import DatosMovimiento, FiltroHistorial, MovimientoServicio
 from app.servicios.repartos import RepartoServicio
@@ -31,7 +32,7 @@ from app.sesion import requiere_sesion
 
 movimientos_bp = Blueprint("movimientos", __name__, url_prefix="/api/movimientos")
 
-CAMPOS_DATOS = ("id_cuenta", "id_categoria", "monto", "fecha", "descripcion")
+CAMPOS_DATOS = ("id_cuenta", "id_categoria", "monto", "fecha", "descripcion", "aplicar_plan")
 
 
 def _servicio() -> MovimientoServicio:
@@ -52,7 +53,16 @@ def _leer_datos(datos: dict) -> DatosMovimiento:
         monto=entrada.dinero(datos, "monto"),
         fecha=entrada.fecha(datos, "fecha"),
         descripcion=entrada.texto_opcional(datos, "descripcion"),
+        aplicar_plan=_aplicar_plan(datos),
     )
+
+
+def _aplicar_plan(datos: dict) -> bool | None:
+    """v2 (D-30): true, false o sin enviar (None: decide la categoría)."""
+    valor = datos.get("aplicar_plan")
+    if valor is not None and not isinstance(valor, bool):
+        raise ErrorNegocio("El campo 'aplicar_plan' debe ser true o false.")
+    return valor
 
 
 @movimientos_bp.get("")
