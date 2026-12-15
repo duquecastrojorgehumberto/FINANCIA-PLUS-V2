@@ -84,8 +84,9 @@ export function Bienvenida() {
                 <span className="ayuda">Por ejemplo, su sueldo.</span>
               </Link>
               <Link to="/planes" className="opcion-final">
-                <strong>Elegir un plan para repartir mi sueldo</strong>
-                <span className="ayuda">Necesidades, gustos y ahorro. Se puede hacer después.</span>
+                {/* v2 (D-40): la cuenta nueva ya trae el plan 50/30/20 en uso. */}
+                <strong>Ver mi plan para repartir el sueldo</strong>
+                <span className="ayuda">Ya viene listo el 50/30/20: para vivir, para disfrutar y ahorro. Lo puede cambiar.</span>
               </Link>
               <Link to="/" className="opcion-final">
                 <strong>Ir al inicio</strong>

@@ -69,8 +69,9 @@ def test_registro_copia_las_categorias_por_defecto(servicio, con_tx):
     usuario = servicio.registrar("Ana", correo_nuevo(), CLAVE)
     categorias = CategoriaRepositorio(con_tx).listar(usuario.id_usuario)
 
-    assert len(categorias) == TOTAL_CATEGORIAS == 35   # v2 (D-36): «Ropa y cuidado personal» se separó en dos
-    assert sum(1 for c in categorias if not c.es_subcategoria()) == TOTAL_RAICES == 14
+    # v2 (D-40): + «Comidas fuera» y «Deudas y créditos» (con Tarjeta de crédito y Préstamos).
+    assert len(categorias) == TOTAL_CATEGORIAS == 39
+    assert sum(1 for c in categorias if not c.es_subcategoria()) == TOTAL_RAICES == 16
     assert all(c.activa and c.id_usuario == usuario.id_usuario for c in categorias)
 
     por_id = {c.id_categoria: c for c in categorias}

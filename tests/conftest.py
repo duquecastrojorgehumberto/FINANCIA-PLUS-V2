@@ -32,6 +32,16 @@ from app.servicios.categorias import CategoriaServicio
 from app.servicios.cuentas import CuentaServicio
 from app.servicios.movimientos import DatosMovimiento
 
+@pytest.fixture(autouse=True)
+def usuario_en_blanco(request, monkeypatch):
+    """v2 (D-40): sin la marca cuenta_lista, el registro solo copia las categorías.
+
+    Así cada prueba arma lo que necesita (cuentas, plan) sin chocar con lo que trae una cuenta nueva.
+    """
+    if request.node.get_closest_marker("cuenta_lista") is None:
+        monkeypatch.setattr(AutenticacionServicio, "_preparar_cuenta_nueva", lambda self, id_usuario: None)
+
+
 # Lee .env de la raíz del proyecto (DATABASE_URL_PRUEBAS) sin sobrescribir variables ya definidas.
 load_dotenv(pathlib.Path(__file__).resolve().parent.parent / ".env")
 

@@ -76,10 +76,12 @@ INSERT INTO usuario (nombre, correo, clave_hash) VALUES
 -- v2 (D-27): las raíces de egreso llevan naturaleza; Entretenimiento es ocio.
 -- v2 (D-36): Salud, Educación y Ropa no cuentan (se pagan con un bolsillo); «Ropa y cuidado
 -- personal» se separó en «Cuidado personal» y «Ropa».
+-- v2 (D-40): «Comidas fuera» (ocio, con Restaurantes y Domicilios) y «Deudas y créditos».
+-- Aquí solo se repiten las categorías: los usuarios de prueba traen sus propias cuentas.
 INSERT INTO categoria (id_usuario, nombre, tipo, naturaleza)
 SELECT u.id_usuario, v.nombre, v.tipo,
        CASE WHEN v.tipo = 'INGRESO' THEN NULL
-            WHEN v.nombre = 'Entretenimiento' THEN 'OCIO'
+            WHEN v.nombre IN ('Entretenimiento', 'Comidas fuera') THEN 'OCIO'
             WHEN v.nombre IN ('Salud', 'Educación', 'Ropa') THEN 'NINGUNA'
             ELSE 'NECESIDAD' END
   FROM usuario u
@@ -87,7 +89,8 @@ SELECT u.id_usuario, v.nombre, v.tipo,
    ('Salario', 'INGRESO'), ('Trabajo independiente', 'INGRESO'), ('Rendimientos', 'INGRESO'),
    ('Otros ingresos', 'INGRESO'),
    ('Alimentación', 'EGRESO'), ('Vivienda', 'EGRESO'), ('Transporte', 'EGRESO'), ('Salud', 'EGRESO'),
-   ('Educación', 'EGRESO'), ('Entretenimiento', 'EGRESO'), ('Cuidado personal', 'EGRESO'), ('Ropa', 'EGRESO'),
+   ('Educación', 'EGRESO'), ('Entretenimiento', 'EGRESO'), ('Comidas fuera', 'EGRESO'),
+   ('Cuidado personal', 'EGRESO'), ('Ropa', 'EGRESO'), ('Deudas y créditos', 'EGRESO'),
    ('Impuestos y comisiones', 'EGRESO'), ('Otros gastos', 'EGRESO')
  ) AS v (nombre, tipo)
  WHERE u.correo LIKE '%@demo.example';
@@ -97,12 +100,13 @@ SELECT padre.id_usuario, padre.id_categoria, v.nombre, padre.tipo
   FROM (VALUES
    ('Salario', 'Sueldo mensual'), ('Salario', 'Primas y bonificaciones'),
    ('Otros ingresos', 'Regalos'), ('Otros ingresos', 'Reembolsos'),
-   ('Alimentación', 'Mercado'), ('Alimentación', 'Restaurantes'), ('Alimentación', 'Domicilios'),
+   ('Alimentación', 'Mercado'), ('Comidas fuera', 'Restaurantes'), ('Comidas fuera', 'Domicilios'),
    ('Vivienda', 'Arriendo'), ('Vivienda', 'Servicios públicos'), ('Vivienda', 'Hogar y aseo'),
    ('Transporte', 'Transporte público'), ('Transporte', 'Combustible'), ('Transporte', 'Taxis y aplicaciones'),
    ('Salud', 'Medicamentos'), ('Salud', 'Consultas'),
    ('Educación', 'Matrículas'), ('Educación', 'Libros y cursos'),
    ('Entretenimiento', 'Suscripciones'), ('Entretenimiento', 'Salidas'),
+   ('Deudas y créditos', 'Tarjeta de crédito'), ('Deudas y créditos', 'Préstamos'),
    ('Impuestos y comisiones', '4×1.000'), ('Impuestos y comisiones', 'Comisiones bancarias')
  ) AS v (nombre_padre, nombre)
   JOIN categoria padre

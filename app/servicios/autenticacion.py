@@ -6,6 +6,10 @@ Reglas que aplica
   RN-26  Al registrarse, el usuario recibe sus categorías por defecto, en la
          MISMA transacción: o queda el usuario con todas sus categorías, o no
          queda nada.
+  D-40   En esa misma transacción recibe también: la cuenta «Efectivo» (saldo 0),
+         el plan 50/30/20 en uso (que crea el bolsillo «Ahorro»), «Salario»
+         marcado para repartir y las categorías de Ahorro unidas a ese bolsillo.
+         Así la aplicación funciona desde el primer ingreso; todo se puede cambiar.
 
 Restablecer una contraseña olvidada (restablecer_clave) no es una pantalla de la
 interfaz: lo usa quien administra la base, con scripts/cambiar_clave.py. Como la
@@ -16,6 +20,8 @@ datos, devuelve un Usuario o lanza un ErrorNegocio. La ruta decide qué hacer
 con eso.
 """
 
+from decimal import Decimal
+
 import psycopg
 from psycopg import errors
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -24,7 +30,13 @@ from app.entidades.usuario import Usuario
 from app.errores import ErrorNegocio, NoAutenticado, NoEncontrado
 from app.repositorios.categorias import CategoriaRepositorio
 from app.repositorios.usuarios import UsuarioRepositorio
-from app.servicios.categorias_por_defecto import CATEGORIAS_POR_DEFECTO, NATURALEZA_POR_DEFECTO
+from app.entidades.categoria import NaturalezaGasto, TipoCategoria
+from app.servicios.categorias_por_defecto import (CATEGORIA_QUE_SE_REPARTE, CATEGORIAS_POR_DEFECTO,
+                                                  CUENTA_POR_DEFECTO, NATURALEZA_POR_DEFECTO,
+                                                  PLANTILLA_POR_DEFECTO)
+from app.servicios.cuentas import CuentaServicio
+from app.servicios.planes import DatosPlan, DatosPorcion, PlanServicio
+from app.servicios.plantillas_plan import PLANTILLAS
 
 LONGITUD_MINIMA_CLAVE = 8
 MENSAJE_CREDENCIALES = "Correo o contraseña incorrectos."
@@ -50,6 +62,7 @@ class AutenticacionServicio:
             with self.con.transaction():
                 usuario = self.usuarios.insertar(nombre, correo, generate_password_hash(clave))
                 self._copiar_categorias_por_defecto(usuario.id_usuario)
+                self._preparar_cuenta_nueva(usuario.id_usuario)
         except errors.UniqueViolation as error:
             # Dos registros simultáneos con el mismo correo: la base tiene la última palabra (RN-01).
             if error.diag.constraint_name == "uq_usuario_correo":
@@ -118,6 +131,30 @@ class AutenticacionServicio:
         """La misma regla al registrarse y al restablecer la contraseña."""
         if len(clave) < LONGITUD_MINIMA_CLAVE:
             raise ErrorNegocio(f"La contraseña debe tener al menos {LONGITUD_MINIMA_CLAVE} caracteres.")
+
+    def _preparar_cuenta_nueva(self, id_usuario: int) -> None:
+        """D-40: la cuenta «Efectivo», el plan por defecto en uso y lo que depende de él.
+
+        Usa los mismos servicios que las pantallas, así se aplican las mismas reglas.
+        Sus transacciones quedan dentro de la del registro (psycopg las vuelve SAVEPOINT).
+        """
+        nombre_cuenta, tipo_cuenta = CUENTA_POR_DEFECTO
+        CuentaServicio(self.con).crear(id_usuario, nombre_cuenta, tipo_cuenta, Decimal("0"))
+
+        planes = PlanServicio(self.con)
+        nombre_plan, porciones = PLANTILLAS[PLANTILLA_POR_DEFECTO]
+        plan = planes.crear(id_usuario, DatosPlan(nombre_plan, [DatosPorcion(n, str(t), p) for n, t, p in porciones]))
+        plan = planes.usar(id_usuario, plan.plan.id_plan)   # crea el bolsillo «Ahorro»
+
+        # El bolsillo de la primera porción de reserva paga las categorías de Ahorro (D-39).
+        id_bolsillo = next((p.id_bolsillo for p in plan.porciones if p.id_bolsillo is not None), None)
+        for c in self.categorias.listar(id_usuario):
+            if c.es_subcategoria():
+                continue
+            if c.tipo == TipoCategoria.INGRESO and c.nombre == CATEGORIA_QUE_SE_REPARTE:
+                self.categorias.cambiar_se_reparte(id_usuario, c.id_categoria, True)
+            if c.naturaleza == NaturalezaGasto.NINGUNA and id_bolsillo is not None:
+                self.categorias.cambiar_bolsillo(id_usuario, c.id_categoria, id_bolsillo)
 
     def _copiar_categorias_por_defecto(self, id_usuario: int) -> None:
         """Inserta cada categoría raíz y, con su id, sus subcategorías (mismo tipo, RN-23)."""

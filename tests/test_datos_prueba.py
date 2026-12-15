@@ -116,10 +116,11 @@ def test_historial_de_junio_a_octubre_para_los_graficos(con_tx, demo):
         "2026-10": (Decimal("2400000.00"), Decimal("2840000.00")),
         "2026-11": (Decimal("50000.00"), Decimal("90800.00")),
     }
-    # De junio a noviembre hay 11 categorías raíz de egreso: sirve para probar el grupo "Otras".
+    # De junio a noviembre hay 12 categorías raíz de egreso: sirve para probar el grupo "Otras".
     # (v2, D-36: eran 10; «Ropa y cuidado personal» se separó en «Ropa» y «Cuidado personal».)
+    # (v2, D-40: son 12; Restaurantes y Domicilios pasaron de Alimentación a «Comidas fuera».)
     periodo = servicio.periodo(demo["ana"], date(2026, 6, 1), date(2026, 11, 30))
-    assert len(periodo.categorias_egreso) == 11
+    assert len(periodo.categorias_egreso) == 12
 
 
 def test_ca13_el_taxi_anulado_sigue_en_el_historial(con_tx, demo):

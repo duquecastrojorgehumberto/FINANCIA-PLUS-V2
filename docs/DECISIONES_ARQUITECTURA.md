@@ -48,6 +48,7 @@ nacieron como propuesta llevan la nota "Confirmada". Ya no hay decisiones abiert
 | D-37 | Al crear una categoría de egreso se elige su marca, con una guía de cuándo usar cada una | Tomada (15/12/2026) |
 | D-38 | «No cuenta» pasa a llamarse «Bolsillo»; las categorías del gasto se agrupan en Necesidad, Ocio y Bolsillo, y el bolsillo solo se pide en ese grupo (cambia D-35) | Tomada (15/12/2026) |
 | D-39 | Una categoría de «Ahorro» (antes «Bolsillo») dice con qué bolsillo se paga; varias pueden ir al mismo bolsillo, y al registrar el gasto ese bolsillo viene elegido (migración 0014; cambia el nombre de D-38) | Tomada (15/12/2026) |
+| D-40 | Una cuenta nueva viene lista: cuenta «Efectivo», plan 50/30/20 en uso con su bolsillo «Ahorro», «Salario» para repartir y categorías de Ahorro unidas a ese bolsillo; nuevas «Comidas fuera» (Ocio) y «Deudas y créditos» (sin migración) | Tomada (15/12/2026) |
 
 ---
 
@@ -444,3 +445,22 @@ NINGUNA, pierde su bolsillo.
 Ropa) quedan sin bolsillo, porque todavía no hay bolsillos: se crean al usar un plan. Su tarjeta pide elegirlo
 y, mientras tanto, el gasto pide el bolsillo como antes. Si se archiva un bolsillo, sus categorías vuelven a
 pedir uno.
+
+## D-40. Una cuenta nueva viene lista para usar *(15/12/2026; sin migración; amplía RN-26 y cierra lo abierto en D-39)*
+**Problema.** Al registrarse, el usuario solo recibía categorías: sin cuentas, sin plan y sin bolsillos. Inicio
+no mostraba el presupuesto hasta que eligiera un plan, y las categorías de Ahorro (Salud, Educación, Ropa)
+quedaban sin bolsillo, con aviso. Para quien empieza era poco ilustrativo.
+**Decisión (pedida por el estudiante; la lista la propuso Claude y él la dejó a su criterio).** En la MISMA
+transacción del registro, el usuario recibe:
+* La cuenta **«Efectivo»** con saldo 0. Los bancos cambian de persona a persona; los crea él.
+* El plan **50/30/20** creado y **en uso**. Es el más fácil de entender, y al usarlo se crea el bolsillo
+  **«Ahorro»** (su 20 %). Si prefiere otro, como las 6 jarras, lo cambia en Planes.
+* **«Salario»** marcado para repartir, así el primer sueldo ya se reparte.
+* Las categorías de Ahorro (Salud, Educación, Ropa) unidas al bolsillo «Ahorro» (D-39).
+* Dos categorías nuevas: **«Comidas fuera»** (Ocio), con Restaurantes y Domicilios, que salen de Alimentación:
+  el mercado es necesidad, pero comer afuera es un gusto; y **«Deudas y créditos»** (Necesidad), con Tarjeta de
+  crédito y Préstamos.
+* **No** se crean movimientos de ejemplo: se mezclarían con su dinero real.
+**Cómo quedó.** `AutenticacionServicio._preparar_cuenta_nueva` usa los mismos servicios de las pantallas
+(`CuentaServicio.crear`, `PlanServicio.crear` y `usar`), así se aplican las mismas reglas. Lo que se crea está
+en `app/servicios/categorias_por_defecto.py`. No cambia ninguna tabla. Los usuarios que ya existían no cambian.

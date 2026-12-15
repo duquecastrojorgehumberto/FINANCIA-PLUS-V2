@@ -232,10 +232,10 @@ def test_reactivar_una_activa(servicio, u):
 # =====================================================================
 
 def test_arbol_de_las_categorias_por_defecto(servicio, u):
-    """RN-21, RN-26: 13 raíces; cada subcategoría bajo su raíz."""
+    """RN-21, RN-26: 16 raíces; cada subcategoría bajo su raíz."""
     arbol = servicio.listar_arbol(u)
-    assert len(arbol) == 14   # v2 (D-36): «Ropa y cuidado personal» se separó en dos
-    assert sum(len(r.subcategorias) for r in arbol) == 21
+    assert len(arbol) == 16   # v2 (D-40): + «Comidas fuera» y «Deudas y créditos»
+    assert sum(len(r.subcategorias) for r in arbol) == 23
     assert all(not r.raiz.es_subcategoria() for r in arbol)
     assert all(s.id_padre == r.raiz.id_categoria for r in arbol for s in r.subcategorias)
 
