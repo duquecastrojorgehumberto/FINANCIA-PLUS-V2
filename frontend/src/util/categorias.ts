@@ -41,9 +41,9 @@ export const NOMBRE_NATURALEZA: Record<NaturalezaGasto, string> = {
 
 /** v2 (D-38): los grupos de la lista de categorías de egreso, en este orden. */
 export const GRUPOS_NATURALEZA: { naturaleza: NaturalezaGasto; titulo: string }[] = [
-  { naturaleza: "NECESIDAD", titulo: "Necesidad · sale de «Para vivir»" },
-  { naturaleza: "OCIO", titulo: "Ocio · sale de «Para disfrutar»" },
-  { naturaleza: "NINGUNA", titulo: "Bolsillo · sale de lo que ahorró" },
+  { naturaleza: "NECESIDAD", titulo: "🏠 Necesidad — sale de «Para vivir»" },
+  { naturaleza: "OCIO", titulo: "🎉 Ocio — sale de «Para disfrutar»" },
+  { naturaleza: "NINGUNA", titulo: "👛 Bolsillo — sale de lo que ahorró" },
 ];
 
 /**

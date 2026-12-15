@@ -57,6 +57,7 @@ export function SelectorCategoria({ etiqueta, ramas, valor, alCambiar, opcionVac
   const conservaPrincipal = !esFiltro && rama !== undefined && valorInicial === rama.id_categoria;
   // En un formulario, la principal sola no es una respuesta: la lista queda en «Elija...».
   const valorSub = !esFiltro && !conservaPrincipal && rama && valor === rama.id_categoria ? "" : valor;
+  const grupo = GRUPOS_NATURALEZA.find((g) => g.naturaleza === rama?.naturaleza);
 
   return (
     <>
@@ -84,6 +85,10 @@ export function SelectorCategoria({ etiqueta, ramas, valor, alCambiar, opcionVac
                 </option>
               ))}
         </select>
+        {/* v2 (D-38): debajo de la categoría elegida, una etiqueta de color con su grupo. */}
+        {agruparPorNaturaleza && grupo && (
+          <span className={`etiqueta-grupo tipo-${grupo.naturaleza.toLowerCase()}`}>{grupo.titulo}</span>
+        )}
       </label>
 
       {rama && rama.subcategorias.length > 0 && (

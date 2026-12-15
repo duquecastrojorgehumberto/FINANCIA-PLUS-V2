@@ -423,11 +423,14 @@ function FormularioEgreso({ alEnviar }: { alEnviar: (nombre: string, naturaleza:
 
   return (
     <form className="formulario-nombre formulario-egreso" onSubmit={enviar}>
-      <label>
-        Nueva categoría de egreso
-        <input type="text" value={nombre} required placeholder="Por ejemplo: Mantenimiento de la moto"
+      {/* El título se ve como subtítulo, y «Crear» va al lado del campo del nombre. */}
+      <label htmlFor="nombre-categoria-egreso" className="titulo-formulario">Nueva categoría de egreso</label>
+      <div className="fila-nombre-crear">
+        <input id="nombre-categoria-egreso" type="text" value={nombre} required
+               placeholder="Por ejemplo: Mantenimiento de la moto"
                onChange={(e) => { setNombre(e.target.value); setError(null); }} />
-      </label>
+        <button type="submit" disabled={enviando}>{enviando ? "Guardando…" : "Crear"}</button>
+      </div>
       {/* v2 (D-38): tres tarjetas para elegir; toda la tarjeta se puede presionar. */}
       <fieldset className="tipos-gasto">
         <legend>¿Qué tipo de gasto es?</legend>
@@ -449,9 +452,6 @@ function FormularioEgreso({ alEnviar }: { alEnviar: (nombre: string, naturaleza:
         </div>
         <p className="ayuda">Lo puede cambiar después en la tarjeta de la categoría.</p>
       </fieldset>
-      <div className="acciones">
-        <button type="submit" disabled={enviando}>{enviando ? "Guardando…" : "Crear"}</button>
-      </div>
       {error && <p className="mensaje-error" role="alert">{error}</p>}
     </form>
   );
