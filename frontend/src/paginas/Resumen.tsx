@@ -23,9 +23,11 @@ import { Link } from "react-router";
 
 import { listarCategorias } from "../api/categorias";
 import { ErrorApi } from "../api/cliente";
-import { consultarMesConPlan } from "../api/distribucion";
+import { listarBolsillos } from "../api/bolsillos";
+import { consultarMesConPlan, corregirSinAsignar } from "../api/distribucion";
 import { consultarMensual, consultarResumen } from "../api/resumen";
-import type { MesConPlan, RespuestaResumen, TotalCategoria, TotalMes } from "../api/tipos";
+import type { Bolsillo, MesConPlan, RespuestaResumen, TotalCategoria, TotalMes } from "../api/tipos";
+import { CampoDinero } from "../componentes/CampoDinero";
 import { coloresPorId } from "../graficos/colores";
 import { prepararCategorias, prepararMeses } from "../graficos/datos";
 import { GraficoCategorias } from "../graficos/GraficoCategorias";
@@ -34,7 +36,18 @@ import { GraficoMensual } from "../graficos/GraficoMensual";
 import { useSesion } from "../sesion/ContextoSesion";
 import { Ayuda } from "../componentes/Ayuda";
 import { EXPLICACION, type Explicacion } from "../util/explicaciones";
-import { esNegativo, formatearDinero, formatearFecha, formatearMes, formatearPorcentaje, restarDinero } from "../util/formato";
+import { atajosDePeriodo, guardarPreferencia, leerPreferencia } from "../util/periodos";
+import {
+  dineroParaCampo,
+  dineroParaEnviar,
+  esDineroValido,
+  esNegativo,
+  formatearDinero,
+  formatearFecha,
+  formatearMes,
+  formatearPorcentaje,
+  restarDinero,
+} from "../util/formato";
 
 export function Resumen() {
   const { usuario } = useSesion();
@@ -46,6 +59,8 @@ export function Resumen() {
   const [meses, setMeses] = useState<TotalMes[]>([]);
   const [colores, setColores] = useState<Map<number, string>>(new Map());
   const [mesConPlan, setMesConPlan] = useState<MesConPlan | null>(null);
+  // v2 (rediseño de Análisis): 6 o 12 meses en el gráfico; se recuerda en este navegador.
+  const [cuantosMeses, setCuantosMeses] = useState(() => leerPreferencia("financia.meses_grafico", ["6", "12"] as const, "6"));
 
   async function cargar(fechaDesde?: string, fechaHasta?: string) {
     setCargando(true);
@@ -66,14 +81,24 @@ export function Resumen() {
     void cargar();   // al abrir: el mes actual
     // Lo que no depende del periodo: los últimos 6 meses y los colores de las categorías
     // (por orden de creación, con las desactivadas, para que cada una tenga siempre su color).
-    Promise.all([consultarMensual(6), listarCategorias("EGRESO", true), consultarMesConPlan()])
-      .then(([totales, ramas, mes]) => {
-        setMeses(totales);
+    Promise.all([listarCategorias("EGRESO", true), consultarMesConPlan()])
+      .then(([ramas, mes]) => {
         setMesConPlan(mes);
         setColores(coloresPorId(ramas.map((r) => r.id_categoria)));
       })
       .catch((e: unknown) => setError(e instanceof ErrorApi ? e.message : "No se pudieron cargar los gráficos."));
   }, []);
+
+  useEffect(() => {
+    consultarMensual(Number(cuantosMeses))
+      .then(setMeses)
+      .catch((e: unknown) => setError(e instanceof ErrorApi ? e.message : "No se pudo cargar el gráfico."));
+  }, [cuantosMeses]);
+
+  function elegirMeses(valor: "6" | "12") {
+    setCuantosMeses(valor);
+    guardarPreferencia("financia.meses_grafico", valor);
+  }
 
   function cambiarPeriodo(evento: FormEvent) {
     evento.preventDefault();
@@ -88,29 +113,53 @@ export function Resumen() {
       {mesConPlan && <EsteMes datos={mesConPlan} />}
 
       <h2 className="titulo-seccion-inicio">Su dinero hoy</h2>
-      {resumen && <Indicadores datos={resumen.indicadores} mesConPlan={mesConPlan} />}
+      {resumen && (
+        <Indicadores datos={resumen.indicadores} mesConPlan={mesConPlan}
+                     alCorregir={async (mes) => { setMesConPlan(mes); await cargar(desde, hasta); }} />
+      )}
 
       <h2 className="titulo-seccion-inicio">Análisis</h2>
       {meses.length > 0 && (
         <div className="tarjeta bloque-grafico">
-          <h3>Ingresos y egresos de los últimos 6 meses</h3>
+          <div className="encabezado-grafico">
+            <h3>Ingresos y egresos de los últimos {cuantosMeses} meses</h3>
+            <SelectorVista etiqueta="Meses del gráfico" valor={cuantosMeses} alCambiar={elegirMeses}
+                           opciones={[{ valor: "6", texto: "6 meses" }, { valor: "12", texto: "12 meses" }]} />
+          </div>
           <GraficoMensual filas={prepararMeses(meses)} />
         </div>
       )}
 
-      <form className="filtro-periodo" onSubmit={cambiarPeriodo}>
-        <label>
-          Desde
-          <input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} required />
-        </label>
-        <label>
-          Hasta
-          <input type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} required />
-        </label>
-        <button type="submit" disabled={cargando}>
-          {cargando ? "Cargando…" : "Ver periodo"}
-        </button>
-      </form>
+      {/* v2 (rediseño): el filtro de fechas va en su propio bloque, con un título que dice
+          para qué es. Solo cambia lo de abajo (ingresos, egresos, balance y en qué gastó). */}
+      <div className="tarjeta bloque-periodo">
+        <h3>Sus números en un periodo</h3>
+        <p className="ayuda">
+          Elija las fechas para ver cuánto le entró, cuánto gastó y en qué. Cambia lo que está debajo de este
+          recuadro; el gráfico de arriba no cambia.
+        </p>
+        <div className="atajos-periodo">
+          {atajosDePeriodo().map((a) => (
+            <button key={a.nombre} type="button" className="boton-secundario boton-pequeno" disabled={cargando}
+                    onClick={() => void cargar(a.periodo.desde, a.periodo.hasta)}>
+              {a.nombre}
+            </button>
+          ))}
+        </div>
+        <form className="filtro-periodo" onSubmit={cambiarPeriodo}>
+          <label>
+            Desde
+            <input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} required />
+          </label>
+          <label>
+            Hasta
+            <input type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} required />
+          </label>
+          <button type="submit" disabled={cargando}>
+            {cargando ? "Cargando…" : "Ver estas fechas"}
+          </button>
+        </form>
+      </div>
 
       {error && <p className="mensaje-error" role="alert">{error}</p>}
       {resumen && <Periodo datos={resumen.periodo} colores={colores} />}
@@ -121,8 +170,15 @@ export function Resumen() {
 // v2 (rediseño): cada cuadro lleva a donde está ese dinero (Cuentas, Bolsillos), y el de
 // «Libre para gastar» muestra de dónde sale: lo que queda de Necesidades y Ocio de este
 // mes y el resto del dinero libre. Así se puede comprobar el dato.
-function Indicadores({ datos, mesConPlan }: { datos: RespuestaResumen["indicadores"]; mesConPlan: MesConPlan | null }) {
+interface PropiedadesIndicadores {
+  datos: RespuestaResumen["indicadores"];
+  mesConPlan: MesConPlan | null;
+  alCorregir: (mes: MesConPlan) => Promise<void>;   // D-32: después de corregir un «Sin asignar» negativo
+}
+
+function Indicadores({ datos, mesConPlan, alCorregir }: PropiedadesIndicadores) {
   const [verDetalle, setVerDetalle] = useState(false);
+  const [corrigiendo, setCorrigiendo] = useState(false);
   const conPlan = mesConPlan !== null && (mesConPlan.tiene_plan || mesConPlan.repartido !== "0.00");
   // Si una parte ya se pasó (negativo), aquí cuenta como 0: así las cifras suman «Libre para gastar».
   const sinNegativo = (valor: string) => (esNegativo(valor) ? "0.00" : valor);
@@ -161,9 +217,18 @@ function Indicadores({ datos, mesConPlan }: { datos: RespuestaResumen["indicador
             {!esNegativo(otra) && otra !== "0.00" && (
               <Link to="/bolsillos" className="enlace-pantalla enlace-cifra">Pasarlo a un bolsillo →</Link>
             )}
+            {esNegativo(otra) && !corrigiendo && (
+              <button type="button" className="boton-secundario boton-pequeno" onClick={() => setCorrigiendo(true)}>
+                Corregir
+              </button>
+            )}
           </Cifra>
         )}
       </div>
+      {corrigiendo && conPlan && (
+        <FormularioCorregir falta={restarDinero("0.00", otra)} mes={mesConPlan} alCancelar={() => setCorrigiendo(false)}
+                            alGuardar={async (mes) => { setCorrigiendo(false); await alCorregir(mes); }} />
+      )}
       {verDetalle && (
         <div className="tarjeta detalle-disponible">
           <p className="ayuda">
@@ -193,6 +258,103 @@ function Indicadores({ datos, mesConPlan }: { datos: RespuestaResumen["indicador
         </p>
       )}
     </>
+  );
+}
+
+/**
+ * v2 (D-32): arreglar un «Sin asignar» negativo. Pasa con datos de antes de la regla «¿De dónde
+ * sale este dinero?»: se agregó a un bolsillo más de lo que había sin asignar. La aplicación no
+ * adivina de dónde salió: el usuario lo dice, o lo devuelve desde un bolsillo.
+ */
+type OrigenCorreccion = "NECESIDAD" | "OCIO" | "BOLSILLO";
+
+interface PropiedadesCorregir {
+  falta: string;
+  mes: MesConPlan;
+  alGuardar: (mes: MesConPlan) => Promise<void>;
+  alCancelar: () => void;
+}
+
+function FormularioCorregir({ falta, mes, alGuardar, alCancelar }: PropiedadesCorregir) {
+  const [origen, setOrigen] = useState<OrigenCorreccion | null>(null);
+  const [bolsillos, setBolsillos] = useState<Bolsillo[]>([]);
+  const [idBolsillo, setIdBolsillo] = useState<number | "">("");
+  const [monto, setMonto] = useState(dineroParaCampo(falta));
+  const [error, setError] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
+
+  useEffect(() => {
+    listarBolsillos().then(setBolsillos).catch((e) => setError(e instanceof ErrorApi ? e.message : "Error inesperado."));
+  }, []);
+
+  const opciones: { origen: OrigenCorreccion; texto: string; detalle: string }[] = [
+    { origen: "NECESIDAD", texto: "Salió de «Para vivir» de este mes",
+      detalle: `Le queda ${formatearDinero(mes.necesidades.queda)}; bajará en lo que corrija.` },
+    { origen: "OCIO", texto: "Salió de «Para disfrutar» de este mes",
+      detalle: `Le queda ${formatearDinero(mes.ocio.queda)}; bajará en lo que corrija.` },
+    { origen: "BOLSILLO", texto: "Devolverlo desde un bolsillo",
+      detalle: "El bolsillo baja y ese dinero vuelve a quedar sin asignar." },
+  ];
+
+  async function enviar(evento: FormEvent) {
+    evento.preventDefault();
+    if (!esDineroValido(monto)) {
+      setError("Escriba el monto solo con números, sin puntos de miles. Por ejemplo: 50000");
+      return;
+    }
+    if (origen === null || idBolsillo === "") {
+      setError("Elija de dónde salió el dinero y el bolsillo.");
+      return;
+    }
+    setError(null);
+    setEnviando(true);
+    try {
+      await alGuardar(await corregirSinAsignar(origen, idBolsillo, dineroParaEnviar(monto)));
+    } catch (e) {
+      setError(e instanceof ErrorApi ? e.message : "Ocurrió un error inesperado.");
+      setEnviando(false);
+    }
+  }
+
+  return (
+    <form className="tarjeta formulario-corregir" onSubmit={enviar}>
+      <h3>Corregir «Sin asignar»</h3>
+      <p className="ayuda">
+        A sus bolsillos pasó {formatearDinero(falta)} más de lo que tenía sin asignar. Diga de dónde salió ese
+        dinero para que las cuentas cuadren.
+      </p>
+      <fieldset className="origenes">
+        <legend>¿De dónde salió?</legend>
+        {opciones.map((o) => (
+          <label key={o.origen} className="opcion-origen">
+            <input type="radio" name="origen-correccion" value={o.origen} checked={origen === o.origen}
+                   onChange={() => setOrigen(o.origen)} />
+            <span className="texto-origen">
+              <span className="nombre-origen"><strong>{o.texto}</strong></span>
+              <span className="ayuda">{o.detalle}</span>
+            </span>
+          </label>
+        ))}
+      </fieldset>
+      <label>
+        {origen === "BOLSILLO" ? "¿Desde qué bolsillo lo devuelve?" : "¿A qué bolsillo pasó ese dinero?"}
+        <select value={idBolsillo} required onChange={(e) => setIdBolsillo(e.target.value === "" ? "" : Number(e.target.value))}>
+          <option value="">Elija un bolsillo</option>
+          {bolsillos.map((b) => (
+            <option key={b.id_bolsillo} value={b.id_bolsillo}>
+              {b.nombre} ({formatearDinero(b.valor_actual)})
+            </option>
+          ))}
+        </select>
+      </label>
+      <CampoDinero etiqueta="¿Cuánto?" valor={monto} alCambiar={setMonto}
+                   ayuda={`como máximo ${formatearDinero(falta)}`} />
+      {error && <p className="mensaje-error" role="alert">{error}</p>}
+      <div className="acciones">
+        <button type="submit" disabled={enviando}>{enviando ? "Guardando…" : "Corregir"}</button>
+        <button type="button" className="boton-secundario" onClick={alCancelar} disabled={enviando}>Cancelar</button>
+      </div>
+    </form>
   );
 }
 
@@ -276,8 +438,39 @@ function EsteMes({ datos }: { datos: MesConPlan }) {
   );
 }
 
+/**
+ * v2 (rediseño de Análisis): botones para elegir una vista («6 meses | 12 meses»,
+ * «Barras | Torta | Ambos»). El elegido queda marcado (aria-pressed).
+ */
+function SelectorVista<T extends string>({ etiqueta, valor, opciones, alCambiar }: {
+  etiqueta: string;
+  valor: T;
+  opciones: { valor: T; texto: string }[];
+  alCambiar: (valor: T) => void;
+}) {
+  return (
+    <div className="selector-vista" role="group" aria-label={etiqueta}>
+      {opciones.map((o) => (
+        <button key={o.valor} type="button" aria-pressed={valor === o.valor}
+                className={valor === o.valor ? "elegido" : ""} onClick={() => alCambiar(o.valor)}>
+          {o.texto}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+type VistaEgresos = "barras" | "torta" | "ambos";
+
 function Periodo({ datos, colores }: { datos: RespuestaResumen["periodo"]; colores: Map<number, string> }) {
   const egresos = prepararCategorias(datos.categorias.egresos, colores);
+  // v2: barras y torta muestran lo mismo; el usuario elige cuál ver (se recuerda en este navegador).
+  const [vista, setVista] = useState<VistaEgresos>(
+    () => leerPreferencia("financia.vista_egresos", ["barras", "torta", "ambos"] as const, "ambos"));
+  function elegirVista(valor: VistaEgresos) {
+    setVista(valor);
+    guardarPreferencia("financia.vista_egresos", valor);
+  }
   const hayAjustes = !(datos.ajustes.aumentos === "0.00" && datos.ajustes.disminuciones === "0.00");
   return (
     <>
@@ -298,14 +491,24 @@ function Periodo({ datos, colores }: { datos: RespuestaResumen["periodo"]; color
       )}
       {egresos.length > 0 && (
         <>
-          <div className="tarjeta bloque-grafico">
-            <h3>Egresos por categoría</h3>
-            <GraficoCategorias filas={egresos} />
+          <div className="encabezado-grafico">
+            <h3>¿En qué gastó?</h3>
+            <SelectorVista etiqueta="Cómo ver los egresos" valor={vista} alCambiar={elegirVista}
+                           opciones={[{ valor: "barras", texto: "Barras" }, { valor: "torta", texto: "Torta" },
+                                      { valor: "ambos", texto: "Ambos" }]} />
           </div>
-          <div className="tarjeta bloque-grafico">
-            <h3>Distribución de los egresos</h3>
-            <GraficoDona filas={egresos} total={datos.egresos} />
-          </div>
+          {vista !== "torta" && (
+            <div className="tarjeta bloque-grafico">
+              <h3>Egresos por categoría</h3>
+              <GraficoCategorias filas={egresos} />
+            </div>
+          )}
+          {vista !== "barras" && (
+            <div className="tarjeta bloque-grafico">
+              <h3>Distribución de los egresos</h3>
+              <GraficoDona filas={egresos} total={datos.egresos} />
+            </div>
+          )}
         </>
       )}
       {/* Las mismas cifras en tablas: se leen con un lector de pantalla y se pueden copiar.

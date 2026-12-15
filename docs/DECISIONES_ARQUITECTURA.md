@@ -327,3 +327,8 @@ monto), solo SELECT e INSERT para la aplicación. Lo tomado se resta de lo que q
 de ocio del mes; por eso, al cerrar el mes, no va a Gustos. `POST /api/bolsillos/<id>/aportar` exige
 `origen`; `GET /api/distribucion` devuelve `sin_asignar`. En Inicio, «Otro dinero libre» se llama
 «Sin asignar». «Cambiar valor» sigue igual: es para corregir el valor a mano.
+**Datos de antes de esta regla.** Si «Sin asignar» quedó en negativo (se agregó más de lo que había), la
+aplicación no adivina de dónde salió. En Inicio, el botón «Corregir» deja decirlo: salió de «Para vivir» o
+de «Para disfrutar» de este mes (se anota en `aporte_presupuesto` contra el bolsillo que lo recibió; el
+bolsillo no cambia) o se devuelve desde un bolsillo. Nunca más de lo que falta
+(`POST /api/distribucion/corregir-sin-asignar`). No necesitó otra migración.

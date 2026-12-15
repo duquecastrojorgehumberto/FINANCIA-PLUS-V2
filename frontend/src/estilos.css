@@ -1683,3 +1683,73 @@ details.detalle-tablas > summary {
   opacity: 0.55;
   cursor: not-allowed;
 }
+
+/* v2 (D-32): formulario para corregir un «Sin asignar» negativo, en Inicio */
+.formulario-corregir {
+  display: grid;
+  gap: 0.8rem;
+  margin-top: 1rem;
+  max-width: 34rem;
+}
+
+/* ---------- v2 (rediseño de Análisis): 6/12 meses, bloque del periodo y vista de egresos ---------- */
+
+.encabezado-grafico {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin: 1.25rem 0 0.5rem;
+}
+
+.bloque-grafico .encabezado-grafico {
+  margin-top: 0;
+}
+
+.encabezado-grafico h3 {
+  margin: 0;
+}
+
+.selector-vista {
+  display: inline-flex;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  overflow: hidden;
+}
+
+.selector-vista button {
+  background: transparent;
+  color: var(--color-texto);
+  border: none;
+  border-radius: 0;
+  padding: 0.35rem 0.8rem;
+  font-size: 0.85rem;
+}
+
+.selector-vista button + button {
+  border-left: 1px solid var(--color-borde);
+}
+
+.selector-vista button.elegido {
+  background: var(--color-principal);
+  color: #fff;
+}
+
+.bloque-periodo {
+  margin-top: 1.5rem;
+}
+
+.bloque-periodo h3 {
+  margin-top: 0;
+}
+
+.bloque-periodo .filtro-periodo {
+  margin-top: 0.75rem;
+}
+
+.atajos-periodo {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}

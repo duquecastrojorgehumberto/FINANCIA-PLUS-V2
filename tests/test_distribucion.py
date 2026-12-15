@@ -354,3 +354,59 @@ def test_bd_guarda_el_traslado_desde_el_presupuesto(e):
                          (e.u,)).fetchone()
     assert (fila["mes"], fila["naturaleza"], fila["id_bolsillo"], fila["monto"]) == (
         date(2026, 11, 1), "NECESIDAD", viaje, Decimal("70000"))
+
+
+# --- Corregir un «Sin asignar» negativo (datos de antes de D-32) ---
+# Sin asignar era 100.000 y se agregaron 150.000 a «Viaje» sin decir de dónde: queda en −50.000.
+
+def _con_negativo(e) -> int:
+    e.ingreso()
+    viaje = _un_bolsillo(e)
+    e.bolsillos.aportar(e.u, viaje, Decimal("150000"))   # como antes de D-32: sin origen
+    assert e.servicio.sin_asignar(e.u, NOVIEMBRE) == Decimal("-50000")
+    return viaje
+
+
+def test_corregir_diciendo_que_salio_de_para_vivir(e):
+    viaje = _con_negativo(e)
+    e.servicio.corregir_sin_asignar(e.u, "NECESIDAD", viaje, Decimal("50000"), NOVIEMBRE)
+    assert e.servicio.sin_asignar(e.u, NOVIEMBRE) == 0
+    assert e.mes().queda_necesidades() == Decimal("950000")
+    assert e.bolsillos.obtener(e.u, viaje).valor_actual == Decimal("150000")   # el bolsillo no cambia
+
+
+def test_corregir_devolviendo_desde_el_bolsillo(e):
+    viaje = _con_negativo(e)
+    e.servicio.corregir_sin_asignar(e.u, "BOLSILLO", viaje, Decimal("50000"), NOVIEMBRE)
+    assert e.servicio.sin_asignar(e.u, NOVIEMBRE) == 0
+    assert e.bolsillos.obtener(e.u, viaje).valor_actual == Decimal("100000")
+    assert e.mes().queda_necesidades() == Decimal("1000000")
+
+
+def test_corregir_en_partes(e):
+    viaje = _con_negativo(e)
+    e.servicio.corregir_sin_asignar(e.u, "OCIO", viaje, Decimal("20000"), NOVIEMBRE)
+    assert e.servicio.sin_asignar(e.u, NOVIEMBRE) == Decimal("-30000")
+
+
+@pytest.mark.parametrize("origen, monto, mensaje", [
+    ("NECESIDAD", "60000", r"Solo faltan \$ 50\.000"),
+    ("RESERVA", "1000", "NECESIDAD, OCIO o BOLSILLO"),
+])
+def test_corregir_rechazado(e, origen, monto, mensaje):
+    viaje = _con_negativo(e)
+    with pytest.raises(ErrorNegocio, match=mensaje):
+        e.servicio.corregir_sin_asignar(e.u, origen, viaje, Decimal(monto), NOVIEMBRE)
+
+
+def test_no_se_devuelve_mas_de_lo_que_tiene_el_bolsillo(e):
+    _con_negativo(e)
+    vacio = e.bolsillos.crear(e.u, DatosBolsillo("Vacío"), Decimal("10000")).bolsillo.id_bolsillo
+    with pytest.raises(ErrorNegocio, match=r"«Vacío» solo tiene \$ 10\.000"):
+        e.servicio.corregir_sin_asignar(e.u, "BOLSILLO", vacio, Decimal("50000"), NOVIEMBRE)
+
+
+def test_sin_negativo_no_hay_nada_que_corregir(e):
+    e.ingreso()
+    with pytest.raises(ErrorNegocio, match="No hay nada que corregir"):
+        e.servicio.corregir_sin_asignar(e.u, "NECESIDAD", _un_bolsillo(e), Decimal("1000"), NOVIEMBRE)

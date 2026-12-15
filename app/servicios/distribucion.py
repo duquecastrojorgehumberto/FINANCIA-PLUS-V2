@@ -28,6 +28,10 @@ Dinero que se pasa del presupuesto a un bolsillo (D-32)
     * NECESIDAD u OCIO: baja «Para vivir» o «Para disfrutar» del mes en esa
       cantidad (tabla aporte_presupuesto). Tampoco más de lo que queda.
   Para sacarlo de otro bolsillo está «Pasar a otro bolsillo» (D-29).
+  Datos de antes de D-32: si se agregó a un bolsillo más de lo que había sin
+  asignar, «Sin asignar» queda en negativo. «Corregir» deja al usuario decir de
+  dónde salió (para vivir o para disfrutar, anotado contra el bolsillo que lo
+  recibió) o devolverlo desde un bolsillo. La aplicación no lo adivina.
 
 Aporte mensual fijo (D-29)
   Un bolsillo puede tener un aporte mensual (Moto: 125.000). Sale de lo
@@ -222,6 +226,40 @@ class DistribucionServicio:
                 self.distribucion.insertar_aporte_presupuesto(id_usuario, estado.mes, origen, id_bolsillo, monto)
             self._bloquear_bolsillo_activo(id_usuario, id_bolsillo)
             self.plata.mover(id_usuario, id_bolsillo, monto)
+
+    def corregir_sin_asignar(self, id_usuario: int, origen: str, id_bolsillo: int, monto: Decimal,
+                             hoy: date) -> None:
+        """D-32: arregla un «Sin asignar» negativo (de antes de esta regla). No pasa de lo que falta.
+
+        NECESIDAD u OCIO: se anota que ese dinero salió de ese presupuesto del mes, contra el
+        bolsillo que lo recibió; el bolsillo no cambia. BOLSILLO: se devuelve desde el bolsillo.
+        """
+        validar_dinero(monto, "El monto", permitir_cero=False)
+        if origen not in ("NECESIDAD", "OCIO", "BOLSILLO"):
+            raise ErrorNegocio("El origen debe ser NECESIDAD, OCIO o BOLSILLO.")
+        with self.con.transaction():
+            estado = self.mes_actual(id_usuario, hoy)
+            falta = -self.sin_asignar(id_usuario, hoy)
+            if falta <= 0:
+                raise ErrorNegocio("No hay nada que corregir: «Sin asignar» no está en negativo.")
+            if monto > falta:
+                raise ErrorNegocio(f"Solo faltan {texto_pesos(falta)}: no corrija más que eso.")
+            bolsillo = self.bolsillos.obtener_para_actualizar(id_usuario, id_bolsillo)
+            if bolsillo is None:
+                raise NoEncontrado("Bolsillo no encontrado.")
+            if origen == "BOLSILLO":
+                hijos = self.plata.subbolsillos_con_porcentaje(id_usuario, id_bolsillo)
+                tiene = sum((self._valor(id_usuario, h.id_bolsillo) for h in hijos), CERO) if hijos \
+                    else self._valor(id_usuario, id_bolsillo)
+                if monto > tiene:
+                    raise ErrorNegocio(f"«{bolsillo.nombre}» solo tiene {texto_pesos(tiene)}.")
+                self.plata.mover(id_usuario, id_bolsillo, -monto)
+            else:
+                hay = estado.queda_necesidades() if origen == "NECESIDAD" else estado.queda_ocio()
+                parte = "Para vivir" if origen == "NECESIDAD" else "Para disfrutar"
+                if monto > hay:
+                    raise ErrorNegocio(f"En «{parte}» de este mes solo le queda {texto_pesos(max(hay, CERO))}.")
+                self.distribucion.insertar_aporte_presupuesto(id_usuario, estado.mes, origen, id_bolsillo, monto)
 
     def _bloquear_bolsillo_activo(self, id_usuario: int, id_bolsillo: int) -> None:
         bolsillo = self.bolsillos.obtener_para_actualizar(id_usuario, id_bolsillo)

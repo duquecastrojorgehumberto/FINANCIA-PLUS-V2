@@ -500,3 +500,13 @@ def test_api_aplicar_plan(api):
 
     r = api.post("/api/movimientos", headers=ENCABEZADOS, json={"tipo": "INGRESO", **base, "aplicar_plan": "si"})
     assert r.status_code == 400 and "true o false" in r.get_json()["error"]
+
+
+def test_api_corregir_sin_asignar(api):
+    """D-32: la ruta valida el cuerpo; sin negativo responde que no hay nada que corregir."""
+    r = api.post("/api/distribucion/corregir-sin-asignar", headers=ENCABEZADOS,
+                 json={"origen": "NECESIDAD", "id_bolsillo": 1, "monto": "1000", "x": 1})
+    assert r.status_code == 400 and "Campos no permitidos" in r.get_json()["error"]
+    r = api.post("/api/distribucion/corregir-sin-asignar", headers=ENCABEZADOS,
+                 json={"origen": "NECESIDAD", "id_bolsillo": 1, "monto": "1000"})
+    assert r.status_code == 400 and "No hay nada que corregir" in r.get_json()["error"]
