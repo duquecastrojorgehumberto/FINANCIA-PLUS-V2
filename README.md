@@ -39,8 +39,8 @@ presupuestos, recurrentes, informes tributarios, notificaciones y auditoría ava
   se corrige o se anula, los bolsillos se ajustan.
 - **Este mes con su plan** (en el Resumen): cuánto queda para gastar en necesidades y en ocio, con
   aviso al 80 % del ocio. Cada categoría de egreso es Necesidad, Ocio o «No cuenta».
-- **Cierre del mes:** lo que sobra del ocio pasa al bolsillo **Gustos**; si se pasó, se cubre con
-  Gustos y lo que falte se resta del mes siguiente.
+- **Cierre del mes:** lo que sobra del ocio pasa al bolsillo **«Me lo gané»** (antes «Gustos», D-33), una
+  recompensa para un gusto grande; si se pasó, se cubre con él y lo que falte se resta del mes siguiente.
 - **Subbolsillos con porcentajes:** un bolsillo puede tener subbolsillos; con porcentajes, lo que le
   llega se reparte solo entre ellos.
 - **Pasar dinero entre bolsillos** y **agregar dinero** a un bolsillo.
@@ -214,7 +214,7 @@ sesión. El dinero viaja como texto (`"150000.50"`) y las fechas como `"AAAA-MM-
 | Transferencias | `/api/transferencias`, `/api/transferencias/<id>`, `…/anular`, `…/reactivar`, `…/cargos` | `app/rutas/transferencias.py` |
 | Bolsillos | `/api/bolsillos`, `/api/bolsillos/<id>`, `…/valor`, `…/aportar`, `…/trasladar`, `…/porcentajes`, `…/archivar`, `…/reactivar` | `app/rutas/bolsillos.py` |
 | Planes (v2) | `/api/planes`, `/api/planes/plantillas`, `/api/planes/<id>`, `…/usar`, `…/dejar-de-usar`, `…/archivar`, `…/reactivar` | `app/rutas/planes.py` |
-| Este mes con su plan (v2) | `GET /api/distribucion` (necesidades, ocio, Gustos y lo que se aparta) | `app/rutas/distribucion.py` |
+| Este mes con su plan (v2) | `GET /api/distribucion` (necesidades, ocio, «Me lo gané», sin asignar y lo que se aparta) | `app/rutas/distribucion.py` |
 | Resumen | `GET /api/resumen?desde=&hasta=` (con el porcentaje de cada categoría) | `app/rutas/resumen.py` |
 | Resumen mensual | `GET /api/resumen/mensual?meses=6` (ingresos y egresos de los últimos meses) | `app/rutas/resumen.py` |
 

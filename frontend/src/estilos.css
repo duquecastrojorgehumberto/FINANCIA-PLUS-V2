@@ -1753,3 +1753,44 @@ details.detalle-tablas > summary {
   gap: 0.5rem;
   flex-wrap: wrap;
 }
+
+/* ---------- v2 (D-33): «Me lo gané», la recompensa por controlar el ocio ---------- */
+
+.me-lo-gane {
+  margin-top: 1rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--color-borde);
+  border-left: 4px solid #d4a017;
+  border-radius: var(--radio);
+  display: grid;
+  gap: 0.4rem;
+}
+
+.me-lo-gane-encabezado {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.me-lo-gane p {
+  margin: 0;
+}
+
+.celebracion {
+  font-weight: 600;
+  color: var(--color-principal);
+}
+
+
+/* v2: detalle plegable dentro de «Para vivir» y «Para disfrutar» (lo que pasó a bolsillos) */
+.cifra-plan-detalle {
+  font-size: 0.85rem;
+  color: var(--color-suave);
+}
+
+.cifra-plan-detalle summary {
+  cursor: pointer;
+  color: var(--color-principal);
+}

@@ -10,7 +10,7 @@
 // (se pueden leer con un lector de pantalla y copiar).
 //
 // v2 (D-28): debajo de los indicadores, "Este mes con su plan": lo que queda para
-// necesidades y para ocio, con el aviso al 80 % y el bolsillo Gustos.
+// necesidades y para ocio, con el aviso al 80 % y el bolsillo «Me lo gané» (antes Gustos, D-33).
 //
 // v2 (rediseño, fase 4): la pantalla se llama «Inicio» y va de lo más útil a lo más
 // detallado: 1) saludo, 2) este mes con su plan (o una invitación a elegir un plan),
@@ -385,26 +385,30 @@ function EsteMes({ datos }: { datos: MesConPlan }) {
       <h2>Su presupuesto de {formatearMes(datos.mes, true)}</h2>
       <p className="subtitulo-este-mes">
         Lo que su plan repartió este mes: una parte para vivir, otra para disfrutar y otra que se guarda.
-        Se renueva cada mes: lo que sobre para vivir queda libre en su cuenta y lo que sobre para disfrutar
-        pasa al bolsillo Gustos.
+        Se renueva cada mes: lo que sobre para vivir pasa a «Sin asignar» y lo que sobre para disfrutar se
+        suma a «Me lo gané», su recompensa. El dinero no se mueve de sus cuentas; solo cambia para qué es.
       </p>
       <div className="indicadores">
         <CifraPlan nombre="Para vivir" etiquetaPlan="Necesidades" frase="Le queda este mes" valor={necesidades.queda}
                    ejemplos="Lo que sí o sí se gasta cada mes: arriendo, servicios, comida, transporte."
                    explicacion={EXPLICACION.queda_necesidades}>
           {necesidades.tomado !== "0.00" && (
-            <span className="cifra-plan-extra">Ya pasó {formatearDinero(necesidades.tomado)} de aquí a sus bolsillos</span>
+            <details className="cifra-plan-detalle">
+              <summary>Ver detalle</summary>
+              Ya pasó {formatearDinero(necesidades.tomado)} de aquí a sus bolsillos.
+            </details>
           )}
         </CifraPlan>
         <CifraPlan nombre="Para disfrutar" etiquetaPlan="Ocio" frase="Le queda este mes" valor={ocio.queda}
-                   ejemplos="Lo que no necesita pero le da gusto: salidas, antojos, planes."
+                   ejemplos="Lo que no necesita pero calma sus antojos: salidas, planes, caprichos."
                    explicacion={EXPLICACION.queda_ocio}>
           {ocio.tomado !== "0.00" && (
-            <span className="cifra-plan-extra">Ya pasó {formatearDinero(ocio.tomado)} de aquí a sus bolsillos</span>
+            <details className="cifra-plan-detalle">
+              <summary>Ver detalle</summary>
+              Ya pasó {formatearDinero(ocio.tomado)} de aquí a sus bolsillos.
+            </details>
           )}
-          {datos.gustos !== null && (
-            <span className="cifra-plan-extra">Y en su bolsillo Gustos: {formatearDinero(datos.gustos)}</span>
-          )}
+          <span className="cifra-plan-extra">Lo que no gaste irá a «Me lo gané» 🏆</span>
         </CifraPlan>
         <CifraPlan nombre="Guardado con propósito" etiquetaPlan="Reservas" frase="Apartado este mes" valor={reservas}
                    ejemplos="No es para gastar: ahorro y metas en sus bolsillos."
@@ -434,6 +438,62 @@ function EsteMes({ datos }: { datos: MesConPlan }) {
         </span>
       </div>
       {ocio.aviso && <p className="aviso" role="status">{ocio.aviso}</p>}
+      <MeLoGane datos={datos} />
+    </div>
+  );
+}
+
+/** "2026-12" → "2026-11" */
+function mesAnterior(mes: string): string {
+  const [anio, numero] = mes.split("-").map(Number);
+  return numero === 1 ? `${anio - 1}-12` : `${anio}-${String(numero - 1).padStart(2, "0")}`;
+}
+
+/**
+ * v2 (D-33): «Me lo gané», la recompensa por controlar el ocio. Celebra lo que ganó el mes
+ * pasado, muestra la racha de meses y la meta (un gusto grande) para motivar a seguir.
+ * El bolsillo se crea al cerrar el primer mes en que sobró ocio.
+ */
+export function MeLoGane({ datos }: { datos: MesConPlan }) {
+  const m = datos.me_lo_gane;
+  const anterior = formatearMes(mesAnterior(datos.mes), true);
+  // Sin bolsillo todavía basta la línea de «Para disfrutar» («Lo que no gaste irá a «Me lo gané»»).
+  if (m.id_bolsillo === null || m.valor === null) return null;
+  return (
+    <div className="me-lo-gane">
+      <div className="me-lo-gane-encabezado">
+        <span className="cifra-titulo">🏆 Me lo gané<Ayuda explicacion={EXPLICACION.me_lo_gane} /></span>
+        <span className="cifra-valor">{formatearDinero(m.valor)}</span>
+      </div>
+      {m.ganado_mes_anterior !== "0.00" && (
+        <p className="celebracion">
+          ¡En {anterior} se ganó {formatearDinero(m.ganado_mes_anterior)} por controlar su ocio!
+        </p>
+      )}
+      {m.cubierto_mes_anterior !== "0.00" && (
+        <p className="ayuda">
+          En {anterior} se pasó del ocio: de aquí se cubrieron {formatearDinero(m.cubierto_mes_anterior)}.
+        </p>
+      )}
+      {m.racha >= 2 && <p className="ayuda">🔥 {m.racha} meses seguidos controlando su ocio. ¡Siga así!</p>}
+      {m.objetivo !== null && m.progreso_porcentaje !== null ? (
+        <div className="progreso">
+          <div className="barra" role="progressbar" aria-label="Meta de «Me lo gané»"
+               aria-valuenow={Math.min(100, Number(m.progreso_porcentaje))} aria-valuemin={0} aria-valuemax={100}>
+            <div className="relleno" style={{ width: `${Math.min(100, Number(m.progreso_porcentaje))}%` }} />
+          </div>
+          <span className="ayuda">
+            {formatearPorcentaje(m.progreso_porcentaje)} de su meta de {formatearDinero(m.objetivo)}
+            {esNegativo(restarDinero(m.valor, m.objetivo)) &&
+              ` · le faltan ${formatearDinero(restarDinero(m.objetivo, m.valor))}`}
+          </span>
+        </div>
+      ) : (
+        <p className="ayuda">
+          ¿Para qué lo guarda? Póngale una meta (unas vacaciones, una bicicleta…) con «Editar» en{" "}
+          <Link to="/bolsillos" className="enlace-pantalla">Bolsillos →</Link>
+        </p>
+      )}
     </div>
   );
 }

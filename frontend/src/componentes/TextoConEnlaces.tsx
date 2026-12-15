@@ -5,7 +5,7 @@
 // los textos dicen «Haga clic en «Planes»...»: quien no conoce los enlaces sabe qué hacer.
 //
 // Sirve también para los avisos que llegan de la API: el texto no cambia, solo se
-// muestra con enlaces. Un nombre que no es una pantalla («Repartir», «Gustos») queda igual.
+// muestra con enlaces. Un nombre que no es una pantalla («Repartir», «Me lo gané») queda igual.
 import { Link } from "react-router";
 
 const PANTALLAS: Record<string, string> = {

@@ -290,7 +290,7 @@ export interface MesConPlan {
   apartados: { id_bolsillo: number; nombre: string; aporte_mensual: Dinero; monto: Dinero }[];   // D-29
   ocio: {
     asignado: Dinero;
-    deuda_anterior: Dinero;   // lo que se pasó el mes anterior y Gustos no cubrió
+    deuda_anterior: Dinero;   // lo que se pasó el mes anterior y «Me lo gané» no cubrió
     tomado: Dinero;           // D-32: lo que se pasó de aquí a bolsillos
     limite: Dinero;
     gastado: Dinero;
@@ -298,7 +298,16 @@ export interface MesConPlan {
     porcentaje_usado: Porcentaje | null;
     aviso: string | null;
   };
-  gustos: Dinero | null;  // valor del bolsillo Gustos (null si no existe)
+  gustos: Dinero | null;  // valor del bolsillo «Me lo gané» (antes Gustos; null si no existe)
+  me_lo_gane: {           // D-33: la recompensa por controlar el ocio
+    id_bolsillo: number | null;
+    valor: Dinero | null;
+    objetivo: Dinero | null;            // su meta, si tiene
+    progreso_porcentaje: Porcentaje | null;
+    ganado_mes_anterior: Dinero;        // lo que sobró del ocio el mes pasado
+    cubierto_mes_anterior: Dinero;      // lo que cubrió porque el mes pasado se pasó
+    racha: number;                      // meses seguidos en que sobró ocio
+  };
   sin_asignar: Dinero;    // D-32: libre que no es del presupuesto del mes (puede ser negativo)
 }
 

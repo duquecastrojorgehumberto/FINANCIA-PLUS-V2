@@ -138,7 +138,7 @@ export const EXPLICACION_NATURALEZA: Record<Naturaleza, Explicacion> = {
     titulo: "Ocio",
     texto:
       "Dinero para gustos, con un límite en el mes. La aplicación le avisa cuando va por el 80 %. Lo que sobre " +
-      "pasa al bolsillo Gustos.",
+      "pasa al bolsillo «Me lo gané», su recompensa para un gusto grande.",
   },
   RESERVA: {
     titulo: "Reserva",
@@ -183,16 +183,25 @@ export const EXPLICACION: Record<string, Explicacion> = {
     texto:
       "El dinero para el sustento del día a día: los gastos fijos y básicos que sí o sí tiene cada mes. Es lo que " +
       "su plan repartió este mes para eso, menos lo que ya gastó. Ya tiene descontados los aportes fijos a sus " +
-      "bolsillos (por ejemplo, el de la moto).",
+      "bolsillos (por ejemplo, el de la moto) y lo que pasó de aquí a un bolsillo. Lo que sobre al terminar el " +
+      "mes pasa a «Sin asignar».",
     ejemplos: ["arriendo", "servicios", "comida", "transporte"],
   },
   queda_ocio: {
     titulo: "Para disfrutar (Ocio)",
     texto:
       "El dinero para lo que no necesita pero le da gusto y bienestar: también se trabaja para eso. Lo que sobre " +
-      "al terminar el mes pasa al bolsillo Gustos. Si se pasa, el exceso se cubre primero con Gustos y lo que " +
+      "al terminar el mes pasa al bolsillo «Me lo gané». Si se pasa, el exceso se cubre primero con «Me lo gané» y lo que " +
       "falte se descuenta del ocio del mes siguiente.",
     ejemplos: ["salidas", "antojos", "planes con amigos", "hobbies"],
+  },
+  me_lo_gane: {
+    titulo: "Me lo gané",
+    texto:
+      "Su recompensa por controlar el ocio. Lo que no gasta en «Para disfrutar» no se pierde ni se gasta el mes " +
+      "siguiente: se guarda aquí, mes a mes. Así, gastar menos en lo que no le hace bien se convierte en algo que " +
+      "quiere de verdad. Póngale una meta y véala crecer. Si un mes se pasa del ocio, de aquí se cubre primero.",
+    ejemplos: ["unas vacaciones", "una bicicleta", "una cena especial", "un concierto"],
   },
   reservas_mes: {
     titulo: "Guardado con propósito (Reservas)",
@@ -204,9 +213,9 @@ export const EXPLICACION: Record<string, Explicacion> = {
   va_a: {
     titulo: "Va a",
     texto:
-      "Dónde queda cada parte del ingreso. «Para gastar»: queda libre en su cuenta para los gastos del mes " +
-      "(necesidades u ocio). «Bolsillo»: se aparta para esa meta; sigue en su cuenta, pero ya no cuenta como " +
-      "disponible.",
+      "Para qué queda cada parte del ingreso. «Para gastar»: es para los gastos del mes (para vivir o para " +
+      "disfrutar). «Bolsillo»: se aparta para esa meta. En los dos casos el dinero sigue en la misma cuenta; " +
+      "lo del bolsillo ya no cuenta como «Libre para gastar».",
   },
   bolsillo: {
     titulo: "Bolsillo",

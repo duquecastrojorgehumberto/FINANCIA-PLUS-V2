@@ -62,7 +62,7 @@ class Escenario(Mundo):
         return self.servicio.mes_actual(self.u, hoy)
 
     def gustos(self) -> Decimal | None:
-        return next((b.valor_actual for b in self.bolsillos.listar(self.u) if b.bolsillo.nombre == "Gustos"), None)
+        return next((b.valor_actual for b in self.bolsillos.listar(self.u) if b.bolsillo.nombre == "Me lo gané"), None)
 
     def cierres(self) -> list[dict]:
         return self.con.execute("SELECT * FROM cierre_ocio WHERE id_usuario = %s ORDER BY mes", (self.u,)).fetchall()
@@ -185,7 +185,7 @@ def test_un_mes_se_cierra_una_sola_vez(e):
 
 
 def test_el_exceso_se_cubre_con_gustos_y_lo_que_falta_pasa_al_mes_siguiente(e):
-    e.bolsillos.crear(e.u, DatosBolsillo("Gustos"), Decimal("50000"))
+    e.bolsillos.crear(e.u, DatosBolsillo("Me lo gané"), Decimal("50000"))
     e.ingreso()
     e.gasto("700000", e.entretenimiento)          # se pasa por 100.000
     e.ingreso(fecha=date(2026, 12, 2))            # ocio de diciembre: 600.000
@@ -410,3 +410,42 @@ def test_sin_negativo_no_hay_nada_que_corregir(e):
     e.ingreso()
     with pytest.raises(ErrorNegocio, match="No hay nada que corregir"):
         e.servicio.corregir_sin_asignar(e.u, "NECESIDAD", _un_bolsillo(e), Decimal("1000"), NOVIEMBRE)
+
+
+# =====================================================================
+# D-33. «Me lo gané»: lo ganado el mes pasado, la racha y la meta
+# =====================================================================
+
+def test_lo_que_sobra_crea_me_lo_gane_y_se_celebra(e):
+    e.ingreso()
+    e.gasto("450000", e.salidas)                  # sobran 150.000 de ocio
+    datos = e.mes(DICIEMBRE).datos_publicos()["me_lo_gane"]
+    assert (datos["valor"], datos["ganado_mes_anterior"], datos["cubierto_mes_anterior"], datos["racha"]) == (
+        "150000.00", "150000.00", "0.00", 1)
+    nombre = next(b.bolsillo for b in e.bolsillos.listar(e.u) if b.bolsillo.id_bolsillo == datos["id_bolsillo"])
+    assert (nombre.nombre, nombre.descripcion) == ("Me lo gané",
+                                                   "Lo que no gastó en ocio: su recompensa para un gusto grande.")
+
+
+def test_la_racha_cuenta_meses_seguidos_con_sobrante(e):
+    e.ingreso()                                   # noviembre: sobra
+    e.ingreso(fecha=date(2026, 12, 2))            # diciembre: sobra
+    assert e.mes(date(2027, 1, 5)).racha == 2
+    e.ingreso(fecha=date(2027, 1, 6))
+    e.gasto("700000", e.entretenimiento, fecha=date(2027, 1, 7))   # enero: se pasa
+    febrero = e.mes(date(2027, 2, 5))
+    assert (febrero.racha, febrero.ganado_mes_anterior, febrero.cubierto_mes_anterior) == (
+        0, Decimal("0"), Decimal("100000.00"))
+
+
+def test_sin_cierres_no_hay_racha_ni_me_lo_gane(e):
+    e.ingreso()
+    datos = e.mes().datos_publicos()["me_lo_gane"]
+    assert (datos["id_bolsillo"], datos["valor"], datos["racha"]) == (None, None, 0)
+
+
+def test_la_meta_de_me_lo_gane(e):
+    from app.servicios.bolsillos import DatosBolsillo as Datos
+    e.bolsillos.crear(e.u, Datos("Me lo gané", monto_objetivo=Decimal("2000000")), Decimal("500000"))
+    datos = e.mes().datos_publicos()["me_lo_gane"]
+    assert (datos["valor"], datos["objetivo"], datos["progreso_porcentaje"]) == ("500000.00", "2000000.00", "25.00")

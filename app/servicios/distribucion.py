@@ -33,6 +33,12 @@ Dinero que se pasa del presupuesto a un bolsillo (D-32)
   dónde salió (para vivir o para disfrutar, anotado contra el bolsillo que lo
   recibió) o devolverlo desde un bolsillo. La aplicación no lo adivina.
 
+«Me lo gané» (D-33)
+  El bolsillo de lo que sobra del ocio se llamaba «Gustos»; ahora es «Me lo
+  gané» (migración 0011): una recompensa por controlar el ocio, para un gusto
+  grande. Inicio muestra lo que ganó el mes pasado (o lo que cubrió si se pasó),
+  la racha de meses seguidos en que le sobró ocio y, si tiene, su meta.
+
 Aporte mensual fijo (D-29)
   Un bolsillo puede tener un aporte mensual (Moto: 125.000). Sale de lo
   repartido a necesidades: durante el mes se descuenta de lo que queda para
@@ -58,7 +64,8 @@ from app.servicios.validaciones import validar_dinero
 
 CERO = Decimal("0")
 AVISO_OCIO = Decimal("80")   # D-28: aviso al usar el 80 % del ocio
-NOMBRE_GUSTOS = "Gustos"
+NOMBRE_GUSTOS = "Me lo gané"   # D-33 (antes «Gustos», D-28)
+DESCRIPCION_GUSTOS = "Lo que no gastó en ocio: su recompensa para un gusto grande."
 ORIGENES = ("SIN_ASIGNAR", "NECESIDAD", "OCIO")   # D-32: de dónde sale lo que se agrega a un bolsillo
 
 
@@ -108,6 +115,13 @@ class EstadoMes:
     apartados: tuple[Apartado, ...] = ()   # D-29: aportes mensuales fijos
     necesidades_tomado: Decimal = CERO     # D-32: pasado a bolsillos desde «Para vivir»
     ocio_tomado: Decimal = CERO            # D-32: pasado a bolsillos desde «Para disfrutar»
+    # D-33: «Me lo gané»
+    gustos_id: int | None = None
+    gustos_objetivo: Decimal | None = None         # su meta (vacaciones, bicicleta...), si tiene
+    gustos_progreso: Decimal | None = None         # % de la meta (lo calcula el bolsillo, RN-48)
+    ganado_mes_anterior: Decimal = CERO            # lo que sobró del ocio el mes pasado
+    cubierto_mes_anterior: Decimal = CERO          # lo que cubrió porque el mes pasado se pasó
+    racha: int = 0                                 # meses cerrados seguidos en que sobró ocio
 
     def total_apartado(self) -> Decimal:
         return sum((a.monto for a in self.apartados), CERO)
@@ -161,6 +175,15 @@ class EstadoMes:
                 "aviso": self.aviso_ocio(),
             },
             "gustos": _texto(self.gustos) if self.gustos is not None else None,
+            "me_lo_gane": {
+                "id_bolsillo": self.gustos_id,
+                "valor": _texto(self.gustos) if self.gustos is not None else None,
+                "objetivo": _texto(self.gustos_objetivo) if self.gustos_objetivo is not None else None,
+                "progreso_porcentaje": _texto(self.gustos_progreso) if self.gustos_progreso is not None else None,
+                "ganado_mes_anterior": _texto(self.ganado_mes_anterior),
+                "cubierto_mes_anterior": _texto(self.cubierto_mes_anterior),
+                "racha": self.racha,
+            },
         }
 
 
@@ -182,6 +205,12 @@ class DistribucionServicio:
             gastado = self.distribucion.gastado_por_naturaleza(id_usuario, mes, mes_siguiente(mes))
             tomado = self.distribucion.tomado_por_naturaleza(id_usuario, mes)
             id_gustos = self.bolsillos.buscar_activo_por_nombre(id_usuario, NOMBRE_GUSTOS)
+            gustos = self.bolsillos.obtener_con_valor(id_usuario, id_gustos) if id_gustos else None
+            racha = 0
+            for sobrante in self.distribucion.sobrantes_recientes(id_usuario):
+                if sobrante <= 0:
+                    break
+                racha += 1
         return EstadoMes(
             mes=mes,
             tiene_plan=self.planes.obtener_en_uso(id_usuario) is not None,
@@ -191,10 +220,16 @@ class DistribucionServicio:
             ocio_asignado=repartido.get("OCIO", CERO),
             ocio_deuda_anterior=cierre_anterior["deuda_siguiente"] if cierre_anterior else CERO,
             ocio_gastado=gastado.get("OCIO", CERO),
-            gustos=self._valor(id_usuario, id_gustos) if id_gustos else None,
+            gustos=gustos.valor_total() if gustos else None,
             apartados=tuple(self._planear_apartados(id_usuario, repartido.get("NECESIDAD", CERO))),
             necesidades_tomado=tomado.get("NECESIDAD", CERO),
             ocio_tomado=tomado.get("OCIO", CERO),
+            gustos_id=id_gustos,
+            gustos_objetivo=gustos.bolsillo.monto_objetivo if gustos else None,
+            gustos_progreso=gustos.progreso_porcentaje() if gustos else None,
+            ganado_mes_anterior=cierre_anterior["sobrante_a_gustos"] if cierre_anterior else CERO,
+            cubierto_mes_anterior=cierre_anterior["cubierto_por_gustos"] if cierre_anterior else CERO,
+            racha=racha,
         )
 
     def sin_asignar(self, id_usuario: int, hoy: date) -> Decimal:
@@ -302,7 +337,7 @@ class DistribucionServicio:
             sobrante = disponible
             if id_gustos is None:
                 id_gustos = self.bolsillos.insertar(id_usuario, NOMBRE_GUSTOS,
-                                                    "Lo que sobra del ocio de cada mes.", None, None).id_bolsillo
+                                                    DESCRIPCION_GUSTOS, None, None).id_bolsillo
                 self.bolsillos.insertar_valor(id_usuario, id_gustos, CERO)
             self.plata.mover(id_usuario, id_gustos, sobrante)
         elif disponible < 0:

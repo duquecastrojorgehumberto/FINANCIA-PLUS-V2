@@ -12,6 +12,8 @@ function mes(cambios: Partial<MesConPlan>): MesConPlan {
     ocio: { asignado: "600000.00", deuda_anterior: "0.00", tomado: "0.00", limite: "600000.00", gastado: "0.00",
             queda: "600000.00", porcentaje_usado: "0.0", aviso: null },
     gustos: null, sin_asignar: "100000.00",
+    me_lo_gane: { id_bolsillo: null, valor: null, objetivo: null, progreso_porcentaje: null,
+                  ganado_mes_anterior: "0.00", cubierto_mes_anterior: "0.00", racha: 0 },
     ...cambios,
   };
 }

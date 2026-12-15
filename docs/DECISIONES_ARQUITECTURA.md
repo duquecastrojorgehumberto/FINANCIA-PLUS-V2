@@ -41,6 +41,7 @@ nacieron como propuesta llevan la nota "Confirmada". Ya no hay decisiones abiert
 | D-30 | «Aplicar mi plan» se elige en cada ingreso; la categoría solo lo sugiere (reabre D-24) | Tomada (14/12/2026) |
 | D-31 | En los formularios, la subcategoría es obligatoria si la principal tiene; «Sueldo» pasa a «Sueldo mensual» | Tomada (14/12/2026) |
 | D-32 | «Agregar dinero» a un bolsillo dice de dónde sale: sin asignar, para vivir o para disfrutar (amplía D-26) | Tomada (14/12/2026) |
+| D-33 | El bolsillo «Gustos» pasa a llamarse «Me lo gané»: recompensa con celebración, racha y meta (amplía D-28) | Tomada (14/12/2026) |
 
 ---
 
@@ -332,3 +333,18 @@ aplicación no adivina de dónde salió. En Inicio, el botón «Corregir» deja 
 de «Para disfrutar» de este mes (se anota en `aporte_presupuesto` contra el bolsillo que lo recibió; el
 bolsillo no cambia) o se devuelve desde un bolsillo. Nunca más de lo que falta
 (`POST /api/distribucion/corregir-sin-asignar`). No necesitó otra migración.
+
+## D-33. «Me lo gané» en vez de «Gustos» *(14/12/2026; amplía D-28)*
+**Problema.** Lo que sobra del ocio iba a un bolsillo «Gustos» que no decía por qué existe. El riesgo es que
+el usuario sienta que «lo que no gastó este mes lo gasta el siguiente» y no gane nada por controlar el ocio
+(por ejemplo, si el ocio incluye malos hábitos).
+**Decisión.** Presentarlo como una **recompensa**: el bolsillo se llama «Me lo gané» y es para un gusto
+grande que de verdad quiere (unas vacaciones, una bicicleta). Ver el progreso hacia algo deseado refuerza el
+hábito más que «no gastar». En Inicio se muestra:
+- lo que ganó el mes pasado («¡En noviembre se ganó $ 150.000 por controlar su ocio!»), o lo que cubrió si se pasó;
+- la racha: meses cerrados seguidos en que sobró ocio;
+- su meta con barra de progreso, o una invitación a ponerle una.
+**Cómo quedó (migración 0011).** Renombra los bolsillos activos «Gustos» a «Me lo gané» (si el usuario no
+tiene ya uno con ese nombre) y cambia la descripción que puso la aplicación. Las reglas de D-28 no cambian.
+Las columnas `cierre_ocio.sobrante_a_gustos` y el campo `gustos` de la API conservan su nombre; la API
+agrega `me_lo_gane` (valor, meta, progreso, ganado y cubierto el mes anterior, racha).

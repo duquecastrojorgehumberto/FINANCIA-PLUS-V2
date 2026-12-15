@@ -20,8 +20,8 @@ describe("TextoConEnlaces", () => {
   });
 
   it("lo que no es una pantalla queda como texto", () => {
-    mostrar("Marque «Repartir» y lo que sobre pasa al bolsillo «Gustos».");
+    mostrar("Marque «Repartir» y lo que sobre pasa al bolsillo «Me lo gané».");
     expect(screen.queryByRole("link")).toBeNull();
-    expect(screen.getByText(/Marque/).textContent).toBe("Marque «Repartir» y lo que sobre pasa al bolsillo «Gustos».");
+    expect(screen.getByText(/Marque/).textContent).toBe("Marque «Repartir» y lo que sobre pasa al bolsillo «Me lo gané».");
   });
 });

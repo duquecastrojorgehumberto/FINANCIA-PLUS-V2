@@ -86,6 +86,20 @@ class DistribucionRepositorio:
             (id_usuario,),
         ).fetchone()
 
+    def sobrantes_recientes(self, id_usuario: int, limite: int = 120) -> list[Decimal]:
+        """v2 (D-33): lo que sobró del ocio en cada mes cerrado, del más reciente al más antiguo."""
+        filas = self.con.execute(
+            """
+            SELECT sobrante_a_gustos
+              FROM cierre_ocio
+             WHERE id_usuario = %s
+             ORDER BY mes DESC
+             LIMIT %s
+            """,
+            (id_usuario, limite),
+        ).fetchall()
+        return [f["sobrante_a_gustos"] for f in filas]
+
     def cierre_de(self, id_usuario: int, mes: date) -> dict | None:
         return self.con.execute(
             """
