@@ -24,8 +24,10 @@ import {
   reactivarMovimiento,
   registrarMovimiento,
 } from "../api/movimientos";
+import { listarBolsillos } from "../api/bolsillos";
 import { listarPlanes } from "../api/planes";
 import type {
+  Bolsillo,
   Cuenta,
   EstadoMovimiento,
   FiltroHistorial,
@@ -39,7 +41,7 @@ import { Ayuda } from "../componentes/Ayuda";
 import { CampoDinero } from "../componentes/CampoDinero";
 import { TextoConEnlaces } from "../componentes/TextoConEnlaces";
 import { SelectorCategoria } from "../componentes/SelectorCategoria";
-import { ramasUtilizables } from "../util/categorias";
+import { bolsillosParaPagar, naturalezaDeCategoria, ramasUtilizables } from "../util/categorias";
 import { CAMPOS_MOVIMIENTO, EXPLICACION, explicacionDePorcion } from "../util/explicaciones";
 import { dineroParaCampo, dineroParaEnviar, esDineroValido, formatearDinero, formatearFecha, formatearPorcentaje, hoy } from "../util/formato";
 import { accionesPermitidas, avisoDeFecha, montoConSigno, NOMBRES_TIPO_MOVIMIENTO, nombreTipo } from "../util/movimientos";
@@ -53,6 +55,7 @@ interface Catalogos {
   cuentas: Cuenta[];   // también las archivadas (para filtrar el historial)
   categorias: { INGRESO: RamaCategoria[]; EGRESO: RamaCategoria[] };   // también las desactivadas
   plan: Plan | null;   // v2 (D-30): el plan en uso, para explicar cómo se reparte un ingreso
+  bolsillos: Bolsillo[];   // v2 (D-35): los activos, para pagar un gasto con uno de ellos
 }
 
 // v2 (rediseño, fase 3): el formulario de registrar está siempre abierto arriba; ya no hay modo "cerrado".
@@ -72,9 +75,10 @@ export function Movimientos() {
   const [resultado, setResultado] = useState<RespuestaMovimiento | null>(null);   // v2: reparto de la última acción
 
   useEffect(() => {
-    Promise.all([listarCuentas(true), listarCategorias("INGRESO", true), listarCategorias("EGRESO", true), listarPlanes()])
-      .then(([cuentas, ingreso, egreso, planes]) => setCatalogos({
-        cuentas, categorias: { INGRESO: ingreso, EGRESO: egreso }, plan: planes.find((p) => p.en_uso) ?? null,
+    Promise.all([listarCuentas(true), listarCategorias("INGRESO", true), listarCategorias("EGRESO", true), listarPlanes(),
+                 listarBolsillos()])
+      .then(([cuentas, ingreso, egreso, planes, bolsillos]) => setCatalogos({
+        cuentas, categorias: { INGRESO: ingreso, EGRESO: egreso }, plan: planes.find((p) => p.en_uso) ?? null, bolsillos,
       }))
       .catch((e: unknown) => setError(mensajeDe(e)));
   }, []);
@@ -223,6 +227,7 @@ function FilaMovimiento({ movimiento: m, ocupado, alCorregir, alCambiarEstado }:
         <span className="ayuda">
           {formatearFecha(m.fecha)} · {nombreTipo(m)}
           {m.nombre_categoria && m.descripcion ? ` · ${m.nombre_categoria}` : ""} · {cuentas}
+          {m.nombre_bolsillo ? ` · del bolsillo «${m.nombre_bolsillo}»` : ""}
         </span>
       </div>
       <span className={`movimiento-monto ${claseMonto}`}>{signo}</span>
@@ -398,6 +403,78 @@ function ResultadoReparto({ respuesta, alCerrar }: { respuesta: RespuestaMovimie
 }
 
 // ---------------------------------------------------------------------------
+// v2 (D-35): «¿De dónde sale este dinero?» en un gasto
+// ---------------------------------------------------------------------------
+
+interface PropiedadesOrigen {
+  movimiento: Movimiento | null;
+  bolsillos: Bolsillo[];
+  conBolsillo: boolean;
+  idBolsillo: number | "";
+  alElegirOrigen: (conBolsillo: boolean) => void;
+  alElegirBolsillo: (id: number | "") => void;
+}
+
+/**
+ * De su presupuesto del mes (cuenta en «Para vivir» o «Para disfrutar», según la categoría)
+ * o de un bolsillo (el bolsillo baja y no cuenta en el presupuesto). Al corregir no se cambia:
+ * se muestra de dónde salió.
+ */
+function OrigenDelGasto({ movimiento, bolsillos, conBolsillo, idBolsillo, alElegirOrigen, alElegirBolsillo }: PropiedadesOrigen) {
+  if (movimiento !== null) {
+    return (
+      <p className="ayuda">
+        {movimiento.id_bolsillo != null
+          ? <>Este gasto salió del bolsillo <strong>«{movimiento.nombre_bolsillo}»</strong>.</>
+          : <>Este gasto salió de su presupuesto del mes.</>}
+        {" "}Eso no se cambia al corregir: si se equivocó, anúlelo y regístrelo de nuevo.
+      </p>
+    );
+  }
+  const disponibles = bolsillosParaPagar(bolsillos);
+  return (
+    <fieldset className="origenes">
+      <legend>¿De dónde sale este dinero?</legend>
+      <label className="opcion-origen">
+        <input type="radio" name="origen-gasto" checked={!conBolsillo} onChange={() => alElegirOrigen(false)} />
+        <span className="texto-origen">
+          <strong>De mi presupuesto del mes</strong>
+          <span className="ayuda">
+            Los gastos de cada mes. Se descuenta de «Para vivir» o de «Para disfrutar», según la categoría.
+          </span>
+        </span>
+      </label>
+      <label className={`opcion-origen${disponibles.length === 0 ? " sin-dinero" : ""}`}>
+        <input type="radio" name="origen-gasto" checked={conBolsillo} disabled={disponibles.length === 0}
+               onChange={() => alElegirOrigen(true)} />
+        <span className="texto-origen">
+          <strong>De un bolsillo</strong>
+          <span className="ayuda">
+            {disponibles.length === 0
+              ? "No tiene bolsillos con dinero."
+              : "Lo que venía ahorrando: una matrícula, una reparación, una enfermedad. El bolsillo baja y no toca su presupuesto del mes."}
+          </span>
+        </span>
+      </label>
+      {conBolsillo && disponibles.length > 0 && (
+        <label className="campo-bolsillo">
+          Bolsillo
+          <select aria-label="Bolsillo" value={idBolsillo} required
+                  onChange={(e) => alElegirBolsillo(e.target.value === "" ? "" : Number(e.target.value))}>
+            <option value="">Elija un bolsillo</option>
+            {disponibles.map((b) => (
+              <option key={b.id_bolsillo} value={b.id_bolsillo}>
+                {b.nombre} — tiene {formatearDinero(b.valor_actual)}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+    </fieldset>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // v2 (D-30): «Aplicar mi plan de distribución» en un ingreso
 // ---------------------------------------------------------------------------
 
@@ -468,6 +545,9 @@ function FormularioMovimiento({ movimiento, tipoInicial, cuentaInicial, catalogo
   const [fecha, setFecha] = useState(movimiento?.fecha ?? hoy());
   const [descripcion, setDescripcion] = useState(movimiento?.descripcion ?? "");
   const [aplicarPlan, setAplicarPlan] = useState(movimiento?.aplicar_plan ?? false);   // v2 (D-30)
+  // v2 (D-35): de dónde sale el dinero de un gasto. "" = de su presupuesto del mes.
+  const [idBolsillo, setIdBolsillo] = useState<number | "">(movimiento?.id_bolsillo ?? "");
+  const [conBolsillo, setConBolsillo] = useState(movimiento?.id_bolsillo != null);
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const formularioRef = useRef<HTMLFormElement>(null);
@@ -488,6 +568,10 @@ function FormularioMovimiento({ movimiento, tipoInicial, cuentaInicial, catalogo
   function elegirCategoria(id: number | "") {
     setIdCategoria(id);
     if (tipo === "INGRESO" && id !== "") setAplicarPlan(categoriaSeReparte(catalogos.categorias.INGRESO, id));
+    // v2 (D-35): una categoría «No cuenta» suele pagarse con un bolsillo; se sugiere (se puede cambiar).
+    if (tipo === "EGRESO" && id !== "" && movimiento === null) {
+      setConBolsillo(naturalezaDeCategoria(catalogos.categorias.EGRESO, id) === "NINGUNA");
+    }
   }
 
   async function enviar(evento: FormEvent) {
@@ -497,10 +581,15 @@ function FormularioMovimiento({ movimiento, tipoInicial, cuentaInicial, catalogo
       return;
     }
     if (idCuenta === "" || idCategoria === "") return;   // el navegador ya lo exige (required)
+    if (tipo === "EGRESO" && conBolsillo && idBolsillo === "") {
+      setError("Elija el bolsillo del que sale el dinero.");
+      return;
+    }
     setError(null);
     setEnviando(true);   // evita el doble envío
+    const bolsillo = tipo === "EGRESO" && conBolsillo && idBolsillo !== "" ? idBolsillo : null;
     const datos = { id_cuenta: idCuenta, id_categoria: idCategoria, monto: dineroParaEnviar(monto), fecha, descripcion,
-                    ...(tipo === "INGRESO" ? { aplicar_plan: aplicarPlan } : {}) };
+                    ...(tipo === "INGRESO" ? { aplicar_plan: aplicarPlan } : { id_bolsillo: bolsillo }) };
     try {
       await alGuardar(movimiento
         ? await corregirMovimiento(movimiento.id_movimiento, datos)
@@ -546,7 +635,15 @@ function FormularioMovimiento({ movimiento, tipoInicial, cuentaInicial, catalogo
         </label>
         <SelectorCategoria etiqueta="Categoría" ramas={ramas} valor={idCategoria} alCambiar={elegirCategoria}
                            explicacion={CAMPOS_MOVIMIENTO[tipo].categoria} />
-        <CampoDinero etiqueta="Monto" valor={monto} alCambiar={setMonto} explicacion={CAMPOS_MOVIMIENTO[tipo].monto} />
+        {movimiento?.id_bolsillo != null ? (
+          <p className="campo-fijo">
+            <span>Monto</span>
+            <strong>{formatearDinero(movimiento.monto)}</strong>
+            <span className="ayuda">No se cambia: salió de un bolsillo. Si se equivocó, anule este gasto (el dinero vuelve al bolsillo) y regístrelo de nuevo.</span>
+          </p>
+        ) : (
+          <CampoDinero etiqueta="Monto" valor={monto} alCambiar={setMonto} explicacion={CAMPOS_MOVIMIENTO[tipo].monto} />
+        )}
         <label>
           Fecha
           <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} required />
@@ -559,6 +656,10 @@ function FormularioMovimiento({ movimiento, tipoInicial, cuentaInicial, catalogo
       </div>
       {tipo === "INGRESO" && (
         <CasillaPlan plan={catalogos.plan} marcada={aplicarPlan} alCambiar={setAplicarPlan} />
+      )}
+      {tipo === "EGRESO" && (
+        <OrigenDelGasto movimiento={movimiento} bolsillos={catalogos.bolsillos} conBolsillo={conBolsillo}
+                        idBolsillo={idBolsillo} alElegirOrigen={setConBolsillo} alElegirBolsillo={setIdBolsillo} />
       )}
       {movimiento && <p className="ayuda">El tipo no se puede cambiar. Si se equivocó de tipo, anule este y registre otro.</p>}
       {error && <p className="mensaje-error" role="alert">{error}</p>}

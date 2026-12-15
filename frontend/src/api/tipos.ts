@@ -134,6 +134,8 @@ export interface Movimiento {
   nombre_categoria: string | null;
   id_transferencia: number | null;        // en un EGRESO: es un cargo de esa transferencia (RN-34)
   aplicar_plan: boolean;                  // v2 (D-30): solo INGRESO; true = se reparte con el plan en uso
+  id_bolsillo: number | null;             // v2 (D-35): solo EGRESO; el bolsillo con el que se pagó
+  nombre_bolsillo: string | null;
   creado_en: string;
   actualizado_en: string;
 }
@@ -146,6 +148,7 @@ export interface DatosMovimiento {
   fecha: string;
   descripcion: string;
   aplicar_plan?: boolean;   // v2 (D-30): solo ingresos. Sin enviarlo, decide la categoría
+  id_bolsillo?: number | null;   // v2 (D-35): solo egresos. null = sale del presupuesto del mes
 }
 
 /** Filtros opcionales del historial (RF-14). */

@@ -30,6 +30,7 @@ class MovimientoRepositorio:
             actualizado_en=fila["actualizado_en"],
             # v2 (D-30). .get(): algunas consultas viejas no la leen; ahí no se usa.
             aplicar_plan=fila.get("aplicar_plan", False),
+            id_bolsillo=fila.get("id_bolsillo"),   # v2 (D-35)
         )
 
     @classmethod
@@ -39,6 +40,7 @@ class MovimientoRepositorio:
             nombre_cuenta=fila["nombre_cuenta"],
             nombre_cuenta_destino=fila["nombre_cuenta_destino"],
             nombre_categoria=fila["nombre_categoria"],
+            nombre_bolsillo=fila.get("nombre_bolsillo"),
         )
 
     # ------------------------------------------------------------------
@@ -69,10 +71,11 @@ class MovimientoRepositorio:
             """
             SELECT m.id_movimiento, m.id_usuario, m.tipo, m.id_cuenta, m.id_cuenta_destino,
                    m.id_categoria, m.id_transferencia, m.monto, m.fecha, m.descripcion,
-                   m.estado, m.creado_en, m.actualizado_en, m.aplicar_plan,
+                   m.estado, m.creado_en, m.actualizado_en, m.aplicar_plan, m.id_bolsillo,
                    c.nombre   AS nombre_cuenta,
                    d.nombre   AS nombre_cuenta_destino,
-                   cat.nombre AS nombre_categoria
+                   cat.nombre AS nombre_categoria,
+                   b.nombre   AS nombre_bolsillo
               FROM movimiento m
               JOIN cuenta c
                 ON c.id_usuario = m.id_usuario AND c.id_cuenta = m.id_cuenta
@@ -80,6 +83,8 @@ class MovimientoRepositorio:
                 ON d.id_usuario = m.id_usuario AND d.id_cuenta = m.id_cuenta_destino
               LEFT JOIN categoria cat
                 ON cat.id_usuario = m.id_usuario AND cat.id_categoria = m.id_categoria
+              LEFT JOIN bolsillo b
+                ON b.id_usuario = m.id_usuario AND b.id_bolsillo = m.id_bolsillo
              WHERE m.id_usuario = %(id_usuario)s
                AND (%(id_movimiento)s::bigint IS NULL OR m.id_movimiento = %(id_movimiento)s)
                AND (%(id_transferencia)s::bigint IS NULL OR m.id_transferencia = %(id_transferencia)s)
@@ -115,7 +120,7 @@ class MovimientoRepositorio:
             """
             SELECT id_movimiento, id_usuario, tipo, id_cuenta, id_cuenta_destino, id_categoria,
                    id_transferencia, monto, fecha, descripcion, estado, creado_en, actualizado_en,
-                   aplicar_plan
+                   aplicar_plan, id_bolsillo
               FROM movimiento
              WHERE id_usuario = %s
                AND id_movimiento = %s
@@ -131,17 +136,20 @@ class MovimientoRepositorio:
 
     def insertar_ingreso_o_egreso(self, id_usuario: int, tipo: TipoMovimiento, id_cuenta: int,
                                   id_categoria: int, monto: Decimal, fecha: date,
-                                  descripcion: str | None, aplicar_plan: bool = False) -> Movimiento:
+                                  descripcion: str | None, aplicar_plan: bool = False,
+                                  id_bolsillo: int | None = None) -> Movimiento:
+        """v2 (D-35): id_bolsillo = el bolsillo con el que se paga el egreso (None = el presupuesto)."""
         fila = self.con.execute(
             """
             INSERT INTO movimiento (id_usuario, tipo, id_cuenta, id_categoria, monto, fecha, descripcion,
-                                    aplicar_plan)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                                    aplicar_plan, id_bolsillo)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
             RETURNING id_movimiento, id_usuario, tipo, id_cuenta, id_cuenta_destino, id_categoria,
                       id_transferencia, monto, fecha, descripcion, estado, creado_en, actualizado_en,
-                      aplicar_plan
+                      aplicar_plan, id_bolsillo
             """,
-            (id_usuario, str(tipo), id_cuenta, id_categoria, monto, fecha, descripcion, aplicar_plan),
+            (id_usuario, str(tipo), id_cuenta, id_categoria, monto, fecha, descripcion, aplicar_plan,
+             id_bolsillo),
         ).fetchone()
         return self._a_movimiento(fila)
 

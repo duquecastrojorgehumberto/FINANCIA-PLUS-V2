@@ -21,6 +21,8 @@ function movimiento(cambios: Partial<Movimiento>): Movimiento {
     nombre_categoria: "Mercado",
     id_transferencia: null,
     aplicar_plan: false,
+    id_bolsillo: null,
+    nombre_bolsillo: null,
     creado_en: "2026-11-05T10:00:00-05:00",
     actualizado_en: "2026-11-05T10:00:00-05:00",
     ...cambios,

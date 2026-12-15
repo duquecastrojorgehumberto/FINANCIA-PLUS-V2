@@ -169,7 +169,11 @@ def test_ninguna_fk_borra_ni_actualiza_en_cascada(con):
 
 
 def test_bolsillos_no_se_relacionan_con_cuentas_ni_movimientos(con):
-    """D-10, RN-39, RN-40: no existe FK entre bolsillos y cuentas o movimientos, en ningún sentido."""
+    """D-10, RN-39, RN-40: no existe FK entre bolsillos y cuentas o movimientos, en ningún sentido.
+
+    v2 (D-35): única excepción, un egreso guarda con qué bolsillo se pagó (fk_movimiento_bolsillo).
+    El bolsillo sigue sin estar en ninguna cuenta: es el gasto el que dice de dónde salió.
+    """
     filas = con.execute(
         """
         SELECT k.conname
@@ -181,7 +185,7 @@ def test_bolsillos_no_se_relacionan_con_cuentas_ni_movimientos(con):
                     AND k.confrelid IN ('bolsillo'::regclass, 'bolsillo_valor'::regclass)))
         """
     ).fetchall()
-    assert filas == []
+    assert [f[0] for f in filas] == ["fk_movimiento_bolsillo"]
 
 
 def test_todas_las_tablas_y_columnas_tienen_comentario(con):

@@ -1829,3 +1829,26 @@ details.detalle-tablas > summary {
 .cargo-calculado .ayuda {
   display: block;
 }
+
+/* v2 (D-35): gasto pagado con un bolsillo */
+.campo-bolsillo {
+  margin-top: 0.5rem;
+  max-width: 24rem;
+}
+
+.campo-fijo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0;
+}
+
+/* v2 (D-37): la nueva categoría de egreso va en columna: nombre, tipo de gasto y botón. */
+.formulario-ancho .formulario-nombre.formulario-egreso {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.formulario-egreso .origenes {
+  max-width: 640px;
+}

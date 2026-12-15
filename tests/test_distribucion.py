@@ -44,7 +44,7 @@ class Escenario(Mundo):
         raices = {r.raiz.nombre: r for r in self.categorias.listar_arbol(self.u)}
         self.entretenimiento = raices["Entretenimiento"].raiz.id_categoria
         self.salidas = next(s.id_categoria for s in raices["Entretenimiento"].subcategorias if s.nombre == "Salidas")
-        self.ropa = raices["Ropa y cuidado personal"].raiz.id_categoria
+        self.ropa = raices["Cuidado personal"].raiz.id_categoria
         planes = PlanServicio(con)
         porciones = [DatosPorcion(n, t, p) for n, t, p in PLANTILLAS["50_30_20"][1]]
         planes.usar(self.u, planes.crear(self.u, DatosPlan("50/30/20", porciones)).plan.id_plan)
@@ -82,6 +82,9 @@ def test_naturaleza_por_defecto(con_tx):
     arbol = {r.raiz.nombre: r for r in CategoriaServicio(con_tx).listar_arbol(m.u)}
     assert arbol["Entretenimiento"].raiz.naturaleza == "OCIO"
     assert arbol["Alimentación"].raiz.naturaleza == "NECESIDAD"
+    # D-36: no son gastos fijos de cada mes; se pagan con un bolsillo.
+    assert [arbol[n].raiz.naturaleza for n in ("Salud", "Educación", "Ropa")] == ["NINGUNA"] * 3
+    assert arbol["Cuidado personal"].raiz.naturaleza == "NECESIDAD"
     assert all(s.naturaleza is None for s in arbol["Alimentación"].subcategorias)
     assert arbol["Salario"].raiz.naturaleza is None
 
@@ -262,7 +265,7 @@ def test_api_mes(api):
 
 def test_api_naturaleza(api):
     ropa = next(c["id_categoria"] for c in api.get("/api/categorias?tipo=EGRESO").get_json()["categorias"]
-                if c["nombre"] == "Ropa y cuidado personal")
+                if c["nombre"] == "Cuidado personal")
     r = api.post(f"/api/categorias/{ropa}/naturaleza", headers=ENCABEZADOS, json={"naturaleza": "NINGUNA"})
     assert (r.status_code, r.get_json()["categoria"]["naturaleza"]) == (200, "NINGUNA")
     r = api.post(f"/api/categorias/{ropa}/naturaleza", headers=ENCABEZADOS, json={"naturaleza": "x"})

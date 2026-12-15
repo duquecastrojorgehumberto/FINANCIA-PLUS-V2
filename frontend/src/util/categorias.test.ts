@@ -1,8 +1,8 @@
 // Pruebas de qué categorías se ofrecen en un formulario: npm test
 import { describe, expect, it } from "vitest";
 
-import type { Categoria, RamaCategoria } from "../api/tipos";
-import { ramasUtilizables } from "./categorias";
+import type { Bolsillo, Categoria, RamaCategoria } from "../api/tipos";
+import { bolsillosParaPagar, naturalezaDeCategoria, ramasUtilizables } from "./categorias";
 
 const sub = (id: number, activa: boolean): Categoria =>
   ({ id_categoria: id, id_padre: 1, nombre: `S${id}`, tipo: "EGRESO", activa, se_reparte: false, naturaleza: null });
@@ -27,5 +27,27 @@ describe("ramasUtilizables", () => {
 
   it("al corregir: una subcategoría desactivada de una raíz desactivada también", () => {
     expect(ids(ramasUtilizables(arbol, 21))).toEqual([1, 11, 2, 21]);
+  });
+});
+
+describe("naturalezaDeCategoria (D-35)", () => {
+  it("una subcategoría usa la marca de su raíz", () => {
+    expect(naturalezaDeCategoria(arbol, 11)).toBe("NECESIDAD");
+    expect(naturalezaDeCategoria(arbol, 1)).toBe("NECESIDAD");
+  });
+
+  it("null si no la encuentra", () => {
+    expect(naturalezaDeCategoria(arbol, 99)).toBeNull();
+  });
+});
+
+describe("bolsillosParaPagar (D-35)", () => {
+  const bolsillo = (nombre: string, valor: string, activo = true) =>
+    ({ nombre, valor_actual: valor, activo }) as Bolsillo;
+
+  it("solo los activos con dinero, por nombre", () => {
+    const lista = [bolsillo("Viaje", "100.00"), bolsillo("Educación", "600000.00"),
+                   bolsillo("Vacío", "0.00"), bolsillo("Archivado", "5000.00", false)];
+    expect(bolsillosParaPagar(lista).map((b) => b.nombre)).toEqual(["Educación", "Viaje"]);
   });
 });

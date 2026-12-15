@@ -37,7 +37,8 @@ class DistribucionRepositorio:
 
     def gastado_por_naturaleza(self, id_usuario: int, desde: date, hasta: date) -> dict[str, Decimal]:
         """Egresos VIGENTES del periodo [desde, hasta), por la naturaleza de su categoría.
-        Una subcategoría no tiene naturaleza: usa la de su raíz (D-27)."""
+        Una subcategoría no tiene naturaleza: usa la de su raíz (D-27).
+        v2 (D-35): un egreso pagado con un bolsillo no cuenta aquí: ya salió del bolsillo."""
         filas = self.con.execute(
             """
             SELECT COALESCE(c.naturaleza, raiz.naturaleza) AS naturaleza, sum(m.monto) AS total
@@ -51,6 +52,7 @@ class DistribucionRepositorio:
              WHERE m.id_usuario = %s
                AND m.tipo = 'EGRESO'
                AND m.estado = 'VIGENTE'
+               AND m.id_bolsillo IS NULL
                AND m.fecha >= %s
                AND m.fecha < %s
              GROUP BY 1

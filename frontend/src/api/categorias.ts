@@ -10,8 +10,11 @@ export async function listarCategorias(tipo: TipoCategoria, incluirInactivas = f
 }
 
 /** Una categoría raíz: lleva su tipo. */
-export async function crearCategoria(nombre: string, tipo: TipoCategoria): Promise<Categoria> {
-  return (await api.post<{ categoria: Categoria }>("/categorias", { nombre, tipo })).categoria;
+/** v2 (D-37): una categoría de egreso se crea con su marca (necesidad, ocio o no cuenta). */
+export async function crearCategoria(nombre: string, tipo: TipoCategoria,
+                                     naturaleza?: NaturalezaGasto): Promise<Categoria> {
+  return (await api.post<{ categoria: Categoria }>("/categorias", { nombre, tipo, ...(naturaleza ? { naturaleza } : {}) }))
+    .categoria;
 }
 
 /** Una subcategoría: el tipo lo toma de su padre (RN-23), por eso no se envía. */

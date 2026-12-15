@@ -245,8 +245,9 @@ export const EXPLICACION: Record<string, Explicacion> = {
   naturaleza_gasto: {
     titulo: "Necesidad, Ocio o No cuenta",
     texto:
-      "Dice de qué parte del plan sale lo que gasta en esta categoría: «Necesidad» descuenta de los gastos " +
-      "básicos del mes, «Ocio» del ocio, y «No cuenta» de ninguno.",
+      "Dice de dónde sale lo que gasta en esta categoría. «Necesidad»: gastos fijos de cada mes, se descuentan " +
+      "de «Para vivir». «Ocio»: gustos, se descuentan de «Para disfrutar». «No cuenta»: gastos de vez en cuando " +
+      "que paga con un bolsillo; no tocan su presupuesto del mes.",
   },
 };
 

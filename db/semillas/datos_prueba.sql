@@ -74,17 +74,20 @@ INSERT INTO usuario (nombre, correo, clave_hash) VALUES
 --    Primero las raíces; después las subcategorías, buscando a su padre por nombre.
 -- ---------------------------------------------------------------------
 -- v2 (D-27): las raíces de egreso llevan naturaleza; Entretenimiento es ocio.
+-- v2 (D-36): Salud, Educación y Ropa no cuentan (se pagan con un bolsillo); «Ropa y cuidado
+-- personal» se separó en «Cuidado personal» y «Ropa».
 INSERT INTO categoria (id_usuario, nombre, tipo, naturaleza)
 SELECT u.id_usuario, v.nombre, v.tipo,
        CASE WHEN v.tipo = 'INGRESO' THEN NULL
             WHEN v.nombre = 'Entretenimiento' THEN 'OCIO'
+            WHEN v.nombre IN ('Salud', 'Educación', 'Ropa') THEN 'NINGUNA'
             ELSE 'NECESIDAD' END
   FROM usuario u
  CROSS JOIN (VALUES
    ('Salario', 'INGRESO'), ('Trabajo independiente', 'INGRESO'), ('Rendimientos', 'INGRESO'),
    ('Otros ingresos', 'INGRESO'),
    ('Alimentación', 'EGRESO'), ('Vivienda', 'EGRESO'), ('Transporte', 'EGRESO'), ('Salud', 'EGRESO'),
-   ('Educación', 'EGRESO'), ('Entretenimiento', 'EGRESO'), ('Ropa y cuidado personal', 'EGRESO'),
+   ('Educación', 'EGRESO'), ('Entretenimiento', 'EGRESO'), ('Cuidado personal', 'EGRESO'), ('Ropa', 'EGRESO'),
    ('Impuestos y comisiones', 'EGRESO'), ('Otros gastos', 'EGRESO')
  ) AS v (nombre, tipo)
  WHERE u.correo LIKE '%@demo.example';
@@ -262,7 +265,7 @@ SELECT u.id_usuario, v.tipo, c.id_cuenta, cat.id_categoria, v.monto, v.fecha, v.
    ('EGRESO',  'Restaurantes', 95000.00, DATE '2026-06-08', 'Almuerzos'),
    ('EGRESO',  'Transporte público', 88000.00, DATE '2026-06-10', 'Recargas de la tarjeta'),
    ('EGRESO',  'Suscripciones', 45000.00, DATE '2026-06-12', 'Streaming y música'),
-   ('EGRESO',  'Ropa y cuidado personal', 210000.00, DATE '2026-06-14', 'Zapatos'),
+   ('EGRESO',  'Ropa',                    210000.00, DATE '2026-06-14', 'Zapatos'),
    ('EGRESO',  'Medicamentos', 62000.00, DATE '2026-06-16', 'Farmacia'),
    ('EGRESO',  '4×1.000', 9600.00, DATE '2026-06-18', '4×1.000 del mes'),
    ('EGRESO',  'Otros gastos', 35400.00, DATE '2026-06-20', 'Varios'),
@@ -284,7 +287,7 @@ SELECT u.id_usuario, v.tipo, c.id_cuenta, cat.id_categoria, v.monto, v.fecha, v.
    ('EGRESO',  'Transporte público', 95000.00, DATE '2026-08-10', 'Recargas de la tarjeta'),
    ('EGRESO',  'Consultas', 150000.00, DATE '2026-08-12', 'Odontólogo'),
    ('EGRESO',  'Suscripciones', 45000.00, DATE '2026-08-14', 'Streaming y música'),
-   ('EGRESO',  'Ropa y cuidado personal', 98000.00, DATE '2026-08-16', 'Peluquería'),
+   ('EGRESO',  'Cuidado personal',        98000.00, DATE '2026-08-16', 'Peluquería'),
    ('EGRESO',  '4×1.000', 9900.00, DATE '2026-08-18', '4×1.000 del mes'),
    ('EGRESO',  'Hogar y aseo', 120000.00, DATE '2026-08-20', 'Aseo de la casa'),
    ('EGRESO',  'Otros gastos', 75100.00, DATE '2026-08-22', 'Varios'),
@@ -308,7 +311,7 @@ SELECT u.id_usuario, v.tipo, c.id_cuenta, cat.id_categoria, v.monto, v.fecha, v.
    ('EGRESO',  'Medicamentos', 48000.00, DATE '2026-10-16', 'Farmacia'),
    ('EGRESO',  'Suscripciones', 45000.00, DATE '2026-10-18', 'Streaming y música'),
    ('EGRESO',  'Salidas', 210000.00, DATE '2026-10-20', 'Concierto'),
-   ('EGRESO',  'Ropa y cuidado personal', 260000.00, DATE '2026-10-22', 'Chaqueta'),
+   ('EGRESO',  'Ropa',                    260000.00, DATE '2026-10-22', 'Chaqueta'),
    ('EGRESO',  '4×1.000', 10800.00, DATE '2026-10-24', '4×1.000 del mes'),
    ('EGRESO',  'Otros gastos', 45200.00, DATE '2026-10-26', 'Varios')
  ) AS v (tipo, nombre_categoria, monto, fecha, descripcion)

@@ -5,10 +5,12 @@
                              &id_categoria=7&estado=VIGENTE
     POST /api/movimientos                    -> 201 {movimiento}
          {tipo: "INGRESO" | "EGRESO", id_cuenta, id_categoria, monto: "50000.00",
-          fecha: "2026-11-01", descripcion?, aplicar_plan?: true | false}   (v2, D-30: solo ingresos)
+          fecha: "2026-11-01", descripcion?, aplicar_plan?: true | false,   (v2, D-30: solo ingresos)
+          id_bolsillo?: 5}   (v2, D-35: solo egresos; el gasto se paga con ese bolsillo)
     GET  /api/movimientos/<id>               -> 200 {movimiento}
     PUT  /api/movimientos/<id>               -> 200 {movimiento}   corregir (RN-72); el tipo no se envía
-         {id_cuenta, id_categoria, monto, fecha, descripcion?, aplicar_plan?}
+         {id_cuenta, id_categoria, monto, fecha, descripcion?, aplicar_plan?, id_bolsillo?}
+         (D-35: el monto y el bolsillo de un gasto pagado con un bolsillo no se cambian)
     POST /api/movimientos/<id>/anular        -> 200 {movimiento}
     POST /api/movimientos/<id>/reactivar     -> 200 {movimiento}
 
@@ -32,7 +34,7 @@ from app.sesion import requiere_sesion
 
 movimientos_bp = Blueprint("movimientos", __name__, url_prefix="/api/movimientos")
 
-CAMPOS_DATOS = ("id_cuenta", "id_categoria", "monto", "fecha", "descripcion", "aplicar_plan")
+CAMPOS_DATOS = ("id_cuenta", "id_categoria", "monto", "fecha", "descripcion", "aplicar_plan", "id_bolsillo")
 
 
 def _servicio() -> MovimientoServicio:
@@ -54,6 +56,7 @@ def _leer_datos(datos: dict) -> DatosMovimiento:
         fecha=entrada.fecha(datos, "fecha"),
         descripcion=entrada.texto_opcional(datos, "descripcion"),
         aplicar_plan=_aplicar_plan(datos),
+        id_bolsillo=entrada.entero_opcional(datos, "id_bolsillo"),
     )
 
 

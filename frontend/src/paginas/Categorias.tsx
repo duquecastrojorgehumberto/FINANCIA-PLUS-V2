@@ -34,6 +34,22 @@ const NOMBRE_NATURALEZA_GASTO: Record<NaturalezaGasto, string> = {
   NINGUNA: "No cuenta",
 };
 
+/** v2 (D-37): cuándo usar cada marca, con ejemplos, para elegirla al crear la categoría. */
+const GUIA_NATURALEZA: Record<NaturalezaGasto, { cuando: string; ejemplos: string }> = {
+  NECESIDAD: {
+    cuando: "Un gasto fijo de cada mes, sin el que no puede vivir. Se descuenta de «Para vivir».",
+    ejemplos: "Mercado, arriendo, servicios, transporte, cuidado personal.",
+  },
+  OCIO: {
+    cuando: "Un gusto: no lo necesita, pero lo disfruta. Se descuenta de «Para disfrutar».",
+    ejemplos: "Salidas, suscripciones, caprichos.",
+  },
+  NINGUNA: {
+    cuando: "Un gasto de vez en cuando que paga con lo ahorrado en un bolsillo. No toca su presupuesto del mes.",
+    ejemplos: "Matrícula, mantenimiento de la moto, ropa, una enfermedad.",
+  },
+};
+
 function mensajeDe(e: unknown): string {
   return e instanceof ErrorApi ? e.message : "Ocurrió un error inesperado.";
 }
@@ -166,12 +182,16 @@ export function Categorias() {
       </div>
 
       <div className="tarjeta formulario-ancho">
-        <FormularioNombre
-          key={tipo}
-          etiqueta={tipo === "EGRESO" ? "Nueva categoría de egreso" : "Nueva categoría de ingreso"}
-          textoBoton="Crear"
-          alEnviar={(nombre) => guardarYRecargar(() => crearCategoria(nombre, tipo))}
-        />
+        {tipo === "EGRESO" ? (
+          <FormularioEgreso alEnviar={(nombre, naturaleza) => guardarYRecargar(() => crearCategoria(nombre, tipo, naturaleza))} />
+        ) : (
+          <FormularioNombre
+            key={tipo}
+            etiqueta="Nueva categoría de ingreso"
+            textoBoton="Crear"
+            alEnviar={(nombre) => guardarYRecargar(() => crearCategoria(nombre, tipo))}
+          />
+        )}
       </div>
 
       <label className="casilla">
@@ -323,6 +343,65 @@ interface PropiedadesFormularioNombre {
   valorInicial?: string;
   alEnviar: (nombre: string) => Promise<void>;
   alCancelar?: () => void;
+}
+
+/**
+ * v2 (D-37): nueva categoría de egreso. Además del nombre, pide elegir la marca (sin elegir
+ * una por defecto, para que se piense) y explica cuándo usar cada una.
+ */
+function FormularioEgreso({ alEnviar }: { alEnviar: (nombre: string, naturaleza: NaturalezaGasto) => Promise<void> }) {
+  const [nombre, setNombre] = useState("");
+  const [naturaleza, setNaturaleza] = useState<NaturalezaGasto | "">("");
+  const [error, setError] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
+
+  async function enviar(evento: FormEvent) {
+    evento.preventDefault();
+    if (naturaleza === "") {
+      setError("Elija de dónde sale lo que gasta en esta categoría.");
+      return;
+    }
+    setError(null);
+    setEnviando(true);   // evita el doble envío
+    try {
+      await alEnviar(nombre, naturaleza);
+      setNombre("");
+      setNaturaleza("");
+    } catch (e) {
+      setError(mensajeDe(e));
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  return (
+    <form className="formulario-nombre formulario-egreso" onSubmit={enviar}>
+      <label>
+        Nueva categoría de egreso
+        <input type="text" value={nombre} required placeholder="Por ejemplo: Mantenimiento de la moto"
+               onChange={(e) => { setNombre(e.target.value); setError(null); }} />
+      </label>
+      <fieldset className="origenes">
+        <legend>¿Qué tipo de gasto es?</legend>
+        {(Object.keys(GUIA_NATURALEZA) as NaturalezaGasto[]).map((n) => (
+          <label key={n} className="opcion-origen">
+            <input type="radio" name="naturaleza-nueva" value={n} checked={naturaleza === n}
+                   onChange={() => { setNaturaleza(n); setError(null); }} />
+            <span className="texto-origen">
+              <strong>{NOMBRE_NATURALEZA_GASTO[n]}</strong>
+              <span className="ayuda">{GUIA_NATURALEZA[n].cuando}</span>
+              <span className="ayuda">Ejemplos: {GUIA_NATURALEZA[n].ejemplos}</span>
+            </span>
+          </label>
+        ))}
+        <p className="ayuda">Lo puede cambiar después en la tarjeta de la categoría.</p>
+      </fieldset>
+      <div className="acciones">
+        <button type="submit" disabled={enviando}>{enviando ? "Guardando…" : "Crear"}</button>
+      </div>
+      {error && <p className="mensaje-error" role="alert">{error}</p>}
+    </form>
+  );
 }
 
 /** Formulario de un solo campo (crear, agregar subcategoría, renombrar). Muestra el error de la API. */

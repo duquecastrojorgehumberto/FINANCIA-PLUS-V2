@@ -4,7 +4,7 @@
     GET  /api/categorias?tipo=EGRESO           -> solo las de ese tipo
     GET  /api/categorias?inactivas=1           -> también las desactivadas
     POST /api/categorias                       -> 201 {categoria}
-            raíz:          {nombre, tipo}
+            raíz:          {nombre, tipo, naturaleza?}   (v2, D-37: naturaleza solo en EGRESO)
             subcategoría:  {nombre, id_padre}      (el tipo sale del padre)
     GET  /api/categorias/<id>                  -> 200 {categoria}
     PUT  /api/categorias/<id>                  -> 200 {categoria}   {nombre}: solo el nombre cambia (RN-22)
@@ -44,10 +44,11 @@ def listar(id_usuario):
 @requiere_sesion
 def crear(id_usuario):
     datos = entrada.leer_cuerpo()
-    entrada.solo_campos(datos, "nombre", "tipo", "id_padre")
+    entrada.solo_campos(datos, "nombre", "tipo", "id_padre", "naturaleza")
     tipo = entrada.texto(datos, "tipo") if datos.get("tipo") is not None else None
+    naturaleza = entrada.texto(datos, "naturaleza") if datos.get("naturaleza") is not None else None
     categoria = _servicio().crear(id_usuario, entrada.texto(datos, "nombre"), tipo,
-                                  entrada.entero_opcional(datos, "id_padre"))
+                                  entrada.entero_opcional(datos, "id_padre"), naturaleza)
     return jsonify(categoria=categoria.datos_publicos()), 201
 
 

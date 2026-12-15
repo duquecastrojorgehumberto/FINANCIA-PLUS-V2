@@ -43,6 +43,9 @@ nacieron como propuesta llevan la nota "Confirmada". Ya no hay decisiones abiert
 | D-32 | «Agregar dinero» a un bolsillo dice de dónde sale: sin asignar, para vivir o para disfrutar (amplía D-26) | Tomada (14/12/2026) |
 | D-33 | El bolsillo «Gustos» pasa a llamarse «Me lo gané»: recompensa con celebración, racha y meta (amplía D-28) | Tomada (14/12/2026) |
 | D-34 | El impuesto «por mil» de una transferencia se calcula (4 por defecto, tasa editable) (reabre RN-36) | Tomada (14/12/2026) |
+| D-35 | Un gasto se paga con un bolsillo: el bolsillo baja y el gasto no cuenta en el presupuesto del mes (migración 0012; amplía D-10) | Tomada (15/12/2026) |
+| D-36 | Categorías por defecto: Salud, Educación y Ropa en «No cuenta»; «Cuidado personal» aparte; «Gastos grandes» es el de imprevistos (migración 0013) | Tomada (15/12/2026) |
+| D-37 | Al crear una categoría de egreso se elige su marca, con una guía de cuándo usar cada una | Tomada (15/12/2026) |
 
 ---
 
@@ -359,3 +362,42 @@ es 4 por defecto y se puede cambiar (otro banco u otro país, hasta 2 decimales)
 «Impuestos y comisiones › 4×1.000» y se puede cambiar. Los demás cargos se siguen escribiendo a mano.
 **Cómo quedó.** Solo en la interfaz (`frontend/src/util/impuestoPorMil.ts`, en centavos con BigInt). La API
 no cambia: recibe el cargo como cualquier otro, con la descripción «4 por mil». No necesitó migración.
+
+## D-35. Pagar un gasto con un bolsillo *(15/12/2026; migración 0012)*
+**Problema.** Si el estudiante pagaba la matrícula con lo ahorrado en el bolsillo Educación, tenía que
+registrar el gasto y después bajar el bolsillo a mano con «Cambiar valor». Si lo olvidaba, el bolsillo
+seguía mostrando el dinero ya gastado; y si la categoría era «Necesidad», el gasto se descontaba también de
+«Para vivir»: contaba dos veces.
+**Decisión (pedida por el estudiante).** El formulario del egreso pregunta «¿De dónde sale este dinero?»:
+«De mi presupuesto del mes» (como antes) o «De un bolsillo». Con un bolsillo:
+* En la misma transacción se registra el gasto y el bolsillo baja en el monto (su valor propio, como
+  «Pasar a otro bolsillo»). No se saca más de lo que tiene.
+* El gasto no cuenta en «Para vivir» ni en «Para disfrutar» (`gastado_por_naturaleza` excluye
+  `id_bolsillo IS NOT NULL`). Sí sale de la cuenta y sí aparece en Análisis: es un gasto real.
+* Anular el gasto devuelve el dinero al bolsillo; reactivarlo lo vuelve a sacar.
+* Al corregir no se cambian el bolsillo ni el monto (sí la fecha, la cuenta, la categoría y la
+  descripción). Si se equivocó, se anula y se registra de nuevo: así nunca quedan descuadrados.
+* Al elegir una categoría «No cuenta», la interfaz sugiere «De un bolsillo» (se puede cambiar).
+**Base de datos.** `movimiento.id_bolsillo` (opcional) con FK de propiedad a `bolsillo` y el CHECK
+`ck_movimiento_bolsillo`: solo un EGRESO que no es cargo de una transferencia. Los movimientos que ya
+existían quedan en NULL: cuentan igual que antes.
+**Relación con D-10.** D-10 decía que no hay ninguna FK entre bolsillos y cuentas o movimientos. Esta es la
+única excepción: el gasto guarda de qué bolsillo salió. El bolsillo sigue siendo virtual (no está en ninguna
+cuenta). `test_bolsillos_no_se_relacionan_con_cuentas_ni_movimientos` ahora admite solo esa FK.
+
+## D-36. Categorías por defecto y bolsillo de imprevistos *(15/12/2026; migración 0013)*
+**Problema.** Salud, Educación y «Ropa y cuidado personal» venían como «Necesidad», pero no son gastos fijos
+de cada mes. Con las 6 jarras, la educación ya tiene su propia jarra.
+**Decisión (del estudiante, revisada con guías del 50/30/20, las 6 jarras y YNAB).** Para los usuarios
+nuevos: Salud, Educación y Ropa vienen en «No cuenta» (se pagan con un bolsillo, D-35); «Ropa y cuidado
+personal» se separa en «Cuidado personal» (Necesidad: aseo, corte de pelo) y «Ropa». «Impuestos y
+comisiones» sigue como Necesidad (cuota de manejo, 4 × 1000, predial). Cada usuario puede cambiar las marcas
+en «Categorías». No existe un bolsillo «Imprevistos»: ese papel lo hace «Gastos grandes» (6 jarras), cuya
+descripción ahora lo dice. La migración 0013 solo cambia esa descripción si no la escribió el usuario; las
+categorías de los usuarios que ya existen no cambian.
+
+## D-37. Elegir la marca al crear una categoría de egreso *(15/12/2026)*
+**Problema.** Una categoría de egreso nueva quedaba como «Necesidad» sin preguntar ni explicar.
+**Decisión (pedida por el estudiante).** El formulario de nueva categoría de egreso pregunta «¿Qué tipo de
+gasto es?» con las tres opciones, cuándo usar cada una y ejemplos. No viene ninguna marcada: hay que elegir.
+La API acepta `naturaleza` al crear (solo en una raíz de EGRESO); sin ella sigue siendo NECESIDAD.

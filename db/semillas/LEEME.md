@@ -29,9 +29,13 @@ usuario puede renombrar, desactivar o agregar.
 | Salud | Medicamentos; Consultas |
 | Educación | Matrículas; Libros y cursos |
 | Entretenimiento | Suscripciones; Salidas |
-| Ropa y cuidado personal | — |
+| Cuidado personal | — |
+| Ropa | — |
 | Impuestos y comisiones | 4×1.000; Comisiones bancarias |
 | Otros gastos | — |
+
+v2 (D-36): Salud, Educación y Ropa vienen en «No cuenta» (se pagan con un bolsillo); Entretenimiento,
+en «Ocio»; las demás, en «Necesidad».
 
 "Impuestos y comisiones" debe existir siempre: es la categoría que se propone para los cargos
 de las transferencias.

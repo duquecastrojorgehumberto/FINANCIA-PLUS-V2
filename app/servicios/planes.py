@@ -26,6 +26,7 @@ from app.entidades.plan import Naturaleza, Plan, PlanConPorciones, texto_porcent
 from app.errores import ErrorNegocio, NoEncontrado
 from app.repositorios.bolsillos import BolsilloRepositorio
 from app.repositorios.planes import PlanRepositorio
+from app.servicios.plantillas_plan import DESCRIPCION_BOLSILLO_PLAN, DESCRIPCION_POR_PORCION
 
 CIEN = Decimal("100")
 
@@ -190,8 +191,8 @@ class PlanServicio:
                 continue
             id_bolsillo = self.bolsillos.buscar_activo_por_nombre(id_usuario, p.nombre)
             if id_bolsillo is None:
-                id_bolsillo = self.bolsillos.insertar(id_usuario, p.nombre, "Se llena con el plan de distribución.",
-                                                      None, None).id_bolsillo
+                descripcion = DESCRIPCION_POR_PORCION.get(p.nombre, DESCRIPCION_BOLSILLO_PLAN)   # D-36
+                id_bolsillo = self.bolsillos.insertar(id_usuario, p.nombre, descripcion, None, None).id_bolsillo
                 self.bolsillos.insertar_valor(id_usuario, id_bolsillo, Decimal("0"))
             self.planes.enlazar_bolsillo(id_usuario, p.id_porcion, id_bolsillo)
 

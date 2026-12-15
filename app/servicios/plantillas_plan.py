@@ -51,6 +51,15 @@ PLANTILLAS: dict[str, tuple[str, list[tuple[str, Naturaleza, Decimal]]]] = {
 }
 
 
+# v2 (D-36): descripción del bolsillo que se crea para una porción. Las demás usan
+# DESCRIPCION_BOLSILLO_PLAN.
+DESCRIPCION_BOLSILLO_PLAN = "Se llena con el plan de distribución."
+DESCRIPCION_POR_PORCION: dict[str, str] = {
+    "Gastos grandes": ("Imprevistos y compras grandes: una enfermedad, un daño del celular, "
+                       "una reparación de la moto…"),
+}
+
+
 def plantillas_publicas() -> list[dict]:
     """Las plantillas en el formato JSON de la API (porcentajes como texto)."""
     return [

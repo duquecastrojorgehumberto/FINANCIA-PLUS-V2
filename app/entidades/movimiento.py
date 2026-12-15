@@ -47,9 +47,14 @@ class Movimiento:
     creado_en: datetime
     actualizado_en: datetime
     aplicar_plan: bool = False     # v2 (D-30): solo INGRESO; true = se reparte con el plan en uso
+    id_bolsillo: int | None = None # v2 (D-35): solo EGRESO; el bolsillo con el que se pagó
 
     def esta_vigente(self) -> bool:
         return self.estado == EstadoMovimiento.VIGENTE
+
+    def pagado_con_bolsillo(self) -> bool:
+        """v2 (D-35): True si el egreso salió de un bolsillo y no del presupuesto del mes."""
+        return self.id_bolsillo is not None
 
     def es_cargo(self) -> bool:
         """True si es un EGRESO que pertenece a una transferencia (RN-34)."""
@@ -62,6 +67,7 @@ class MovimientoDetalle:
     nombre_cuenta: str
     nombre_cuenta_destino: str | None
     nombre_categoria: str | None
+    nombre_bolsillo: str | None = None   # v2 (D-35)
 
     def datos_publicos(self) -> dict:
         """Para el navegador: dinero como texto, fechas en formato ISO (2026-11-01)."""
@@ -81,6 +87,8 @@ class MovimientoDetalle:
             "nombre_categoria": self.nombre_categoria,
             "id_transferencia": m.id_transferencia,
             "aplicar_plan": m.aplicar_plan,
+            "id_bolsillo": m.id_bolsillo,
+            "nombre_bolsillo": self.nombre_bolsillo,
             "creado_en": m.creado_en.isoformat(),
             "actualizado_en": m.actualizado_en.isoformat(),
         }

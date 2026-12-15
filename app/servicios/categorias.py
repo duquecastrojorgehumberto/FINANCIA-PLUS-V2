@@ -66,9 +66,21 @@ class CategoriaServicio:
     # ------------------------------------------------------------------
 
     def crear(self, id_usuario: int, nombre: str, tipo: str | None = None,
-              id_padre: int | None = None) -> Categoria:
-        """Crea una raíz (con tipo) o una subcategoría (con id_padre; el tipo sale del padre)."""
+              id_padre: int | None = None, naturaleza: str | None = None) -> Categoria:
+        """Crea una raíz (con tipo) o una subcategoría (con id_padre; el tipo sale del padre).
+
+        v2 (D-37): una raíz de EGRESO puede crearse con su naturaleza (NECESIDAD, OCIO o
+        NINGUNA). Sin ella queda NECESIDAD, como antes. Las demás no la llevan.
+        """
         nombre = self._nombre_valido(nombre)
+        valor_naturaleza = None
+        if naturaleza is not None:
+            if id_padre is not None or tipo != TipoCategoria.EGRESO:
+                raise ErrorNegocio("Solo una categoría principal de egreso es necesidad, ocio o no cuenta.")
+            try:
+                valor_naturaleza = NaturalezaGasto(naturaleza)
+            except ValueError:
+                raise ErrorNegocio("La naturaleza debe ser NECESIDAD, OCIO o NINGUNA.") from None
         try:
             with self.con.transaction():
                 if id_padre is None:
@@ -87,7 +99,7 @@ class CategoriaServicio:
                     if tipo is not None and self._tipo_valido(tipo) != padre.tipo:
                         raise ErrorNegocio(f"Una subcategoría tiene el tipo de su padre ({padre.tipo}).")
                     tipo_categoria = padre.tipo
-                categoria = self.categorias.insertar(id_usuario, nombre, tipo_categoria, id_padre)
+                categoria = self.categorias.insertar(id_usuario, nombre, tipo_categoria, id_padre, valor_naturaleza)
         except errors.UniqueViolation as error:
             self._traducir_nombre_repetido(error, MENSAJE_NOMBRE_REPETIDO)
         return categoria
