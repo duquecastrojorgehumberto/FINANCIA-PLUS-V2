@@ -21,6 +21,7 @@ from app.rutas.bolsillos import bolsillos_bp
 from app.rutas.categorias import categorias_bp
 from app.rutas.cuentas import cuentas_bp
 from app.rutas.distribucion import distribucion_bp
+from app.rutas.interfaz import interfaz_bp
 from app.rutas.movimientos import movimientos_bp
 from app.rutas.planes import planes_bp
 from app.rutas.resumen import resumen_bp
@@ -45,6 +46,7 @@ def create_app(config: Config | None = None, bd: BaseDatos | None = None) -> Fla
         SECRET_KEY=config.secret_key,
         SESSION_COOKIE_HTTPONLY=True,     # JavaScript no puede leer la cookie de sesión
         SESSION_COOKIE_SAMESITE="Lax",    # otros sitios no la envían en peticiones POST
+        SESSION_COOKIE_SECURE=config.produccion,   # en el servidor, la cookie solo viaja por HTTPS
     )
     app.json.ensure_ascii = False         # respuestas JSON con tildes legibles
 
@@ -65,4 +67,5 @@ def create_app(config: Config | None = None, bd: BaseDatos | None = None) -> Fla
     app.register_blueprint(planes_bp)
     app.register_blueprint(distribucion_bp)
     app.register_blueprint(resumen_bp)
+    app.register_blueprint(interfaz_bp)   # al final: todo lo que no es /api es la interfaz React
     return app

@@ -24,6 +24,7 @@ class Config:
 
     secret_key: str      # firma la cookie de sesión
     database_url: str    # conexión con el rol de la aplicación (financia_v2_app)
+    produccion: bool = False   # en el servidor (PRODUCCION=1): la cookie solo viaja por HTTPS
 
     @classmethod
     def desde_entorno(cls) -> "Config":
@@ -39,4 +40,5 @@ class Config:
         return cls(
             secret_key=os.environ["SECRET_KEY"],
             database_url=os.environ["DATABASE_URL"],
+            produccion=os.environ.get("PRODUCCION") == "1",
         )
