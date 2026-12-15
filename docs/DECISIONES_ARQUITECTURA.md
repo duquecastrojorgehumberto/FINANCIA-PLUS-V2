@@ -42,6 +42,7 @@ nacieron como propuesta llevan la nota "Confirmada". Ya no hay decisiones abiert
 | D-31 | En los formularios, la subcategoría es obligatoria si la principal tiene; «Sueldo» pasa a «Sueldo mensual» | Tomada (14/12/2026) |
 | D-32 | «Agregar dinero» a un bolsillo dice de dónde sale: sin asignar, para vivir o para disfrutar (amplía D-26) | Tomada (14/12/2026) |
 | D-33 | El bolsillo «Gustos» pasa a llamarse «Me lo gané»: recompensa con celebración, racha y meta (amplía D-28) | Tomada (14/12/2026) |
+| D-34 | El impuesto «por mil» de una transferencia se calcula (4 por defecto, tasa editable) (reabre RN-36) | Tomada (14/12/2026) |
 
 ---
 
@@ -348,3 +349,13 @@ hábito más que «no gastar». En Inicio se muestra:
 tiene ya uno con ese nombre) y cambia la descripción que puso la aplicación. Las reglas de D-28 no cambian.
 Las columnas `cierre_ocio.sobrante_a_gustos` y el campo `gustos` de la API conservan su nombre; la API
 agrega `me_lo_gane` (valor, meta, progreso, ganado y cubierto el mes anterior, racha).
+
+## D-34. El 4 × 1000 se calcula *(14/12/2026; reabre RN-36)*
+**Problema.** RN-36 decía que el usuario escribe el valor real de cada cargo y que el sistema no calcula
+tarifas. Para el 4 × 1000 eso obligaba a sacar la calculadora o a buscar el cobro en la app del banco.
+**Decisión (pedida por el estudiante).** En «Nueva transferencia», la casilla «Me cobraron un impuesto por
+mil» agrega ese cargo con su valor calculado: monto × tasa / 1000, redondeado al peso (la mitad sube). La tasa
+es 4 por defecto y se puede cambiar (otro banco u otro país, hasta 2 decimales). La categoría por defecto es
+«Impuestos y comisiones › 4×1.000» y se puede cambiar. Los demás cargos se siguen escribiendo a mano.
+**Cómo quedó.** Solo en la interfaz (`frontend/src/util/impuestoPorMil.ts`, en centavos con BigInt). La API
+no cambia: recibe el cargo como cualquier otro, con la descripción «4 por mil». No necesitó migración.

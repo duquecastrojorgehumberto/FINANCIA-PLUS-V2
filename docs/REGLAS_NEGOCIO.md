@@ -65,7 +65,7 @@ saldo = saldo_inicial
 | RN-33 | Una transferencia es **un solo registro** con cuenta de origen y cuenta de destino distintas. No es ingreso ni gasto y no tiene categoría. | BD |
 | RN-34 | Una transferencia puede tener cero o más cargos (4×1.000, comisión...). Cada cargo es un EGRESO normal, con su categoría, que apunta a la transferencia. | BD + Servicio |
 | RN-35 | El cargo sale de la cuenta de origen de la transferencia y lleva su misma fecha. | BD (cuenta) + Servicio (fecha) |
-| RN-36 | El usuario escribe el valor real del cargo. El sistema no calcula tarifas ni porcentajes. | Servicio |
+| RN-36 | El usuario escribe el valor real del cargo. El sistema no calcula tarifas ni porcentajes. *v2 (D-34): excepción, el impuesto «por mil» (4 × 1000) lo calcula la interfaz con la tasa que elige el usuario; la API sigue recibiendo el valor del cargo.* | Servicio |
 | RN-37 | La transferencia y sus cargos se guardan en una sola transacción: todos o ninguno. | Servicio |
 | RN-38 | Anular una transferencia anula también sus cargos, en la misma transacción. Un cargo sí puede anularse solo. | Servicio |
 | RN-39 | Las transferencias no modifican ningún bolsillo. | Diseño (no hay relación) |

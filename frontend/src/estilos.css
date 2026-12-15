@@ -1794,3 +1794,38 @@ details.detalle-tablas > summary {
   cursor: pointer;
   color: var(--color-principal);
 }
+
+/* v2 (rediseño): explicación de una pantalla (qué es y cuándo usarla) */
+.explicacion-pantalla {
+  margin-bottom: 1rem;
+}
+
+.explicacion-pantalla p {
+  margin: 0 0 0.6rem;
+}
+
+.columnas-explicacion {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1rem;
+  margin-bottom: 0.6rem;
+}
+
+.columnas-explicacion ul {
+  margin: 0.3rem 0 0;
+  padding-left: 1.2rem;
+}
+
+/* v2 (D-34): impuesto por mil calculado en el formulario de transferencia */
+.campo-tasa {
+  max-width: 6rem;
+}
+
+.cargo-calculado {
+  margin: 0;
+  align-self: center;
+}
+
+.cargo-calculado .ayuda {
+  display: block;
+}

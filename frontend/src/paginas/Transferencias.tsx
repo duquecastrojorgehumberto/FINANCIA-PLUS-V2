@@ -2,7 +2,8 @@
 //
 // Una transferencia es UNA fila (origen → destino, sin categoría) y cada cargo es un
 // EGRESO normal de la cuenta de origen que apunta a ella (RN-33 a RN-35). El usuario
-// escribe el valor real de cada cargo; nada se calcula aquí (RN-36).
+// escribe el valor real de cada cargo (RN-36). v2 (D-34): la casilla «Me cobraron un
+// impuesto por mil» calcula ese cargo (4 por mil por defecto; la tasa se puede cambiar).
 //
 // La lista sale del historial; al abrir una transferencia se piden sus cargos.
 // Lo que decide la API y esta pantalla solo muestra:
@@ -34,6 +35,7 @@ import { CampoDinero } from "../componentes/CampoDinero";
 import { SelectorCategoria } from "../componentes/SelectorCategoria";
 import { ramasUtilizables } from "../util/categorias";
 import { EXPLICACION } from "../util/explicaciones";
+import { calcularPorMil, esTasaPorMilValida } from "../util/impuestoPorMil";
 import { dineroParaCampo, dineroParaEnviar, esDineroValido, formatearDinero, formatearFecha, hoy } from "../util/formato";
 
 function mensajeDe(e: unknown): string {
@@ -103,6 +105,36 @@ export function Transferencias() {
             Nueva transferencia
           </button>
         )}
+      </div>
+
+      {/* v2 (rediseño): qué es una transferencia y cuándo usarla, a la vista. */}
+      <div className="tarjeta explicacion-pantalla">
+        <p>
+          Una transferencia es <strong>mover su propio dinero de una cuenta a otra</strong>. No es un ingreso ni un
+          gasto: el total de su dinero sigue igual, solo cambia dónde está.
+        </p>
+        <div className="columnas-explicacion">
+          <div>
+            <strong>Úsela cuando…</strong>
+            <ul>
+              <li>Saca dinero del cajero (de su banco a efectivo).</li>
+              <li>Pasa dinero entre sus cuentas (de Bancolombia a Nequi).</li>
+              <li>Guarda en su cuenta de ahorros dinero que tenía en efectivo.</li>
+            </ul>
+          </div>
+          <div>
+            <strong>No la use cuando…</strong>
+            <ul>
+              <li>Le pagan o le llega dinero de otra persona: es un <em>ingreso</em>, en «Movimientos».</li>
+              <li>Le paga o le envía dinero a otra persona: es un <em>gasto</em>, en «Movimientos».</li>
+              <li>Quiere apartar dinero para una meta: use «Bolsillos».</li>
+            </ul>
+          </div>
+        </div>
+        <p className="ayuda">
+          Si el banco le cobra algo por la transferencia (por ejemplo, el 4 × 1000), agréguelo como cargo: ese sí
+          cuenta como gasto.
+        </p>
       </div>
 
       {nueva && (
@@ -339,6 +371,10 @@ function FormularioTransferencia({ transferencia: t, catalogos, alGuardar, alCan
   const [fecha, setFecha] = useState(t?.fecha ?? hoy());
   const [descripcion, setDescripcion] = useState(t?.descripcion ?? "");
   const [cargos, setCargos] = useState<CargoEnFormulario[]>([]);
+  // v2 (D-34): impuesto «por mil» (el 4 × 1000), calculado por la aplicación.
+  const [conPorMil, setConPorMil] = useState(false);
+  const [tasa, setTasa] = useState("4");
+  const [idCategoriaPorMil, setIdCategoriaPorMil] = useState<number | "">("");
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const siguienteClave = useRef(1);
@@ -346,6 +382,19 @@ function FormularioTransferencia({ transferencia: t, catalogos, alGuardar, alCan
   const cuentas = catalogos.cuentas.filter((c) => c.activa || c.id_cuenta === t?.id_cuenta || c.id_cuenta === t?.id_cuenta_destino);
   const ramas = ramasUtilizables(catalogos.categoriasEgreso);
   const origenFijo = t !== null && t.cargos.length > 0;   // RN-72
+  // El cargo «por mil» se calcula con el monto y la tasa que estén escritos en este momento.
+  const cargoPorMil = conPorMil && esDineroValido(monto) && esTasaPorMilValida(tasa)
+    ? calcularPorMil(dineroParaEnviar(monto), tasa) : null;
+
+  function marcarPorMil(marcada: boolean) {
+    setConPorMil(marcada);
+    if (marcada && idCategoriaPorMil === "") {
+      // Por defecto, «Impuestos y comisiones › 4×1.000» (las categorías que trae cada usuario nuevo).
+      const rama = ramas.find((r) => r.nombre.toLowerCase() === "impuestos y comisiones");
+      const sub = rama?.subcategorias.find((s) => s.nombre.replace(/\s/g, "").toLowerCase().startsWith("4×1"));
+      setIdCategoriaPorMil(sub?.id_categoria ?? rama?.id_categoria ?? "");
+    }
+  }
 
   function cambiarCargo(clave: number, cambios: Partial<CargoEnFormulario>) {
     setCargos(cargos.map((c) => (c.clave === clave ? { ...c, ...cambios } : c)));
@@ -358,17 +407,35 @@ function FormularioTransferencia({ transferencia: t, catalogos, alGuardar, alCan
       return;
     }
     if (origen === "" || destino === "") return;   // el navegador ya lo exige (required)
+    if (conPorMil && !esTasaPorMilValida(tasa)) {
+      setError("Escriba cuánto por mil le cobran, por ejemplo 4 (hasta 2 decimales).");
+      return;
+    }
+    if (conPorMil && idCategoriaPorMil === "") {
+      setError("Elija la categoría del impuesto por mil.");
+      return;
+    }
+    if (cargoPorMil === "0.00") {
+      setError("El monto es tan pequeño que el impuesto por mil da $ 0. Desmarque la casilla.");
+      return;
+    }
     setError(null);
     setEnviando(true);   // evita el doble envío
     const datos = { id_cuenta_origen: origen, id_cuenta_destino: destino, monto: dineroParaEnviar(monto), fecha, descripcion };
     try {
       const guardada = t
         ? await corregirTransferencia(t.id_movimiento, datos)
-        : await registrarTransferencia(datos, cargos.map((c): DatosCargo => ({
-            monto: dineroParaEnviar(c.monto),
-            id_categoria: Number(c.idCategoria),
-            descripcion: c.descripcion,
-          })));
+        : await registrarTransferencia(datos, [
+            ...cargos.map((c): DatosCargo => ({
+              monto: dineroParaEnviar(c.monto),
+              id_categoria: Number(c.idCategoria),
+              descripcion: c.descripcion,
+            })),
+            ...(cargoPorMil !== null
+              ? [{ monto: cargoPorMil, id_categoria: Number(idCategoriaPorMil),
+                   descripcion: `${dineroParaCampo(dineroParaEnviar(tasa))} por mil` }]
+              : []),
+          ]);
       await alGuardar(guardada);
     } catch (e) {
       setError(mensajeDe(e));   // si algo falla no se guardó nada: ni la transferencia ni los cargos (CA-03)
@@ -419,9 +486,33 @@ function FormularioTransferencia({ transferencia: t, catalogos, alGuardar, alCan
       {t === null && (
         <fieldset className="cargos-nuevos">
           <legend>Cargos (opcional)</legend>
+          <label className="casilla">
+            <input type="checkbox" checked={conPorMil} onChange={(e) => marcarPorMil(e.target.checked)} />
+            Me cobraron un impuesto por mil (el 4 × 1000)
+          </label>
+          {conPorMil && (
+            <div className="campos fila-cargo">
+              <label>
+                ¿Cuánto por mil?
+                <input type="text" inputMode="decimal" value={tasa} onChange={(e) => setTasa(e.target.value)}
+                       className="campo-tasa" />
+                <span className="ayuda">En Colombia es 4. Cámbielo si su banco cobra otro.</span>
+              </label>
+              <SelectorCategoria etiqueta="Categoría" ramas={ramas} valor={idCategoriaPorMil}
+                                 alCambiar={setIdCategoriaPorMil} />
+              <p className="cargo-calculado">
+                Cargo: <strong>{cargoPorMil !== null ? formatearDinero(cargoPorMil) : "—"}</strong>
+                <span className="ayuda bloque">
+                  {cargoPorMil !== null
+                    ? `${dineroParaCampo(dineroParaEnviar(tasa))} por mil de ${formatearDinero(dineroParaEnviar(monto))}, redondeado al peso.`
+                    : "Escriba el monto que se transfiere para calcularlo."}
+                </span>
+              </p>
+            </div>
+          )}
           <p className="ayuda">
-            Lo que cobró el banco por la transferencia, por ejemplo el 4×1.000. Escriba el valor real: el
-            sistema no lo calcula. Salen de la cuenta de origen, con la misma fecha.
+            Otro cobro del banco (por ejemplo, una comisión): agréguelo con su valor real. Los cargos salen de la
+            cuenta de origen, con la misma fecha.
           </p>
           {cargos.map((c) => (
             <div key={c.clave} className="campos fila-cargo">
