@@ -210,11 +210,34 @@ export function Categorias() {
       ) : ramas.length === 0 ? (
         <p className="vacio">No hay categorías de este tipo.</p>
       ) : (
-        <div className="lista-tarjetas anchas">
-          {ramas.map((r) => (
-            <TarjetaRama key={r.id_categoria} rama={r} acciones={acciones} />
-          ))}
-        </div>
+        tipo === "EGRESO" ? (
+          // v2 (D-38): tres columnas fijas, en este orden: Necesidad, Ocio y Bolsillo.
+          // Al cambiar la marca de una categoría, la pantalla se recarga y pasa sola a su columna.
+          <div className="columnas-naturaleza">
+            {(["NECESIDAD", "OCIO", "NINGUNA"] as const).map((n) => {
+              const delGrupo = ramas.filter((r) => (r.naturaleza ?? "NECESIDAD") === n);
+              return (
+                <div key={n} className={`columna-naturaleza tipo-${n.toLowerCase()}`}>
+                  <h2 className="titulo-columna">
+                    <span className="tipo-icono" aria-hidden="true">{GUIA_NATURALEZA[n].icono}</span>
+                    {NOMBRE_NATURALEZA_GASTO[n]}
+                    <span className="cuantas">{delGrupo.length}</span>
+                  </h2>
+                  <p className="tipo-sale">{GUIA_NATURALEZA[n].sale}</p>
+                  {delGrupo.length === 0
+                    ? <p className="vacio">Ninguna todavía.</p>
+                    : delGrupo.map((r) => <TarjetaRama key={r.id_categoria} rama={r} acciones={acciones} />)}
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="lista-tarjetas anchas">
+            {ramas.map((r) => (
+              <TarjetaRama key={r.id_categoria} rama={r} acciones={acciones} />
+            ))}
+          </div>
+        )
       )}
     </section>
   );
@@ -294,12 +317,48 @@ function FilaCategoria({ categoria, esRaiz, subcategoriasActivas, acciones }: Pr
     );
   }
 
+  // Renombrar y Desactivar (o Reactivar). En una principal van debajo del nombre; en una subcategoría, a su lado.
+  const botones = (
+    <>
+      {categoria.activa && (
+        <button type="button" className="boton-enlace" onClick={() => setRenombrando(true)} disabled={ocupada}
+                title={`Cambiar el nombre de «${categoria.nombre}»`}>
+          {esRaiz ? "✏️ Renombrar" : "Renombrar"}
+        </button>
+      )}
+      {categoria.activa ? (
+        <button type="button" className="boton-enlace" disabled={ocupada}
+                title={`Desactivar «${categoria.nombre}»: ya no se ofrece en gastos nuevos`}
+                onClick={() => acciones.desactivar(categoria, subcategoriasActivas)}>
+          {esRaiz ? "⏸ Desactivar" : "Desactivar"}
+        </button>
+      ) : (
+        <button type="button" className="boton-enlace" disabled={ocupada}
+                onClick={() => acciones.reactivar(categoria)}>
+          Reactivar
+        </button>
+      )}
+    </>
+  );
+
   return (
     <div className={esRaiz ? "fila-categoria raiz" : "fila-categoria"}>
-      <span className="nombre-categoria">
-        {esRaiz ? <h3>{categoria.nombre}</h3> : categoria.nombre}
-        {!categoria.activa && <span className="etiqueta">Desactivada</span>}
-      </span>
+      {esRaiz ? (
+        // v2: en una categoría principal, «Renombrar» y «Desactivar» van pegados a su nombre,
+        // pequeños, para que se vea que son para ella (antes quedaban junto a la lista de tipo).
+        <span className="nombre-raiz">
+          <span className="nombre-categoria">
+            <h3>{categoria.nombre}</h3>
+            {!categoria.activa && <span className="etiqueta">Desactivada</span>}
+          </span>
+          <span className="acciones-nombre">{botones}</span>
+        </span>
+      ) : (
+        <span className="nombre-categoria">
+          {categoria.nombre}
+          {!categoria.activa && <span className="etiqueta">Desactivada</span>}
+        </span>
+      )}
       <span className="acciones">
         {esRaiz && categoria.tipo === "INGRESO" && categoria.activa && (
           <label className="casilla" title="Lo que entra en esta categoría y en sus subcategorías se reparte con el plan en uso.">
@@ -319,22 +378,7 @@ function FilaCategoria({ categoria, esRaiz, subcategoriasActivas, acciones }: Pr
           </select>
         )}
         {esRaiz && categoria.naturaleza !== null && categoria.activa && <Ayuda explicacion={EXPLICACION.naturaleza_gasto} />}
-        {categoria.activa && (
-          <button type="button" className="boton-enlace" onClick={() => setRenombrando(true)} disabled={ocupada}>
-            Renombrar
-          </button>
-        )}
-        {categoria.activa ? (
-          <button type="button" className="boton-enlace" disabled={ocupada}
-                  onClick={() => acciones.desactivar(categoria, subcategoriasActivas)}>
-            Desactivar
-          </button>
-        ) : (
-          <button type="button" className="boton-enlace" disabled={ocupada}
-                  onClick={() => acciones.reactivar(categoria)}>
-            Reactivar
-          </button>
-        )}
+        {!esRaiz && botones}
       </span>
     </div>
   );

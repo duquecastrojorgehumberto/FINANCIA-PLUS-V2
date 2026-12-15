@@ -1909,12 +1909,14 @@ details.detalle-tablas > summary {
   transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s, background 0.15s;
 }
 
-.tarjeta-tipo.tipo-ocio {
+.tarjeta-tipo.tipo-ocio,
+.columna-naturaleza.tipo-ocio {
   --acento: #c2410c;
   --acento-fondo: #fff1e8;
 }
 
-.tarjeta-tipo.tipo-ninguna {
+.tarjeta-tipo.tipo-ninguna,
+.columna-naturaleza.tipo-ninguna {
   --acento: #2f5fb3;
   --acento-fondo: #eef3fc;
 }
@@ -1994,4 +1996,128 @@ details.detalle-tablas > summary {
   border-top: 1px dashed var(--color-borde);
   color: var(--color-suave);
   font-size: 0.8rem;
+}
+
+/* v2 (D-38): Categorías de egreso en tres columnas fijas: Necesidad, Ocio y Bolsillo. */
+.columnas-naturaleza {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+
+@media (max-width: 1000px) {
+  .columnas-naturaleza {
+    grid-template-columns: 1fr;
+  }
+}
+
+.columna-naturaleza {
+  --acento: var(--color-principal);
+  --acento-fondo: #eaf5f1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.85rem;
+  border-top: 4px solid var(--acento);
+  border-radius: var(--radio);
+  background: color-mix(in srgb, var(--acento-fondo) 55%, transparent);
+  min-width: 0;
+}
+
+.titulo-columna {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.titulo-columna .cuantas {
+  margin-left: auto;
+  min-width: 1.6rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: var(--acento);
+  color: #fff;
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.columna-naturaleza > .tipo-sale {
+  margin: -0.4rem 0 0;
+}
+
+.columna-naturaleza .tipo-icono {
+  background: var(--color-superficie);
+}
+
+/* En las columnas el espacio es angosto: el nombre arriba y las acciones en una línea debajo. */
+.columna-naturaleza .fila-categoria.raiz {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.columna-naturaleza .fila-categoria.raiz .acciones {
+  margin-left: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.6rem;
+}
+
+.columna-naturaleza .fila-categoria.raiz select {
+  width: auto;
+  padding: 0.3rem 0.5rem;
+}
+
+.columna-naturaleza .fila-categoria:not(.raiz) {
+  font-size: 0.92rem;
+}
+
+/* Subcategorías en las columnas: el nombre en su línea y las acciones, pequeñas, debajo. */
+.columna-naturaleza .fila-categoria:not(.raiz) {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  padding: 0.2rem 0;
+}
+
+.columna-naturaleza .fila-categoria:not(.raiz) .acciones {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  margin-left: 0;
+  font-size: 0.8rem;
+  gap: 0.6rem;
+}
+
+.columna-naturaleza .fila-categoria:not(.raiz) .boton-enlace {
+  padding: 0.1rem 0;
+}
+
+/* Nombre de una categoría principal con «Renombrar» y «Desactivar» pequeños debajo. */
+.nombre-raiz {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.acciones-nombre {
+  display: flex;
+  gap: 0.75rem;
+  font-size: 0.8rem;
+}
+
+.acciones-nombre .boton-enlace {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.25rem;
+  white-space: nowrap;
+  padding: 0;
+  color: var(--color-suave);
+}
+
+.acciones-nombre .boton-enlace:hover {
+  color: var(--color-principal);
 }
