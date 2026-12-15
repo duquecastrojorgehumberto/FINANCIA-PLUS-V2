@@ -2511,3 +2511,57 @@ label .tipo-ejemplos {
   font-size: 0.92rem;
   color: var(--color-texto);
 }
+
+/* ---------- v2: «Nuevo plan» en pantallas angostas: cada porción es una tarjeta ---------- */
+
+@media (max-width: 1100px) {   /* con el menú lateral, la tabla no cabe por debajo de ~1100 px */
+  .tabla-porciones,
+  .tabla-porciones tbody,
+  .tabla-porciones tr,
+  .tabla-porciones td {
+    display: block;
+    width: 100%;
+  }
+
+  .tabla-porciones thead {
+    display: none;   /* los títulos van dentro de cada tarjeta (data-etiqueta) */
+  }
+
+  .tabla-porciones tr {
+    margin-bottom: 0.75rem;
+    padding: 0.6rem 0.8rem;
+    border: 1px solid var(--color-borde);
+    border-radius: var(--radio);
+    background: var(--color-superficie);
+  }
+
+  .tabla-porciones td {
+    padding: 0.3rem 0;
+    border: none;
+  }
+
+  .tabla-porciones td[data-etiqueta]::before {
+    content: attr(data-etiqueta);
+    display: block;
+    margin-bottom: 0.2rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--color-suave);
+  }
+
+  .tabla-porciones input,
+  .tabla-porciones select {
+    width: 100%;
+    max-width: none;
+  }
+
+  .tabla-porciones .campo-con-ayuda {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .tabla-porciones .celda-quitar {
+    text-align: right;
+  }
+}

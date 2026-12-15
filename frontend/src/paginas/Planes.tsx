@@ -372,7 +372,8 @@ function FormularioPlan({ plan, plantillas, alGuardar, alCancelar }: Propiedades
         </p>
       )}
 
-      <table className="tabla">
+      {/* v2: en el celular cada fila se ve como una tarjeta; data-etiqueta pone el nombre de cada campo. */}
+      <table className="tabla tabla-porciones">
         <thead>
           <tr>
             <th>Porción</th>
@@ -391,14 +392,14 @@ function FormularioPlan({ plan, plantillas, alGuardar, alCancelar }: Propiedades
         <tbody>
           {filas.map((f) => (
             <tr key={f.clave}>
-              <td>
+              <td data-etiqueta="Porción">
                 <span className="campo-con-ayuda">
                   <input type="text" aria-label="Nombre de la porción" value={f.nombre} required
                          onChange={(e) => cambiarFila(f.clave, { nombre: e.target.value })} />
                   <Ayuda explicacion={explicacionDePorcion(f.nombre || "Porción nueva", f.naturaleza)} />
                 </span>
               </td>
-              <td>
+              <td data-etiqueta="Naturaleza">
                 {/* La naturaleza de una porción guardada no cambia (D-23): se quita y se agrega otra. */}
                 <select aria-label="Naturaleza" value={f.naturaleza} disabled={f.id_porcion !== undefined}
                         onChange={(e) => cambiarFila(f.clave, { naturaleza: e.target.value as Naturaleza })}>
@@ -407,11 +408,11 @@ function FormularioPlan({ plan, plantillas, alGuardar, alCancelar }: Propiedades
                   ))}
                 </select>
               </td>
-              <td>
+              <td data-etiqueta="Porcentaje">
                 <input type="text" inputMode="decimal" aria-label="Porcentaje" className="campo-porcentaje" value={f.porcentaje} required
                        onChange={(e) => cambiarFila(f.clave, { porcentaje: e.target.value })} />
               </td>
-              <td>
+              <td data-etiqueta="Se guarda en">
                 {f.naturaleza === "RESERVA" ? (
                   <select aria-label="Bolsillo" value={f.id_bolsillo ?? ""}
                           onChange={(e) => cambiarFila(f.clave, { id_bolsillo: e.target.value === "" ? null : Number(e.target.value) })}>
@@ -424,7 +425,7 @@ function FormularioPlan({ plan, plantillas, alGuardar, alCancelar }: Propiedades
                   <span className="ayuda">Para gastar</span>
                 )}
               </td>
-              <td>
+              <td className="celda-quitar">
                 <button type="button" className="boton-enlace" onClick={() => quitarFila(f.clave)}
                         disabled={filas.length === 1}>
                   Quitar
