@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Movimiento } from "../api/tipos";
 import { hoy } from "./formato";
-import { accionesPermitidas, esCargo, montoConSigno, nombreTipo } from "./movimientos";
+import { accionesPermitidas, avisoDeFecha, esCargo, montoConSigno, nombreTipo } from "./movimientos";
 
 function movimiento(cambios: Partial<Movimiento>): Movimiento {
   return {
@@ -84,5 +84,23 @@ describe("hoy", () => {
   it("usa la fecha local con dos dígitos", () => {
     expect(hoy(new Date(2026, 0, 5, 23, 30))).toBe("2026-01-05");
     expect(hoy(new Date(2026, 10, 22, 0, 10))).toBe("2026-11-22");
+  });
+});
+
+describe("avisoDeFecha", () => {
+  it("no avisa si la fecha es de este mes", () => {
+    expect(avisoDeFecha("INGRESO", "2026-12-01", "2026-12-14")).toBeNull();
+    expect(avisoDeFecha("INGRESO", "", "2026-12-14")).toBeNull();
+  });
+
+  it("un ingreso con fecha del mes siguiente cuenta en ese mes y pide que ya haya llegado", () => {
+    expect(avisoDeFecha("INGRESO", "2027-01-01", "2026-12-14")).toBe(
+      "📅 Este ingreso contará en su presupuesto de enero 2027, no en el de diciembre 2026. " +
+      "Regístrelo así solo si el dinero ya le llegó.");
+  });
+
+  it("un gasto de un mes anterior solo dice en qué presupuesto cuenta", () => {
+    expect(avisoDeFecha("EGRESO", "2026-11-30", "2026-12-14")).toBe(
+      "📅 Este gasto contará en su presupuesto de noviembre 2026, no en el de diciembre 2026.");
   });
 });

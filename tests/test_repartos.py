@@ -372,8 +372,13 @@ def test_api_flujo_completo(api):
     assert all(not x["aplicado"] for x in r.get_json()["reparto"])
 
     id_dar = dar["id_bolsillo"]
+    # D-32: tras anular el ingreso no queda dinero sin asignar (la cuenta empezó en 0).
+    r = api.post(f"/api/bolsillos/{id_dar}/aportar", headers=ENCABEZADOS,
+                 json={"monto": "50000", "origen": "SIN_ASIGNAR"})
+    assert r.status_code == 400 and "No tiene tanto dinero sin asignar" in r.get_json()["error"]
     r = api.post(f"/api/bolsillos/{id_dar}/aportar", headers=ENCABEZADOS, json={"monto": "50000"})
-    assert (r.status_code, r.get_json()["bolsillo"]["valor_actual"]) == (201, "50000.00")
+    assert r.status_code == 400 and "origen" in r.get_json()["error"]
+    assert "sin_asignar" in api.get("/api/distribucion").get_json()["mes"]
 
 
 @pytest.mark.parametrize("cuerpo, mensaje", [({"se_reparte": "si"}, "true o false"), ({}, "true o false"),

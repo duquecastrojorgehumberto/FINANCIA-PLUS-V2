@@ -117,6 +117,31 @@ class DistribucionRepositorio:
             (id_usuario, mes, id_bolsillo, monto),
         )
 
+    def tomado_por_naturaleza(self, id_usuario: int, mes: date) -> dict[str, Decimal]:
+        """v2 (D-32): lo que el usuario pasó del presupuesto del mes a sus bolsillos, por naturaleza."""
+        filas = self.con.execute(
+            """
+            SELECT naturaleza, sum(monto) AS total
+              FROM aporte_presupuesto
+             WHERE id_usuario = %s
+               AND mes = %s
+             GROUP BY naturaleza
+            """,
+            (id_usuario, mes),
+        ).fetchall()
+        return {f["naturaleza"]: f["total"] for f in filas}
+
+    def insertar_aporte_presupuesto(self, id_usuario: int, mes: date, naturaleza: str,
+                                    id_bolsillo: int, monto: Decimal) -> None:
+        """v2 (D-32): anota que el presupuesto del mes bajó porque se pasó dinero a un bolsillo."""
+        self.con.execute(
+            """
+            INSERT INTO aporte_presupuesto (id_usuario, mes, naturaleza, id_bolsillo, monto)
+            VALUES (%s, %s, %s, %s, %s)
+            """,
+            (id_usuario, mes, naturaleza, id_bolsillo, monto),
+        )
+
     def bloquear_cierres(self, id_usuario: int) -> None:
         """Si dos pestañas consultan a la vez, la segunda espera a que la primera cierre los meses.
         Es un candado de PostgreSQL que se suelta solo al terminar la transacción."""

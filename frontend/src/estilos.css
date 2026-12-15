@@ -1630,3 +1630,56 @@ details.detalle-tablas > summary {
   font-size: 0.85rem;
   font-weight: 600;
 }
+
+/* ---------- v2 (rediseño): aviso bajo la fecha cuando el movimiento cae en otro mes ---------- */
+
+.aviso-fecha {
+  padding: 0.4rem 0.6rem;
+  border-radius: var(--radio);
+  background: var(--color-aviso-fondo);
+  color: var(--color-texto);
+}
+
+/* ---------- v2 (D-32): «¿De dónde sale este dinero?» al agregar a un bolsillo ---------- */
+
+.origenes {
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  padding: 0.6rem 0.8rem;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.origenes legend {
+  font-weight: 600;
+  padding: 0 0.3rem;
+}
+
+/* El estilo general de label pone todo en columna; aquí el círculo va a la izquierda del texto. */
+.opcion-origen {
+  flex-direction: row;
+  gap: 0.6rem;
+  align-items: flex-start;
+  cursor: pointer;
+  color: var(--color-texto);
+}
+
+.opcion-origen input {
+  width: auto;
+  margin-top: 0.2rem;
+}
+
+.sin-cortar {
+  white-space: nowrap;
+}
+
+.texto-origen {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.opcion-origen.sin-dinero {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

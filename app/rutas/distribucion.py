@@ -5,7 +5,8 @@
         mes: "2026-12", tiene_plan, repartido,
         necesidades: {asignado, gastado, queda},
         ocio: {asignado, deuda_anterior, limite, gastado, queda, porcentaje_usado, aviso},
-        gustos: "150000.00" | null
+        gustos: "150000.00" | null,
+        sin_asignar: "50000.00"   (D-32: libre que no es del presupuesto del mes; puede ser negativo)
       }
     }
 
@@ -28,5 +29,7 @@ distribucion_bp = Blueprint("distribucion", __name__, url_prefix="/api/distribuc
 @distribucion_bp.get("")
 @requiere_sesion
 def mes_actual(id_usuario):
-    estado = DistribucionServicio(obtener_conexion()).mes_actual(id_usuario, date.today())
-    return jsonify(mes=estado.datos_publicos())
+    servicio = DistribucionServicio(obtener_conexion())
+    estado = servicio.mes_actual(id_usuario, date.today())
+    sin_asignar = servicio.sin_asignar(id_usuario, date.today())
+    return jsonify(mes={**estado.datos_publicos(), "sin_asignar": f"{sin_asignar:.2f}"})

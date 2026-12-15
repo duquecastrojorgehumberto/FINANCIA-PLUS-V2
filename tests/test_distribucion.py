@@ -124,10 +124,10 @@ def test_cifras_del_mes(e):
     datos = e.mes().datos_publicos()
     assert datos["mes"] == "2026-11" and datos["tiene_plan"] is True
     assert datos["repartido"] == "2000000.00"
-    assert datos["necesidades"] == {"asignado": "1000000.00", "gastado": "300000.00", "apartado": "0.00",
+    assert datos["necesidades"] == {"asignado": "1000000.00", "gastado": "300000.00", "apartado": "0.00", "tomado": "0.00",
                                     "queda": "700000.00"}
     assert datos["apartados"] == []
-    assert datos["ocio"] == {"asignado": "600000.00", "deuda_anterior": "0.00", "limite": "600000.00",
+    assert datos["ocio"] == {"asignado": "600000.00", "deuda_anterior": "0.00", "tomado": "0.00", "limite": "600000.00",
                              "gastado": "100000.00", "queda": "500000.00", "porcentaje_usado": "16.7",
                              "aviso": None}
     assert datos["gustos"] is None
@@ -271,3 +271,86 @@ def test_api_naturaleza(api):
 
 def test_api_exige_sesion(cliente_api):
     assert cliente_api.get("/api/distribucion").status_code == 401
+
+
+# =====================================================================
+# D-32. «Agregar dinero» a un bolsillo dice de dónde sale
+# =====================================================================
+# Con 50/30/20 y un ingreso de 2.000.000 en noviembre: para vivir 1.000.000,
+# para disfrutar 600.000, al bolsillo 400.000. Nequi empezó con 100.000:
+# libre = 2.100.000 − 400.000 = 1.700.000; sin asignar = 1.700.000 − 1.600.000 = 100.000.
+
+def _un_bolsillo(e) -> int:
+    return e.bolsillos.crear(e.u, DatosBolsillo("Viaje"), Decimal("0")).bolsillo.id_bolsillo
+
+
+def test_sin_asignar_es_lo_libre_que_no_es_del_presupuesto(e):
+    e.ingreso()
+    assert e.servicio.sin_asignar(e.u, NOVIEMBRE) == Decimal("100000")
+
+
+def test_agregar_desde_sin_asignar_no_toca_el_presupuesto(e):
+    e.ingreso()
+    viaje = _un_bolsillo(e)
+    e.servicio.agregar_a_bolsillo(e.u, viaje, Decimal("60000"), "SIN_ASIGNAR", NOVIEMBRE)
+    assert e.servicio.sin_asignar(e.u, NOVIEMBRE) == Decimal("40000")
+    mes = e.mes()
+    assert (mes.queda_necesidades(), mes.queda_ocio()) == (Decimal("1000000"), Decimal("600000"))
+
+
+def test_no_se_toma_mas_de_lo_sin_asignar(e):
+    e.ingreso()
+    viaje = _un_bolsillo(e)
+    with pytest.raises(ErrorNegocio, match=r"tiene \$ 100\.000"):
+        e.servicio.agregar_a_bolsillo(e.u, viaje, Decimal("150000"), "SIN_ASIGNAR", NOVIEMBRE)
+    assert e.bolsillos.obtener(e.u, viaje).valor_actual == 0
+
+
+def test_agregar_desde_para_vivir_baja_ese_presupuesto(e):
+    e.ingreso()
+    viaje = _un_bolsillo(e)
+    e.servicio.agregar_a_bolsillo(e.u, viaje, Decimal("150000"), "NECESIDAD", NOVIEMBRE)
+    mes = e.mes()
+    assert (mes.queda_necesidades(), mes.necesidades_tomado) == (Decimal("850000"), Decimal("150000"))
+    assert mes.queda_ocio() == Decimal("600000")
+    assert e.servicio.sin_asignar(e.u, NOVIEMBRE) == Decimal("100000")   # lo libre cuadra
+    assert e.bolsillos.obtener(e.u, viaje).valor_actual == Decimal("150000")
+
+
+def test_agregar_desde_para_disfrutar_baja_el_limite_de_ocio(e):
+    e.ingreso()
+    e.servicio.agregar_a_bolsillo(e.u, _un_bolsillo(e), Decimal("100000"), "OCIO", NOVIEMBRE)
+    mes = e.mes()
+    assert (mes.limite_ocio(), mes.queda_ocio(), mes.ocio_tomado) == (
+        Decimal("500000"), Decimal("500000"), Decimal("100000"))
+
+
+def test_no_se_toma_mas_de_lo_que_queda_para_disfrutar(e):
+    e.ingreso()
+    e.gasto("550000", e.entretenimiento)
+    with pytest.raises(ErrorNegocio, match=r"«Para disfrutar».*\$ 50\.000"):
+        e.servicio.agregar_a_bolsillo(e.u, _un_bolsillo(e), Decimal("60000"), "OCIO", NOVIEMBRE)
+
+
+def test_al_cerrar_el_mes_lo_tomado_del_ocio_no_va_a_gustos(e):
+    e.ingreso()
+    e.servicio.agregar_a_bolsillo(e.u, _un_bolsillo(e), Decimal("100000"), "OCIO", NOVIEMBRE)
+    e.mes(hoy=date(2026, 12, 2))
+    assert e.gustos() == Decimal("500000")
+
+
+@pytest.mark.parametrize("origen", ["RESERVA", "", "sin_asignar"])
+def test_origen_invalido(e, origen):
+    e.ingreso()
+    with pytest.raises(ErrorNegocio, match="SIN_ASIGNAR, NECESIDAD u OCIO"):
+        e.servicio.agregar_a_bolsillo(e.u, _un_bolsillo(e), Decimal("1000"), origen, NOVIEMBRE)
+
+
+def test_bd_guarda_el_traslado_desde_el_presupuesto(e):
+    e.ingreso()
+    viaje = _un_bolsillo(e)
+    e.servicio.agregar_a_bolsillo(e.u, viaje, Decimal("70000"), "NECESIDAD", NOVIEMBRE)
+    fila = e.con.execute("SELECT mes, naturaleza, id_bolsillo, monto FROM aporte_presupuesto WHERE id_usuario = %s",
+                         (e.u,)).fetchone()
+    assert (fila["mes"], fila["naturaleza"], fila["id_bolsillo"], fila["monto"]) == (
+        date(2026, 11, 1), "NECESIDAD", viaje, Decimal("70000"))

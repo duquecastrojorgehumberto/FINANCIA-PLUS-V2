@@ -9,6 +9,9 @@
 // regalo); también queda en el historial. Los bolsillos del plan de distribución se
 // llenan solos al registrar un ingreso que se reparte (D-25).
 //
+// v2 (D-32): "Agregar dinero" pregunta «¿De dónde sale?»: del dinero sin asignar, o de lo
+// que queda para vivir o para disfrutar este mes (ese presupuesto baja). Nunca más de lo que hay.
+//
 // v2 (D-29): un bolsillo puede tener subbolsillos (se muestran debajo de él). Con
 // porcentajes, lo que llega al principal se reparte entre ellos. "Pasar a otro bolsillo"
 // traslada dinero. Un bolsillo con aporte mensual recibe ese monto al cerrar cada mes.
@@ -30,7 +33,8 @@ import {
   trasladarBolsillo,
 } from "../api/bolsillos";
 import { ErrorApi } from "../api/cliente";
-import type { Bolsillo, ValorBolsillo } from "../api/tipos";
+import { consultarMesConPlan } from "../api/distribucion";
+import type { Bolsillo, MesConPlan, OrigenAporte, ValorBolsillo } from "../api/tipos";
 import { Ayuda } from "../componentes/Ayuda";
 import { CampoDinero } from "../componentes/CampoDinero";
 import { coloresPorId } from "../graficos/colores";
@@ -46,6 +50,7 @@ import {
   formatearPorcentaje,
 } from "../util/formato";
 import { EXPLICACION } from "../util/explicaciones";
+import { opcionesDeOrigen } from "../util/origenes";
 import { esPorcentajeValido, porcentajeParaEnviar, sumarPorcentajes } from "../util/planes";
 
 function mensajeDe(e: unknown): string {
@@ -164,7 +169,7 @@ interface PropiedadesTarjeta {
 }
 
 function TarjetaBolsillo({ bolsillo: b, todos, color, alCambiar, alEditar }: PropiedadesTarjeta) {
-  const [cambiando, setCambiando] = useState<ModoValor | "trasladar" | "porcentajes" | null>(null);   // formulario abierto
+  const [cambiando, setCambiando] = useState<"valor" | "aportar" | "trasladar" | "porcentajes" | null>(null);   // formulario abierto
   const [historial, setHistorial] = useState<ValorBolsillo[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -240,8 +245,11 @@ function TarjetaBolsillo({ bolsillo: b, todos, color, alCambiar, alEditar }: Pro
         <Progreso porcentaje={b.progreso_porcentaje} objetivo={b.monto_objetivo} fecha={b.fecha_objetivo} color={color} />
       )}
 
-      {(cambiando === "valor" || cambiando === "aportar") && (
-        <FormularioValor bolsillo={b} modo={cambiando} alGuardar={alGuardarValor} alCancelar={() => setCambiando(null)} />
+      {cambiando === "valor" && (
+        <FormularioValor bolsillo={b} alGuardar={alGuardarValor} alCancelar={() => setCambiando(null)} />
+      )}
+      {cambiando === "aportar" && (
+        <FormularioAgregar bolsillo={b} alGuardar={() => alGuardarValor(true)} alCancelar={() => setCambiando(null)} />
       )}
       {cambiando === "trasladar" && (
         <FormularioTraslado bolsillo={b} destinos={todos.filter((d) => d.activo && d.id_bolsillo !== b.id_bolsillo)}
@@ -331,20 +339,17 @@ function Progreso({ porcentaje, objetivo, fecha, color }: PropiedadesProgreso) {
 }
 
 // ---------------------------------------------------------------------------
-// Cambiar el valor (RN-42: se escribe el valor nuevo) o agregar dinero (D-26: se suma)
+// Cambiar el valor (RN-42: se escribe el valor nuevo)
 // ---------------------------------------------------------------------------
-
-type ModoValor = "valor" | "aportar";
 
 interface PropiedadesValor {
   bolsillo: Bolsillo;
-  modo: ModoValor;
   alGuardar: (registrado: boolean) => Promise<void>;
   alCancelar: () => void;
 }
 
-function FormularioValor({ bolsillo, modo, alGuardar, alCancelar }: PropiedadesValor) {
-  const [valor, setValor] = useState(modo === "valor" ? dineroParaCampo(bolsillo.valor_actual) : "");
+function FormularioValor({ bolsillo, alGuardar, alCancelar }: PropiedadesValor) {
+  const [valor, setValor] = useState(dineroParaCampo(bolsillo.valor_actual));
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
 
@@ -357,13 +362,8 @@ function FormularioValor({ bolsillo, modo, alGuardar, alCancelar }: PropiedadesV
     setError(null);
     setEnviando(true);
     try {
-      if (modo === "aportar") {
-        await aportarBolsillo(bolsillo.id_bolsillo, dineroParaEnviar(valor));
-        await alGuardar(true);
-      } else {
-        const { registrado } = await cambiarValor(bolsillo.id_bolsillo, dineroParaEnviar(valor));
-        await alGuardar(registrado);
-      }
+      const { registrado } = await cambiarValor(bolsillo.id_bolsillo, dineroParaEnviar(valor));
+      await alGuardar(registrado);
     } catch (e) {
       setError(mensajeDe(e));
       setEnviando(false);
@@ -372,18 +372,89 @@ function FormularioValor({ bolsillo, modo, alGuardar, alCancelar }: PropiedadesV
 
   return (
     <form className="formulario-cargo" onSubmit={enviar}>
-      {modo === "valor" ? (
-        <CampoDinero etiqueta="¿Cuánto tiene ahora en este bolsillo?" valor={valor} alCambiar={setValor}
-                     ayuda="el total, no lo que agrega" />
-      ) : (
-        <CampoDinero etiqueta="¿Cuánto quiere agregar?" valor={valor} alCambiar={setValor}
-                     ayuda="se suma a lo que ya tiene" />
-      )}
+      <CampoDinero etiqueta="¿Cuánto tiene ahora en este bolsillo?" valor={valor} alCambiar={setValor}
+                   ayuda="el total, no lo que agrega" />
       {error && <p className="mensaje-error" role="alert">{error}</p>}
       <div className="acciones">
-        <button type="submit" disabled={enviando}>
-          {enviando ? "Guardando…" : modo === "valor" ? "Guardar valor" : "Agregar"}
-        </button>
+        <button type="submit" disabled={enviando}>{enviando ? "Guardando…" : "Guardar valor"}</button>
+        <button type="button" className="boton-secundario" onClick={alCancelar} disabled={enviando}>Cancelar</button>
+      </div>
+    </form>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// v2 (D-26 y D-32): agregar dinero, diciendo de dónde sale
+// ---------------------------------------------------------------------------
+
+interface PropiedadesAgregar {
+  bolsillo: Bolsillo;
+  alGuardar: () => Promise<void>;
+  alCancelar: () => void;
+}
+
+function FormularioAgregar({ bolsillo, alGuardar, alCancelar }: PropiedadesAgregar) {
+  const [monto, setMonto] = useState("");
+  const [mes, setMes] = useState<MesConPlan | null>(null);
+  const [origen, setOrigen] = useState<OrigenAporte | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
+
+  useEffect(() => {
+    consultarMesConPlan().then(setMes).catch((e) => setError(mensajeDe(e)));
+  }, []);
+
+  const opciones = mes ? opcionesDeOrigen(mes) : [];
+
+  async function enviar(evento: FormEvent) {
+    evento.preventDefault();
+    if (!esDineroValido(monto)) {
+      setError(MENSAJE_MONTO);
+      return;
+    }
+    if (origen === null) {
+      setError("Elija de dónde sale el dinero.");
+      return;
+    }
+    setError(null);
+    setEnviando(true);
+    try {
+      await aportarBolsillo(bolsillo.id_bolsillo, dineroParaEnviar(monto), origen);
+      await alGuardar();
+    } catch (e) {
+      setError(mensajeDe(e));   // por ejemplo: "No tiene tanto dinero sin asignar: tiene $ 50.000..."
+      setEnviando(false);
+    }
+  }
+
+  return (
+    <form className="formulario-cargo" onSubmit={enviar}>
+      <CampoDinero etiqueta="¿Cuánto quiere agregar?" valor={monto} alCambiar={setMonto}
+                   ayuda="se suma a lo que ya tiene" />
+      <fieldset className="origenes">
+        <legend>¿De dónde sale este dinero?</legend>
+        {mes === null && !error && <p className="ayuda">Cargando…</p>}
+        {opciones.map((o) => {
+          const vacio = o.hay === "0.00";
+          return (
+            <label key={o.origen} className={`opcion-origen${vacio ? " sin-dinero" : ""}`}>
+              <input type="radio" name="origen" value={o.origen} checked={origen === o.origen} disabled={vacio}
+                     onChange={() => setOrigen(o.origen)} />
+              <span className="texto-origen">
+                <span className="nombre-origen">
+                  <strong>{o.nombre}</strong> ·{" "}
+                  {vacio ? "no tiene dinero aquí" : <>tiene <span className="sin-cortar">{formatearDinero(o.hay)}</span></>}
+                </span>
+                <span className="ayuda">{o.explicacion}</span>
+              </span>
+            </label>
+          );
+        })}
+        <p className="ayuda">Para sacarlo de otro bolsillo, use «Pasar a otro bolsillo» en ese bolsillo.</p>
+      </fieldset>
+      {error && <p className="mensaje-error" role="alert">{error}</p>}
+      <div className="acciones">
+        <button type="submit" disabled={enviando}>{enviando ? "Guardando…" : "Agregar"}</button>
         <button type="button" className="boton-secundario" onClick={alCancelar} disabled={enviando}>Cancelar</button>
       </div>
     </form>

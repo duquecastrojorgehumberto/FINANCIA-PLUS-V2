@@ -3,7 +3,7 @@
 // Los botones solo siguen lo que la API permite en esta ruta (app/servicios/movimientos.py);
 // si alguno se mostrara de más, la API lo rechazaría con su mensaje.
 import type { Movimiento, TipoMovimiento } from "../api/tipos";
-import { formatearDinero } from "./formato";
+import { formatearDinero, formatearMes } from "./formato";
 
 export const NOMBRES_TIPO_MOVIMIENTO: Record<TipoMovimiento, string> = {
   INGRESO: "Ingreso",
@@ -48,4 +48,21 @@ export function accionesPermitidas(m: Movimiento): AccionesPermitidas {
     corregir: ingresoOEgreso && m.estado === "VIGENTE",
     anularOReactivar: m.tipo !== "TRANSFERENCIA",
   };
+}
+
+/**
+ * v2 (rediseño): aviso bajo la fecha del formulario cuando el movimiento cae en otro mes.
+ * El presupuesto se arma con el mes de la FECHA: un sueldo de enero que llegó el 28 de
+ * diciembre se registra con fecha de enero para que cuente en enero. Si la fecha es la de
+ * este mes no hay aviso (null). Las fechas son texto "AAAA-MM-DD": se comparan como texto.
+ */
+export function avisoDeFecha(tipo: "INGRESO" | "EGRESO", fecha: string, fechaDeHoy: string): string | null {
+  if (!fecha || fecha.slice(0, 7) === fechaDeHoy.slice(0, 7)) return null;
+  const cual = tipo === "INGRESO" ? "Este ingreso" : "Este gasto";
+  const aviso = `📅 ${cual} contará en su presupuesto de ${formatearMes(fecha.slice(0, 7), true)}, ` +
+                `no en el de ${formatearMes(fechaDeHoy.slice(0, 7), true)}.`;
+  if (fecha <= fechaDeHoy) return aviso;
+  return aviso + (tipo === "INGRESO"
+    ? " Regístrelo así solo si el dinero ya le llegó."
+    : " Regístrelo así solo si ya lo pagó.");
 }

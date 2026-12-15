@@ -40,6 +40,7 @@ nacieron como propuesta llevan la nota "Confirmada". Ya no hay decisiones abiert
 | D-29 | Subbolsillos, traslados entre bolsillos y bolsillo con monto fijo | Tomada (etapa 4) |
 | D-30 | «Aplicar mi plan» se elige en cada ingreso; la categoría solo lo sugiere (reabre D-24) | Tomada (14/12/2026) |
 | D-31 | En los formularios, la subcategoría es obligatoria si la principal tiene; «Sueldo» pasa a «Sueldo mensual» | Tomada (14/12/2026) |
+| D-32 | «Agregar dinero» a un bolsillo dice de dónde sale: sin asignar, para vivir o para disfrutar (amplía D-26) | Tomada (14/12/2026) |
 
 ---
 
@@ -310,3 +311,19 @@ para una categoría y las demás seguirían con la misma confusión.
 raíz de ingreso «Salario» que todavía se llamaban así (si el usuario la renombró, no se toca). Los
 movimientos no cambian: apuntan al id de la categoría. También cambiaron las categorías por defecto de los
 usuarios nuevos (`app/servicios/categorias_por_defecto.py`) y la semilla de datos de prueba.
+
+## D-32. «Agregar dinero» dice de dónde sale *(14/12/2026; amplía D-26)*
+**Problema.** «Agregar dinero» solo subía el valor del bolsillo. El dinero salía de «lo libre» sin decir de
+dónde, y si se agregaba más de lo que había sin destino, el «otro dinero libre» de Inicio quedaba en negativo
+y no se sabía de qué presupuesto había salido.
+**Decisión.** Como en el método de sobres (cada peso tiene un trabajo; si un sobre recibe más, otro recibe
+menos), al agregar dinero se elige el origen:
+- **Dinero sin asignar:** lo libre que no es del presupuesto del mes ni de un bolsillo
+  (libre − lo que queda para vivir − lo que queda para disfrutar). No se puede tomar más de lo que hay.
+- **Para vivir** o **Para disfrutar** de este mes: ese presupuesto baja en esa cantidad. Tampoco más de lo que queda.
+- Para sacarlo de otro bolsillo ya existe «Pasar a otro bolsillo» (D-29).
+**Cómo quedó (migración 0010).** Tabla `aporte_presupuesto` (mes, naturaleza NECESIDAD u OCIO, bolsillo,
+monto), solo SELECT e INSERT para la aplicación. Lo tomado se resta de lo que queda para vivir y del límite
+de ocio del mes; por eso, al cerrar el mes, no va a Gustos. `POST /api/bolsillos/<id>/aportar` exige
+`origen`; `GET /api/distribucion` devuelve `sin_asignar`. En Inicio, «Otro dinero libre» se llama
+«Sin asignar». «Cambiar valor» sigue igual: es para corregir el valor a mano.

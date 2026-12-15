@@ -286,11 +286,12 @@ export interface MesConPlan {
   mes: string;            // "2026-12"
   tiene_plan: boolean;
   repartido: Dinero;
-  necesidades: { asignado: Dinero; gastado: Dinero; apartado: Dinero; queda: Dinero };
+  necesidades: { asignado: Dinero; gastado: Dinero; apartado: Dinero; tomado: Dinero; queda: Dinero };   // tomado: D-32
   apartados: { id_bolsillo: number; nombre: string; aporte_mensual: Dinero; monto: Dinero }[];   // D-29
   ocio: {
     asignado: Dinero;
     deuda_anterior: Dinero;   // lo que se pasó el mes anterior y Gustos no cubrió
+    tomado: Dinero;           // D-32: lo que se pasó de aquí a bolsillos
     limite: Dinero;
     gastado: Dinero;
     queda: Dinero;
@@ -298,4 +299,8 @@ export interface MesConPlan {
     aviso: string | null;
   };
   gustos: Dinero | null;  // valor del bolsillo Gustos (null si no existe)
+  sin_asignar: Dinero;    // D-32: libre que no es del presupuesto del mes (puede ser negativo)
 }
+
+/** v2 (D-32): de dónde sale el dinero que se agrega a un bolsillo. */
+export type OrigenAporte = "SIN_ASIGNAR" | "NECESIDAD" | "OCIO";

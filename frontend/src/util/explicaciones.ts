@@ -168,8 +168,15 @@ export const EXPLICACION: Record<string, Explicacion> = {
     titulo: "Libre para gastar",
     texto:
       "Lo que tiene en sus cuentas menos lo reservado en bolsillos: el dinero que de verdad puede usar. " +
-      "Con su plan, aquí queda lo de vivir (Necesidades) y disfrutar (Ocio); lo guardado (Reservas) está en bolsillos. " +
+      "Con su plan, es lo que le queda este mes para vivir (Necesidades) y para disfrutar (Ocio). " +
       "Toque «¿De dónde sale?» para ver el detalle.",
+  },
+  sin_asignar: {
+    titulo: "Sin asignar",
+    texto:
+      "Dinero que está en sus cuentas y todavía no tiene un uso: no es del presupuesto del mes ni está en un bolsillo. " +
+      "Sale del saldo inicial de sus cuentas, de ingresos sin plan o de lo que no gastó en meses anteriores. " +
+      "Lo ideal es darle un destino: páselo a un bolsillo con «Agregar dinero».",
   },
   queda_necesidades: {
     titulo: "Para vivir (Necesidades)",

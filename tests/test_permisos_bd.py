@@ -27,7 +27,8 @@ from psycopg import errors, sql
 TABLAS = ("usuario", "cuenta", "categoria", "movimiento", "bolsillo", "bolsillo_valor",
           "plan_distribucion", "plan_porcion", "reparto",   # v2: 0003 (planes) y 0004 (reparto)
           "cierre_ocio",                                     # v2: 0005 (ocio del mes)
-          "cierre_aporte")                                   # v2: 0007 (aporte mensual)
+          "cierre_aporte",                                   # v2: 0007 (aporte mensual)
+          "aporte_presupuesto")                              # v2: 0010 (dinero del presupuesto a un bolsillo)
 
 
 def test_conectado_como_rol_de_la_aplicacion(con_app):

@@ -124,9 +124,15 @@ export function Resumen() {
 function Indicadores({ datos, mesConPlan }: { datos: RespuestaResumen["indicadores"]; mesConPlan: MesConPlan | null }) {
   const [verDetalle, setVerDetalle] = useState(false);
   const conPlan = mesConPlan !== null && (mesConPlan.tiene_plan || mesConPlan.repartido !== "0.00");
-  const necesidades = conPlan ? mesConPlan.necesidades.queda : "0.00";
-  const ocio = conPlan ? mesConPlan.ocio.queda : "0.00";
-  const otra = restarDinero(datos.disponible, necesidades, ocio);
+  // Si una parte ya se pasó (negativo), aquí cuenta como 0: así las cifras suman «Libre para gastar».
+  const sinNegativo = (valor: string) => (esNegativo(valor) ? "0.00" : valor);
+  const necesidades = conPlan ? sinNegativo(mesConPlan.necesidades.queda) : "0.00";
+  const ocio = conPlan ? sinNegativo(mesConPlan.ocio.queda) : "0.00";
+  // D-32: lo que no es del presupuesto del mes ni de un bolsillo. Lo calcula la API.
+  // Con plan, cada peso aparece en un solo cuadro:
+  //   saldo total = reservado en bolsillos + libre para gastar (vivir + disfrutar) + sin asignar.
+  const otra = conPlan ? mesConPlan.sin_asignar : "0.00";
+  const libre = restarDinero(datos.disponible, otra);
   return (
     <>
       <div className="indicadores">
@@ -136,44 +142,44 @@ function Indicadores({ datos, mesConPlan }: { datos: RespuestaResumen["indicador
         <Cifra titulo="Reservado en bolsillos" valor={datos.total_reservado} explicacion={EXPLICACION.reservado}>
           <Link to="/bolsillos" className="enlace-pantalla enlace-cifra">Ver mis bolsillos →</Link>
         </Cifra>
-        <Cifra titulo="Libre para gastar" valor={datos.disponible} destacar explicacion={EXPLICACION.disponible}>
-          {conPlan && (
-            <span className="cifra-plan-ejemplos">
-              Incluye lo de vivir y disfrutar de este mes
-              {otra !== "0.00" && ` y ${formatearDinero(otra)} de otro dinero libre`}.
-            </span>
-          )}
+        <Cifra titulo="Libre para gastar" valor={libre} destacar explicacion={EXPLICACION.disponible}>
+          {conPlan && <span className="cifra-plan-ejemplos">Lo que le queda este mes para vivir y para disfrutar.</span>}
           <button type="button" className="boton-enlace enlace-cifra" aria-expanded={verDetalle}
                   onClick={() => setVerDetalle(!verDetalle)}>
             {verDetalle ? "Ocultar el detalle ▴" : "¿De dónde sale? ▾"}
           </button>
         </Cifra>
+        {conPlan && (
+          <Cifra titulo="Sin asignar" valor={otra} explicacion={EXPLICACION.sin_asignar}>
+            <span className="cifra-plan-ejemplos">
+              {esNegativo(otra)
+                ? "A sus bolsillos pasó más de lo que había sin asignar: esa diferencia sale de lo de vivir y disfrutar."
+                : otra === "0.00"
+                  ? "Todo su dinero tiene un destino."
+                  : "Dinero que todavía no tiene un uso. Dele un destino."}
+            </span>
+            {!esNegativo(otra) && otra !== "0.00" && (
+              <Link to="/bolsillos" className="enlace-pantalla enlace-cifra">Pasarlo a un bolsillo →</Link>
+            )}
+          </Cifra>
+        )}
       </div>
       {verDetalle && (
         <div className="tarjeta detalle-disponible">
           <p className="ayuda">
             {formatearDinero(datos.saldo_total)} en sus cuentas − {formatearDinero(datos.total_reservado)} reservados
-            en bolsillos = <strong>{formatearDinero(datos.disponible)}</strong> libres. Se reparten así:
+            en bolsillos
+            {conPlan && <> − {formatearDinero(otra)} sin asignar</>} = <strong>{formatearDinero(libre)}</strong> libres
+            para gastar.{conPlan && " Se reparten así:"}
           </p>
-          <table className="tabla">
-            <tbody>
-              {conPlan && (
-                <>
-                  <tr><td>Para vivir (Necesidades): le queda este mes</td><td className="numero">{formatearDinero(necesidades)}</td></tr>
-                  <tr><td>Para disfrutar (Ocio): le queda este mes</td><td className="numero">{formatearDinero(ocio)}</td></tr>
-                </>
-              )}
-              <tr>
-                <td>
-                  {conPlan ? "Otro dinero libre" : "Dinero libre"}
-                  <span className="ayuda bloque">
-                    Saldo inicial de sus cuentas, ingresos sin plan o lo que no gastó en meses anteriores.
-                  </span>
-                </td>
-                <td className="numero">{formatearDinero(otra)}</td>
-              </tr>
-            </tbody>
-          </table>
+          {conPlan && (
+            <table className="tabla">
+              <tbody>
+                <tr><td>Para vivir (Necesidades): le queda este mes</td><td className="numero">{formatearDinero(necesidades)}</td></tr>
+                <tr><td>Para disfrutar (Ocio): le queda este mes</td><td className="numero">{formatearDinero(ocio)}</td></tr>
+              </tbody>
+            </table>
+          )}
           {conPlan && (
             <p className="ayuda">
               Lo que su plan aparta para metas (educación, ahorro...) no está aquí: ya está en «Reservado en bolsillos».
@@ -223,10 +229,17 @@ function EsteMes({ datos }: { datos: MesConPlan }) {
       <div className="indicadores">
         <CifraPlan nombre="Para vivir" etiquetaPlan="Necesidades" frase="Le queda este mes" valor={necesidades.queda}
                    ejemplos="Lo que sí o sí se gasta cada mes: arriendo, servicios, comida, transporte."
-                   explicacion={EXPLICACION.queda_necesidades} />
+                   explicacion={EXPLICACION.queda_necesidades}>
+          {necesidades.tomado !== "0.00" && (
+            <span className="cifra-plan-extra">Ya pasó {formatearDinero(necesidades.tomado)} de aquí a sus bolsillos</span>
+          )}
+        </CifraPlan>
         <CifraPlan nombre="Para disfrutar" etiquetaPlan="Ocio" frase="Le queda este mes" valor={ocio.queda}
                    ejemplos="Lo que no necesita pero le da gusto: salidas, antojos, planes."
                    explicacion={EXPLICACION.queda_ocio}>
+          {ocio.tomado !== "0.00" && (
+            <span className="cifra-plan-extra">Ya pasó {formatearDinero(ocio.tomado)} de aquí a sus bolsillos</span>
+          )}
           {datos.gustos !== null && (
             <span className="cifra-plan-extra">Y en su bolsillo Gustos: {formatearDinero(datos.gustos)}</span>
           )}

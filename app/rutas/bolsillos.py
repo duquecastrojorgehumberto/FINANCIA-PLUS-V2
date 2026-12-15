@@ -13,7 +13,8 @@
                                             -> 200 {bolsillo, registrado: false}   era igual (RN-46)
          {valor: "350000"}
     POST /api/bolsillos/<id>/aportar        -> 201 {bolsillo}    suma al valor actual (v2, D-26)
-         {monto: "200000"}
+         {monto: "200000", origen: "SIN_ASIGNAR"}   D-32: de dónde sale el dinero:
+         SIN_ASIGNAR, NECESIDAD («Para vivir») u OCIO («Para disfrutar»); nunca más de lo que hay
     POST /api/bolsillos/<id>/trasladar      -> 201 {origen, destino}   pasa dinero a otro (v2, D-29)
          {id_destino: 7, monto: "50000"}
     PUT  /api/bolsillos/<id>/porcentajes    -> 200 {bolsillo}   reparto entre subbolsillos (v2, D-29)
@@ -27,6 +28,7 @@ v2 (D-29): también "valor_total" (propio + subbolsillos), "id_padre", "porcenta
 y "aporte_mensual".
 """
 
+from datetime import date
 from decimal import Decimal
 
 from flask import Blueprint, jsonify, request
@@ -35,6 +37,7 @@ from app.bd import obtener_conexion
 from app.errores import ErrorNegocio
 from app.rutas import entrada
 from app.servicios.bolsillos import BolsilloServicio, DatosBolsillo
+from app.servicios.distribucion import DistribucionServicio
 from app.sesion import requiere_sesion
 
 bolsillos_bp = Blueprint("bolsillos", __name__, url_prefix="/api/bolsillos")
@@ -106,8 +109,10 @@ def cambiar_valor(id_usuario, id_bolsillo):
 @requiere_sesion
 def aportar(id_usuario, id_bolsillo):
     datos = entrada.leer_cuerpo()
-    entrada.solo_campos(datos, "monto")
-    bolsillo = _servicio().aportar(id_usuario, id_bolsillo, entrada.dinero(datos, "monto"))
+    entrada.solo_campos(datos, "monto", "origen")
+    DistribucionServicio(obtener_conexion()).agregar_a_bolsillo(
+        id_usuario, id_bolsillo, entrada.dinero(datos, "monto"), entrada.texto(datos, "origen"), date.today())
+    bolsillo = _servicio().obtener(id_usuario, id_bolsillo)
     return jsonify(bolsillo=bolsillo.datos_publicos()), 201
 
 

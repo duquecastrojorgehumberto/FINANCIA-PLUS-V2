@@ -42,7 +42,7 @@ import { SelectorCategoria } from "../componentes/SelectorCategoria";
 import { ramasUtilizables } from "../util/categorias";
 import { CAMPOS_MOVIMIENTO, EXPLICACION, explicacionDePorcion } from "../util/explicaciones";
 import { dineroParaCampo, dineroParaEnviar, esDineroValido, formatearDinero, formatearFecha, formatearPorcentaje, hoy } from "../util/formato";
-import { accionesPermitidas, montoConSigno, NOMBRES_TIPO_MOVIMIENTO, nombreTipo } from "../util/movimientos";
+import { accionesPermitidas, avisoDeFecha, montoConSigno, NOMBRES_TIPO_MOVIMIENTO, nombreTipo } from "../util/movimientos";
 
 function mensajeDe(e: unknown): string {
   return e instanceof ErrorApi ? e.message : "Ocurrió un error inesperado.";
@@ -482,6 +482,7 @@ function FormularioMovimiento({ movimiento, tipoInicial, cuentaInicial, catalogo
   // desactivada si no cambia, y dice si la cuenta archivada impide corregir.
   const cuentas = catalogos.cuentas.filter((c) => c.activa || c.id_cuenta === movimiento?.id_cuenta);
   const ramas = ramasUtilizables(catalogos.categorias[tipo], movimiento?.id_categoria);
+  const avisoFecha = avisoDeFecha(tipo, fecha, hoy());   // v2: en qué presupuesto cuenta si la fecha es de otro mes
 
   /** v2 (D-30): al elegir la categoría de un ingreso, la casilla toma la sugerencia de la categoría. */
   function elegirCategoria(id: number | "") {
@@ -549,6 +550,7 @@ function FormularioMovimiento({ movimiento, tipoInicial, cuentaInicial, catalogo
         <label>
           Fecha
           <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} required />
+          {avisoFecha && <span className="ayuda aviso-fecha">{avisoFecha}</span>}
         </label>
         <label className="campo-ancho">
           <span>Descripción (opcional)<Ayuda explicacion={CAMPOS_MOVIMIENTO[tipo].descripcion} /></span>

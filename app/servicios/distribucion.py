@@ -20,6 +20,15 @@ Cierre del mes (D-28)
   Un mes cerrado no cambia: si después se corrige un movimiento de ese mes,
   el cierre queda como estaba.
 
+Dinero que se pasa del presupuesto a un bolsillo (D-32)
+  «Agregar dinero» a un bolsillo dice de dónde sale (método de sobres: cada
+  peso tiene un trabajo):
+    * SIN_ASIGNAR: lo libre que no es del presupuesto del mes (saldo inicial,
+      ingresos sin plan, sobrantes). No se puede tomar más de lo que hay.
+    * NECESIDAD u OCIO: baja «Para vivir» o «Para disfrutar» del mes en esa
+      cantidad (tabla aporte_presupuesto). Tampoco más de lo que queda.
+  Para sacarlo de otro bolsillo está «Pasar a otro bolsillo» (D-29).
+
 Aporte mensual fijo (D-29)
   Un bolsillo puede tener un aporte mensual (Moto: 125.000). Sale de lo
   repartido a necesidades: durante el mes se descuenta de lo que queda para
@@ -37,13 +46,16 @@ from app.entidades.bolsillo import Bolsillo
 from app.repositorios.bolsillos import BolsilloRepositorio
 from app.repositorios.distribucion import DistribucionRepositorio
 from app.repositorios.planes import PlanRepositorio
+from app.errores import ErrorNegocio, NoEncontrado
 from app.servicios.montos import texto_pesos
 from app.servicios.plata_bolsillos import PlataBolsillos
-from app.servicios.resumen import porcentaje
+from app.servicios.resumen import ResumenServicio, porcentaje
+from app.servicios.validaciones import validar_dinero
 
 CERO = Decimal("0")
 AVISO_OCIO = Decimal("80")   # D-28: aviso al usar el 80 % del ocio
 NOMBRE_GUSTOS = "Gustos"
+ORIGENES = ("SIN_ASIGNAR", "NECESIDAD", "OCIO")   # D-32: de dónde sale lo que se agrega a un bolsillo
 
 
 def primer_dia(fecha: date) -> date:
@@ -90,15 +102,17 @@ class EstadoMes:
     ocio_gastado: Decimal
     gustos: Decimal | None             # valor actual del bolsillo Gustos (None si no existe)
     apartados: tuple[Apartado, ...] = ()   # D-29: aportes mensuales fijos
+    necesidades_tomado: Decimal = CERO     # D-32: pasado a bolsillos desde «Para vivir»
+    ocio_tomado: Decimal = CERO            # D-32: pasado a bolsillos desde «Para disfrutar»
 
     def total_apartado(self) -> Decimal:
         return sum((a.monto for a in self.apartados), CERO)
 
     def queda_necesidades(self) -> Decimal:
-        return self.necesidades_asignado - self.total_apartado() - self.necesidades_gastado
+        return self.necesidades_asignado - self.total_apartado() - self.necesidades_tomado - self.necesidades_gastado
 
     def limite_ocio(self) -> Decimal:
-        return self.ocio_asignado - self.ocio_deuda_anterior
+        return self.ocio_asignado - self.ocio_deuda_anterior - self.ocio_tomado
 
     def queda_ocio(self) -> Decimal:
         return self.limite_ocio() - self.ocio_gastado
@@ -128,12 +142,14 @@ class EstadoMes:
                 "asignado": _texto(self.necesidades_asignado),
                 "gastado": _texto(self.necesidades_gastado),
                 "apartado": _texto(self.total_apartado()),
+                "tomado": _texto(self.necesidades_tomado),
                 "queda": _texto(self.queda_necesidades()),
             },
             "apartados": [a.datos_publicos() for a in self.apartados],
             "ocio": {
                 "asignado": _texto(self.ocio_asignado),
                 "deuda_anterior": _texto(self.ocio_deuda_anterior),
+                "tomado": _texto(self.ocio_tomado),
                 "limite": _texto(self.limite_ocio()),
                 "gastado": _texto(self.ocio_gastado),
                 "queda": _texto(self.queda_ocio()),
@@ -160,6 +176,7 @@ class DistribucionServicio:
             cierre_anterior = self.distribucion.cierre_de(id_usuario, mes_anterior(mes))
             repartido = self.distribucion.repartido_por_naturaleza(id_usuario, mes, mes_siguiente(mes))
             gastado = self.distribucion.gastado_por_naturaleza(id_usuario, mes, mes_siguiente(mes))
+            tomado = self.distribucion.tomado_por_naturaleza(id_usuario, mes)
             id_gustos = self.bolsillos.buscar_activo_por_nombre(id_usuario, NOMBRE_GUSTOS)
         return EstadoMes(
             mes=mes,
@@ -172,7 +189,47 @@ class DistribucionServicio:
             ocio_gastado=gastado.get("OCIO", CERO),
             gustos=self._valor(id_usuario, id_gustos) if id_gustos else None,
             apartados=tuple(self._planear_apartados(id_usuario, repartido.get("NECESIDAD", CERO))),
+            necesidades_tomado=tomado.get("NECESIDAD", CERO),
+            ocio_tomado=tomado.get("OCIO", CERO),
         )
+
+    def sin_asignar(self, id_usuario: int, hoy: date) -> Decimal:
+        """D-32: lo libre que no es del presupuesto del mes: libre − lo que queda para vivir y disfrutar.
+        Si uno de los dos ya se pasó (queda en negativo), no aparta nada."""
+        estado = self.mes_actual(id_usuario, hoy)
+        libre = ResumenServicio(self.con).indicadores(id_usuario).disponible()
+        return libre - max(estado.queda_necesidades(), CERO) - max(estado.queda_ocio(), CERO)
+
+    def agregar_a_bolsillo(self, id_usuario: int, id_bolsillo: int, monto: Decimal, origen: str,
+                           hoy: date) -> None:
+        """D-32: «Agregar dinero» con su origen. No deja tomar más de lo que hay en ese origen."""
+        validar_dinero(monto, "El monto", permitir_cero=False)
+        if origen not in ORIGENES:
+            raise ErrorNegocio("El origen debe ser SIN_ASIGNAR, NECESIDAD u OCIO.")
+        with self.con.transaction():
+            estado = self.mes_actual(id_usuario, hoy)   # también cierra los meses pendientes
+            if origen == "SIN_ASIGNAR":
+                hay = self.sin_asignar(id_usuario, hoy)
+                if monto > hay:
+                    raise ErrorNegocio(
+                        f"No tiene tanto dinero sin asignar: tiene {texto_pesos(max(hay, CERO))}. "
+                        "Tómelo de «Para vivir» o «Para disfrutar», o páselo desde otro bolsillo.")
+            else:
+                hay = estado.queda_necesidades() if origen == "NECESIDAD" else estado.queda_ocio()
+                parte = "Para vivir" if origen == "NECESIDAD" else "Para disfrutar"
+                if monto > hay:
+                    raise ErrorNegocio(f"En «{parte}» de este mes solo le queda {texto_pesos(max(hay, CERO))}.")
+                self.distribucion.insertar_aporte_presupuesto(id_usuario, estado.mes, origen, id_bolsillo, monto)
+            self._bloquear_bolsillo_activo(id_usuario, id_bolsillo)
+            self.plata.mover(id_usuario, id_bolsillo, monto)
+
+    def _bloquear_bolsillo_activo(self, id_usuario: int, id_bolsillo: int) -> None:
+        bolsillo = self.bolsillos.obtener_para_actualizar(id_usuario, id_bolsillo)
+        if bolsillo is None:
+            raise NoEncontrado("Bolsillo no encontrado.")   # RN-06: también si es de otro usuario
+        if not bolsillo.activo:
+            raise ErrorNegocio(f"El bolsillo «{bolsillo.nombre}» está archivado: no puede recibir dinero. "
+                               "Reactívelo o elija otro.")
 
     def cerrar_meses_pendientes(self, id_usuario: int, hoy: date) -> None:
         """Cierra, en orden, cada mes anterior al de «hoy» que aún no esté cerrado."""
@@ -197,7 +254,8 @@ class DistribucionServicio:
         """Anota el cierre del mes, mueve el dinero de Gustos y devuelve la deuda para el mes siguiente."""
         asignado = self.distribucion.repartido_por_naturaleza(id_usuario, mes, mes_siguiente(mes)).get("OCIO", CERO)
         gastado = self.distribucion.gastado_por_naturaleza(id_usuario, mes, mes_siguiente(mes)).get("OCIO", CERO)
-        disponible = asignado - deuda_anterior - gastado
+        tomado = self.distribucion.tomado_por_naturaleza(id_usuario, mes).get("OCIO", CERO)   # D-32
+        disponible = asignado - deuda_anterior - tomado - gastado
         sobrante = cubierto = deuda_siguiente = CERO
         id_gustos = self.bolsillos.buscar_activo_por_nombre(id_usuario, NOMBRE_GUSTOS)
 

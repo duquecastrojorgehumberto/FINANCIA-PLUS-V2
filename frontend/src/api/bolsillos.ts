@@ -1,6 +1,6 @@
 // Llamadas a los bolsillos y metas (app/rutas/bolsillos.py). Una función por ruta de la API.
 import { api } from "./cliente";
-import type { Bolsillo, DatosBolsillo, ValorBolsillo } from "./tipos";
+import type { Bolsillo, DatosBolsillo, OrigenAporte, ValorBolsillo } from "./tipos";
 
 export async function listarBolsillos(incluirArchivados = false): Promise<Bolsillo[]> {
   const ruta = incluirArchivados ? "/bolsillos?archivados=1" : "/bolsillos";
@@ -28,8 +28,9 @@ export function cambiarValor(id: number, valor: string): Promise<{ bolsillo: Bol
 }
 
 /** v2 (D-26): suma dinero libre al valor actual (un registro más en el historial). */
-export async function aportarBolsillo(id: number, monto: string): Promise<Bolsillo> {
-  return (await api.post<{ bolsillo: Bolsillo }>(`/bolsillos/${id}/aportar`, { monto })).bolsillo;
+/** D-32: «origen» dice de dónde sale el dinero: SIN_ASIGNAR, NECESIDAD (para vivir) u OCIO (para disfrutar). */
+export async function aportarBolsillo(id: number, monto: string, origen: OrigenAporte): Promise<Bolsillo> {
+  return (await api.post<{ bolsillo: Bolsillo }>(`/bolsillos/${id}/aportar`, { monto, origen })).bolsillo;
 }
 
 /** v2 (D-29): pasa dinero de un bolsillo a otro. */
