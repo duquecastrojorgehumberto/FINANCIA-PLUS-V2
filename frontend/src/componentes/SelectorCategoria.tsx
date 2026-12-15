@@ -13,6 +13,7 @@
 import { useState } from "react";
 
 import type { RamaCategoria } from "../api/tipos";
+import { GRUPOS_NATURALEZA } from "../util/categorias";
 import type { Explicacion } from "../util/explicaciones";
 import { Ayuda } from "./Ayuda";
 
@@ -26,6 +27,8 @@ interface Propiedades {
   deshabilitado?: boolean;
   /** Bombillo 💡 junto a la etiqueta, con la explicación del campo. */
   explicacion?: Explicacion;
+  /** v2 (D-38): en egresos, la lista se divide en Necesidad, Ocio y Bolsillo. */
+  agruparPorNaturaleza?: boolean;
 }
 
 /**
@@ -45,7 +48,8 @@ function ramaDe(ramas: RamaCategoria[], id: number | ""): RamaCategoria | undefi
   return ramas.find((r) => r.id_categoria === id || r.subcategorias.some((s) => s.id_categoria === id));
 }
 
-export function SelectorCategoria({ etiqueta, ramas, valor, alCambiar, opcionVacia, deshabilitado, explicacion }: Propiedades) {
+export function SelectorCategoria({ etiqueta, ramas, valor, alCambiar, opcionVacia, deshabilitado, explicacion,
+                                   agruparPorNaturaleza }: Propiedades) {
   const rama = ramaDe(ramas, valor);
   const esFiltro = opcionVacia !== undefined;
   // El valor con que se abrió el formulario: si era una principal, se puede conservar.
@@ -61,11 +65,24 @@ export function SelectorCategoria({ etiqueta, ramas, valor, alCambiar, opcionVac
         <select aria-label={etiqueta} value={rama?.id_categoria ?? ""} disabled={deshabilitado} required={!esFiltro}
                 onChange={(e) => alCambiar(e.target.value === "" ? "" : Number(e.target.value))}>
           <option value="">{opcionVacia ?? "Elija una categoría"}</option>
-          {porUso(ramas).map((r) => (
-            <option key={r.id_categoria} value={r.id_categoria}>
-              {r.nombre}{r.activa ? "" : " (desactivada)"}
-            </option>
-          ))}
+          {agruparPorNaturaleza
+            ? GRUPOS_NATURALEZA.map((g) => {
+                const delGrupo = ramas.filter((r) => r.naturaleza === g.naturaleza);
+                return delGrupo.length === 0 ? null : (
+                  <optgroup key={g.naturaleza} label={g.titulo}>
+                    {porUso(delGrupo).map((r) => (
+                      <option key={r.id_categoria} value={r.id_categoria}>
+                        {r.nombre}{r.activa ? "" : " (desactivada)"}
+                      </option>
+                    ))}
+                  </optgroup>
+                );
+              })
+            : porUso(ramas).map((r) => (
+                <option key={r.id_categoria} value={r.id_categoria}>
+                  {r.nombre}{r.activa ? "" : " (desactivada)"}
+                </option>
+              ))}
         </select>
       </label>
 

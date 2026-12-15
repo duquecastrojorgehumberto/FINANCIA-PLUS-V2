@@ -28,3 +28,35 @@ export function bolsillosParaPagar(bolsillos: Bolsillo[]): Bolsillo[] {
     .filter((b) => b.activo && Number(b.valor_actual) > 0)
     .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
 }
+
+/**
+ * v2 (D-38): cómo se llama cada marca en pantalla. En la base sigue siendo NINGUNA: el usuario
+ * ve «Bolsillo», porque esas categorías se pagan con lo ahorrado en un bolsillo (D-35).
+ */
+export const NOMBRE_NATURALEZA: Record<NaturalezaGasto, string> = {
+  NECESIDAD: "Necesidad",
+  OCIO: "Ocio",
+  NINGUNA: "Bolsillo",
+};
+
+/** v2 (D-38): los grupos de la lista de categorías de egreso, en este orden. */
+export const GRUPOS_NATURALEZA: { naturaleza: NaturalezaGasto; titulo: string }[] = [
+  { naturaleza: "NECESIDAD", titulo: "Necesidad · sale de «Para vivir»" },
+  { naturaleza: "OCIO", titulo: "Ocio · sale de «Para disfrutar»" },
+  { naturaleza: "NINGUNA", titulo: "Bolsillo · sale de lo que ahorró" },
+];
+
+/**
+ * v2 (D-38): las categorías que se ofrecen al registrar o corregir un gasto.
+ * * Nuevo: todas.
+ * * Corregir un gasto pagado con un bolsillo: solo las del grupo Bolsillo (el bolsillo no cambia).
+ * * Corregir un gasto del presupuesto: solo Necesidad y Ocio.
+ * Siempre se conserva la categoría que ya tiene, aunque sea de otro grupo.
+ */
+export function ramasParaGasto(ramas: RamaCategoria[], pagadoConBolsillo: boolean | null,
+                               idActual?: number | null): RamaCategoria[] {
+  if (pagadoConBolsillo === null) return ramas;
+  const tieneActual = (r: RamaCategoria) =>
+    r.id_categoria === idActual || r.subcategorias.some((s) => s.id_categoria === idActual);
+  return ramas.filter((r) => tieneActual(r) || (r.naturaleza === "NINGUNA") === pagadoConBolsillo);
+}

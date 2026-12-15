@@ -46,6 +46,7 @@ nacieron como propuesta llevan la nota "Confirmada". Ya no hay decisiones abiert
 | D-35 | Un gasto se paga con un bolsillo: el bolsillo baja y el gasto no cuenta en el presupuesto del mes (migración 0012; amplía D-10) | Tomada (15/12/2026) |
 | D-36 | Categorías por defecto: Salud, Educación y Ropa en «No cuenta»; «Cuidado personal» aparte; «Gastos grandes» es el de imprevistos (migración 0013) | Tomada (15/12/2026) |
 | D-37 | Al crear una categoría de egreso se elige su marca, con una guía de cuándo usar cada una | Tomada (15/12/2026) |
+| D-38 | «No cuenta» pasa a llamarse «Bolsillo»; las categorías del gasto se agrupan en Necesidad, Ocio y Bolsillo, y el bolsillo solo se pide en ese grupo (cambia D-35) | Tomada (15/12/2026) |
 
 ---
 
@@ -401,3 +402,19 @@ categorías de los usuarios que ya existen no cambian.
 **Decisión (pedida por el estudiante).** El formulario de nueva categoría de egreso pregunta «¿Qué tipo de
 gasto es?» con las tres opciones, cuándo usar cada una y ejemplos. No viene ninguna marcada: hay que elegir.
 La API acepta `naturaleza` al crear (solo en una raíz de EGRESO); sin ella sigue siendo NECESIDAD.
+
+## D-38. Tres grupos: Necesidad, Ocio y Bolsillo *(15/12/2026; cambia la interfaz de D-35)*
+**Problema.** Con D-35, cada gasto preguntaba «¿De dónde sale este dinero?» además de la categoría: muchas
+decisiones para registrar algo sencillo, y la marca «No cuenta» no decía qué era.
+**Decisión (pedida por el estudiante).**
+* La marca NINGUNA se muestra como **«Bolsillo»** (en la base sigue siendo NINGUNA: no hay migración).
+* En el formulario del gasto, la lista de categorías se divide en tres grupos: «Necesidad · sale de «Para
+  vivir»», «Ocio · sale de «Para disfrutar»» y «Bolsillo · sale de lo que ahorró».
+* Ya no está la pregunta «¿De dónde sale este dinero?». Si la categoría es del grupo Bolsillo, aparece solo
+  «¿De qué bolsillo sale?» y es obligatoria; si no tiene bolsillos con dinero, se le dice que agregue dinero
+  a uno o elija otra categoría.
+* Al corregir un gasto se ofrecen solo las categorías de su mismo grupo (pagado con bolsillo → Bolsillo;
+  del presupuesto → Necesidad y Ocio), además de la que ya tiene.
+**Lo que se pierde.** Ya no se elige pagar con un bolsillo un gasto de una categoría Necesidad u Ocio. Para
+eso se crea la categoría en el grupo Bolsillo (por ejemplo, «Mantenimiento de la moto»). La API no cambió:
+sigue aceptando `id_bolsillo` en cualquier egreso.

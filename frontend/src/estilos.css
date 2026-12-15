@@ -1849,6 +1849,149 @@ details.detalle-tablas > summary {
   align-items: stretch;
 }
 
-.formulario-egreso .origenes {
-  max-width: 640px;
+
+
+/* En columna, el «flex: 1 1 240px» del nombre se volvía 240px de alto: aquí no crece. */
+.formulario-ancho .formulario-nombre.formulario-egreso label {
+  flex: none;
+}
+
+/* v2 (D-38): aire entre «¿De qué bolsillo sale?» y los botones. */
+.campo-bolsillo {
+  margin-bottom: 0.75rem;
+}
+
+/* v2 (D-38): «¿Qué tipo de gasto es?» como tres tarjetas. Cada tipo tiene su color. */
+.tipos-gasto {
+  border: none;
+  padding: 0;
+  margin: 0.25rem 0 0;
+  min-width: 0;
+}
+
+/* El título va arriba, como un subtítulo, y no montado sobre un borde. */
+.tipos-gasto legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+  margin-bottom: 0.6rem;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.tarjetas-tipo {
+  clear: both;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+@media (max-width: 760px) {
+  .tarjetas-tipo {
+    grid-template-columns: 1fr;
+  }
+}
+
+.tarjeta-tipo {
+  --acento: var(--color-principal);
+  --acento-fondo: #eaf5f1;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.85rem 0.95rem;
+  border: 1.5px solid var(--color-borde);
+  border-top: 4px solid var(--acento);
+  border-radius: var(--radio);
+  background: var(--color-superficie);
+  cursor: pointer;
+  color: var(--color-texto);
+  transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s, background 0.15s;
+}
+
+.tarjeta-tipo.tipo-ocio {
+  --acento: #c2410c;
+  --acento-fondo: #fff1e8;
+}
+
+.tarjeta-tipo.tipo-ninguna {
+  --acento: #2f5fb3;
+  --acento-fondo: #eef3fc;
+}
+
+.tarjeta-tipo:hover {
+  box-shadow: 0 4px 12px rgba(16, 24, 40, 0.1);
+  transform: translateY(-1px);
+}
+
+.tarjeta-tipo.elegida {
+  border-color: var(--acento);
+  background: var(--acento-fondo);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--acento) 18%, transparent);
+}
+
+/* El círculo del radio no se ve: toda la tarjeta es la opción. Sigue funcionando con el teclado. */
+.tarjeta-tipo input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.tarjeta-tipo:has(input:focus-visible) {
+  outline: 2px solid var(--acento);
+  outline-offset: 2px;
+}
+
+.tipo-encabezado {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.05rem;
+}
+
+.tipo-icono {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--acento-fondo);
+  font-size: 1.05rem;
+}
+
+.tarjeta-tipo.elegida .tipo-icono {
+  background: var(--color-superficie);
+}
+
+.tipo-check {
+  margin-left: auto;
+  display: inline-grid;
+  place-items: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 50%;
+  background: var(--acento);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.tipo-sale {
+  color: var(--acento);
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+.tipo-cuando {
+  font-size: 0.88rem;
+  line-height: 1.35;
+}
+
+.tipo-ejemplos {
+  margin-top: auto;
+  padding-top: 0.4rem;
+  border-top: 1px dashed var(--color-borde);
+  color: var(--color-suave);
+  font-size: 0.8rem;
 }

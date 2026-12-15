@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Bolsillo, Categoria, RamaCategoria } from "../api/tipos";
-import { bolsillosParaPagar, naturalezaDeCategoria, ramasUtilizables } from "./categorias";
+import { bolsillosParaPagar, naturalezaDeCategoria, ramasParaGasto, ramasUtilizables } from "./categorias";
 
 const sub = (id: number, activa: boolean): Categoria =>
   ({ id_categoria: id, id_padre: 1, nombre: `S${id}`, tipo: "EGRESO", activa, se_reparte: false, naturaleza: null });
@@ -49,5 +49,24 @@ describe("bolsillosParaPagar (D-35)", () => {
     const lista = [bolsillo("Viaje", "100.00"), bolsillo("Educación", "600000.00"),
                    bolsillo("Vacío", "0.00"), bolsillo("Archivado", "5000.00", false)];
     expect(bolsillosParaPagar(lista).map((b) => b.nombre)).toEqual(["Educación", "Viaje"]);
+  });
+});
+
+describe("ramasParaGasto (D-38)", () => {
+  const con = (id: number, naturaleza: "NECESIDAD" | "OCIO" | "NINGUNA"): RamaCategoria =>
+    ({ ...rama(id, true, []), naturaleza });
+  const ramas = [con(1, "NECESIDAD"), con(2, "OCIO"), con(3, "NINGUNA")];
+
+  it("un gasto nuevo ve todas", () => {
+    expect(ramasParaGasto(ramas, null).map((r) => r.id_categoria)).toEqual([1, 2, 3]);
+  });
+
+  it("al corregir un gasto pagado con bolsillo, solo el grupo Bolsillo", () => {
+    expect(ramasParaGasto(ramas, true).map((r) => r.id_categoria)).toEqual([3]);
+  });
+
+  it("al corregir un gasto del presupuesto, Necesidad y Ocio (y la que ya tiene)", () => {
+    expect(ramasParaGasto(ramas, false).map((r) => r.id_categoria)).toEqual([1, 2]);
+    expect(ramasParaGasto(ramas, false, 3).map((r) => r.id_categoria)).toEqual([1, 2, 3]);
   });
 });

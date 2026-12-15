@@ -25,27 +25,30 @@ import {
 } from "../api/categorias";
 import { ErrorApi } from "../api/cliente";
 import { Ayuda } from "../componentes/Ayuda";
+import { NOMBRE_NATURALEZA } from "../util/categorias";
 import { EXPLICACION } from "../util/explicaciones";
 import type { Categoria, NaturalezaGasto, RamaCategoria, TipoCategoria } from "../api/tipos";
 
-const NOMBRE_NATURALEZA_GASTO: Record<NaturalezaGasto, string> = {
-  NECESIDAD: "Necesidad",
-  OCIO: "Ocio",
-  NINGUNA: "No cuenta",
-};
+const NOMBRE_NATURALEZA_GASTO = NOMBRE_NATURALEZA;   // v2 (D-38): NINGUNA se llama «Bolsillo»
 
 /** v2 (D-37): cuándo usar cada marca, con ejemplos, para elegirla al crear la categoría. */
-const GUIA_NATURALEZA: Record<NaturalezaGasto, { cuando: string; ejemplos: string }> = {
+const GUIA_NATURALEZA: Record<NaturalezaGasto, { icono: string; sale: string; cuando: string; ejemplos: string }> = {
   NECESIDAD: {
-    cuando: "Un gasto fijo de cada mes, sin el que no puede vivir. Se descuenta de «Para vivir».",
+    icono: "🏠",
+    sale: "Sale de «Para vivir»",
+    cuando: "Un gasto fijo de cada mes, sin el que no puede vivir.",
     ejemplos: "Mercado, arriendo, servicios, transporte, cuidado personal.",
   },
   OCIO: {
-    cuando: "Un gusto: no lo necesita, pero lo disfruta. Se descuenta de «Para disfrutar».",
+    icono: "🎉",
+    sale: "Sale de «Para disfrutar»",
+    cuando: "Un gusto: no lo necesita, pero lo disfruta.",
     ejemplos: "Salidas, suscripciones, caprichos.",
   },
   NINGUNA: {
-    cuando: "Un gasto de vez en cuando que paga con lo ahorrado en un bolsillo. No toca su presupuesto del mes.",
+    icono: "👛",
+    sale: "Sale de lo que ahorró",
+    cuando: "Un gasto de vez en cuando, que paga con un bolsillo. No toca su presupuesto del mes.",
     ejemplos: "Matrícula, mantenimiento de la moto, ropa, una enfermedad.",
   },
 };
@@ -308,7 +311,7 @@ function FilaCategoria({ categoria, esRaiz, subcategoriasActivas, acciones }: Pr
         {esRaiz && categoria.tipo === "INGRESO" && categoria.activa && <Ayuda explicacion={EXPLICACION.repartir} />}
         {esRaiz && categoria.naturaleza !== null && categoria.activa && (
           <select aria-label="Naturaleza del gasto" value={categoria.naturaleza} disabled={ocupada}
-                  title="Necesidad y ocio cuentan en lo que le queda del mes; «No cuenta», en ninguno."
+                  title="Necesidad sale de «Para vivir»; Ocio, de «Para disfrutar»; Bolsillo, de lo que ahorró."
                   onChange={(e) => acciones.cambiarNaturaleza(categoria, e.target.value as NaturalezaGasto)}>
             {(Object.keys(NOMBRE_NATURALEZA_GASTO) as NaturalezaGasto[]).map((n) => (
               <option key={n} value={n}>{NOMBRE_NATURALEZA_GASTO[n]}</option>
@@ -381,19 +384,25 @@ function FormularioEgreso({ alEnviar }: { alEnviar: (nombre: string, naturaleza:
         <input type="text" value={nombre} required placeholder="Por ejemplo: Mantenimiento de la moto"
                onChange={(e) => { setNombre(e.target.value); setError(null); }} />
       </label>
-      <fieldset className="origenes">
+      {/* v2 (D-38): tres tarjetas para elegir; toda la tarjeta se puede presionar. */}
+      <fieldset className="tipos-gasto">
         <legend>¿Qué tipo de gasto es?</legend>
-        {(Object.keys(GUIA_NATURALEZA) as NaturalezaGasto[]).map((n) => (
-          <label key={n} className="opcion-origen">
-            <input type="radio" name="naturaleza-nueva" value={n} checked={naturaleza === n}
-                   onChange={() => { setNaturaleza(n); setError(null); }} />
-            <span className="texto-origen">
-              <strong>{NOMBRE_NATURALEZA_GASTO[n]}</strong>
-              <span className="ayuda">{GUIA_NATURALEZA[n].cuando}</span>
-              <span className="ayuda">Ejemplos: {GUIA_NATURALEZA[n].ejemplos}</span>
-            </span>
-          </label>
-        ))}
+        <div className="tarjetas-tipo">
+          {(Object.keys(GUIA_NATURALEZA) as NaturalezaGasto[]).map((n) => (
+            <label key={n} className={`tarjeta-tipo tipo-${n.toLowerCase()}${naturaleza === n ? " elegida" : ""}`}>
+              <input type="radio" name="naturaleza-nueva" value={n} checked={naturaleza === n}
+                     onChange={() => { setNaturaleza(n); setError(null); }} />
+              <span className="tipo-encabezado">
+                <span className="tipo-icono" aria-hidden="true">{GUIA_NATURALEZA[n].icono}</span>
+                <strong>{NOMBRE_NATURALEZA_GASTO[n]}</strong>
+                {naturaleza === n && <span className="tipo-check" aria-hidden="true">✓</span>}
+              </span>
+              <span className="tipo-sale">{GUIA_NATURALEZA[n].sale}</span>
+              <span className="tipo-cuando">{GUIA_NATURALEZA[n].cuando}</span>
+              <span className="tipo-ejemplos">{GUIA_NATURALEZA[n].ejemplos}</span>
+            </label>
+          ))}
+        </div>
         <p className="ayuda">Lo puede cambiar después en la tarjeta de la categoría.</p>
       </fieldset>
       <div className="acciones">
