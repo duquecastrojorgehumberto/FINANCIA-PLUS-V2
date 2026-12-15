@@ -421,19 +421,24 @@ function FormularioEgreso({ alEnviar }: { alEnviar: (nombre: string, naturaleza:
     }
   }
 
+  // «Crear» se habilita (verde fuerte) solo cuando ya escribió el nombre y eligió el tipo.
+  const falta = nombre.trim() === "" ? "Escriba el nombre." : naturaleza === "" ? "Elija una de las tres tarjetas." : null;
+
   return (
     <form className="formulario-nombre formulario-egreso" onSubmit={enviar}>
-      {/* El título se ve como subtítulo, y «Crear» va al lado del campo del nombre. */}
-      <label htmlFor="nombre-categoria-egreso" className="titulo-formulario">Nueva categoría de egreso</label>
-      <div className="fila-nombre-crear">
-        <input id="nombre-categoria-egreso" type="text" value={nombre} required
-               placeholder="Por ejemplo: Mantenimiento de la moto"
-               onChange={(e) => { setNombre(e.target.value); setError(null); }} />
-        <button type="submit" disabled={enviando}>{enviando ? "Guardando…" : "Crear"}</button>
-      </div>
+      {/* Se llena de arriba hacia abajo, en dos pasos; «Crear» va al final. */}
+      <p className="titulo-formulario">Nueva categoría de egreso</p>
+      <label htmlFor="nombre-categoria-egreso" className="paso-formulario">
+        <span className="numero-paso">1</span> Escriba el nombre
+      </label>
+      <input id="nombre-categoria-egreso" className="campo-nombre-categoria" type="text" value={nombre} required
+             placeholder="Por ejemplo: Mantenimiento de la moto"
+             onChange={(e) => { setNombre(e.target.value); setError(null); }} />
       {/* v2 (D-38): tres tarjetas para elegir; toda la tarjeta se puede presionar. */}
       <fieldset className="tipos-gasto">
-        <legend>¿Qué tipo de gasto es?</legend>
+        <legend className="paso-formulario">
+          <span className="numero-paso">2</span> Elija qué tipo de gasto es
+        </legend>
         <div className="tarjetas-tipo">
           {(Object.keys(GUIA_NATURALEZA) as NaturalezaGasto[]).map((n) => (
             <label key={n} className={`tarjeta-tipo tipo-${n.toLowerCase()}${naturaleza === n ? " elegida" : ""}`}>
@@ -442,7 +447,8 @@ function FormularioEgreso({ alEnviar }: { alEnviar: (nombre: string, naturaleza:
               <span className="tipo-encabezado">
                 <span className="tipo-icono" aria-hidden="true">{GUIA_NATURALEZA[n].icono}</span>
                 <strong>{NOMBRE_NATURALEZA_GASTO[n]}</strong>
-                {naturaleza === n && <span className="tipo-check" aria-hidden="true">✓</span>}
+                {/* Circulito: vacío muestra que se puede elegir; con ✓, que está elegida. */}
+                <span className="tipo-circulo" aria-hidden="true">{naturaleza === n ? "✓" : ""}</span>
               </span>
               <span className="tipo-sale">{GUIA_NATURALEZA[n].sale}</span>
               <span className="tipo-cuando">{GUIA_NATURALEZA[n].cuando}</span>
@@ -452,6 +458,10 @@ function FormularioEgreso({ alEnviar }: { alEnviar: (nombre: string, naturaleza:
         </div>
         <p className="ayuda">Lo puede cambiar después en la tarjeta de la categoría.</p>
       </fieldset>
+      <div className="fila-crear">
+        <button type="submit" disabled={falta !== null || enviando}>{enviando ? "Guardando…" : "Crear categoría"}</button>
+        {falta && <span className="ayuda">{falta}</span>}
+      </div>
       {error && <p className="mensaje-error" role="alert">{error}</p>}
     </form>
   );

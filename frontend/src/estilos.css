@@ -1966,17 +1966,28 @@ details.detalle-tablas > summary {
   background: var(--color-superficie);
 }
 
-.tipo-check {
+/* Circulito de cada tarjeta: vacío si no está elegida; relleno con ✓ si sí. */
+.tipo-circulo {
   margin-left: auto;
   display: inline-grid;
   place-items: center;
   width: 1.4rem;
   height: 1.4rem;
   border-radius: 50%;
-  background: var(--acento);
+  border: 2px solid #b9c4d0;
+  background: var(--color-superficie);
   color: #fff;
   font-size: 0.8rem;
   font-weight: 700;
+}
+
+.tarjeta-tipo:hover .tipo-circulo {
+  border-color: var(--acento);
+}
+
+.tarjeta-tipo.elegida .tipo-circulo {
+  border-color: var(--acento);
+  background: var(--acento);
 }
 
 .tipo-sale {
@@ -2130,19 +2141,41 @@ details.detalle-tablas > summary {
   color: var(--color-principal-oscuro);
 }
 
-.fila-nombre-crear {
+/* Pasos numerados (1 nombre, 2 tipo) y «Crear categoría» al final. */
+.titulo-formulario {
+  margin: 0;
+}
+
+.paso-formulario {
   display: flex;
-  gap: 0.6rem;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+  color: var(--color-texto);
+}
+
+.numero-paso {
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--color-principal);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.campo-nombre-categoria {
   max-width: 34rem;
 }
 
-.fila-nombre-crear input {
-  flex: 1;
-  min-width: 0;
-}
-
-.fila-nombre-crear button {
-  flex: none;
+.fila-crear {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
 }
 
 /* Etiqueta de color con el grupo de la categoría elegida (Necesidad, Ocio o Bolsillo). */
