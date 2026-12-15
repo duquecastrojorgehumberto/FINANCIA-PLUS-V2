@@ -500,7 +500,7 @@ function FormularioEgreso({ bolsillos, alEnviar }: PropiedadesFormularioEgreso) 
   return (
     <form className="formulario-nombre formulario-egreso" onSubmit={enviar}>
       {/* Se llena de arriba hacia abajo, en dos pasos; «Crear» va al final. */}
-      <p className="titulo-formulario">Nueva categoría de egreso</p>
+      <p className="titulo-formulario">Cree una nueva categoría de egreso</p>
       <label htmlFor="nombre-categoria-egreso" className="paso-formulario">
         <span className="numero-paso">1</span> Escriba el nombre
       </label>
@@ -510,8 +510,9 @@ function FormularioEgreso({ bolsillos, alEnviar }: PropiedadesFormularioEgreso) 
       {/* v2 (D-38): tres tarjetas para elegir; toda la tarjeta se puede presionar. */}
       <fieldset className="tipos-gasto">
         <legend className="paso-formulario">
-          <span className="numero-paso">2</span> Elija qué tipo de gasto es
+          <span className="numero-paso">2</span> ¿De qué parte de su presupuesto sale este gasto?
         </legend>
+        <p className="ayuda nota-paso">Así la aplicación sabe de dónde descontarlo cada vez que lo registre.</p>
         <div className="tarjetas-tipo">
           {(Object.keys(GUIA_NATURALEZA) as NaturalezaGasto[]).map((n) => (
             <label key={n} className={`tarjeta-tipo tipo-${n.toLowerCase()}${naturaleza === n ? " elegida" : ""}`}>
@@ -557,6 +558,16 @@ function FormularioEgreso({ bolsillos, alEnviar }: PropiedadesFormularioEgreso) 
             </>
           )}
         </div>
+      )}
+      {/* Resumen en palabras de lo que va a pasar, antes de crear la categoría. */}
+      {falta === null && (
+        <p className="resumen-categoria">
+          Cada vez que registre un gasto de <strong>«{nombre.trim()}»</strong>, se descontará{" "}
+          {naturaleza === "NECESIDAD" && <>de su dinero <strong>para vivir</strong>.</>}
+          {naturaleza === "OCIO" && <>de su dinero <strong>para disfrutar</strong>.</>}
+          {esAhorro && <>de lo que ahorró en su bolsillo{" "}
+            <strong>«{bolsillos.find((b) => b.id_bolsillo === idBolsillo)?.nombre}»</strong>.</>}
+        </p>
       )}
       <div className="fila-crear">
         <button type="submit" disabled={falta !== null || enviando}>{enviando ? "Guardando…" : "Crear categoría"}</button>

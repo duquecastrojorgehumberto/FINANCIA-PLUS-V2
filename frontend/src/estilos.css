@@ -2328,3 +2328,186 @@ label .tipo-ejemplos {
   border-radius: var(--radio);
   background: #eef3fc;
 }
+
+/* v2: explicación de Transferencias. Diseño sobrio: tipografía, líneas finas y un solo color de acento. */
+.explicacion-transferencia {
+  padding: 1.25rem 1.4rem;
+}
+
+.explicacion-transferencia .idea-principal {
+  margin: 0 0 1.1rem;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--color-texto);
+}
+
+.explicacion-transferencia .columnas-explicacion {
+  gap: 0;
+  margin-bottom: 1rem;
+  border-top: 1px solid var(--color-borde);
+}
+
+.caja-uso {
+  padding: 0.9rem 0 0;
+}
+
+.caja-uso.caja-no {
+  padding-left: 1.4rem;
+  border-left: 1px solid var(--color-borde);
+}
+
+.caja-uso.caja-si {
+  padding-right: 1.4rem;
+}
+
+/* Título pequeño en mayúsculas, con una raya de color: verde (sí) o gris (no). */
+.explicacion-transferencia .caja-titulo {
+  margin: 0 0 0.7rem;
+  padding-left: 0.6rem;
+  border-left: 3px solid var(--color-principal);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-principal-oscuro);
+}
+
+.caja-no .caja-titulo {
+  border-left-color: #9aa5b1;
+  color: var(--color-suave);
+}
+
+.caja-uso ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.caja-uso li {
+  padding: 0.5rem 0;
+  border-bottom: 1px solid #eef1f4;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--color-texto);
+}
+
+.caja-uso li:last-child {
+  border-bottom: none;
+}
+
+/* La segunda línea de cada caso: la explicación, en gris. */
+.caja-uso li span {
+  display: block;
+  margin-top: 0.1rem;
+  font-size: 0.84rem;
+  font-weight: 400;
+  color: var(--color-suave);
+}
+
+.explicacion-transferencia .nota-cargo {
+  margin: 0;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--color-borde);
+  font-size: 0.84rem;
+  color: var(--color-suave);
+}
+
+/* En pantallas angostas, las columnas quedan una debajo de otra, sin la línea del medio. */
+@media (max-width: 640px) {
+  .caja-uso.caja-no {
+    padding-left: 0;
+    border-left: none;
+  }
+
+  .caja-uso.caja-si {
+    padding-right: 0;
+  }
+}
+
+/* ---------- v2 (rediseño): Inicio, presupuesto del mes más limpio ---------- */
+
+.encabezado-presupuesto {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.encabezado-presupuesto h2 {
+  margin: 0;
+}
+
+.enlace-guia {
+  font-size: 0.88rem;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* La explicación: un recuadro suave con una raya verde a la izquierda. */
+.guia-presupuesto {
+  margin-bottom: 1rem;
+  padding: 0.8rem 1rem;
+  border-left: 3px solid var(--color-principal);
+  border-radius: 0 var(--radio) var(--radio) 0;
+  background: #f3f8f6;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: var(--color-texto);
+}
+
+.guia-presupuesto p {
+  margin: 0 0 0.5rem;
+}
+
+/* Cifras más grandes en las tres tarjetas. */
+.cifra-plan .cifra-valor {
+  font-size: 1.7rem;
+  letter-spacing: -0.01em;
+}
+
+.cifra-plan-nombre {
+  font-size: 1rem;
+}
+
+/* Barra fina dentro de cada tarjeta. */
+.barra-gasto {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin-top: 0.6rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid #eef1f4;
+  font-size: 0.8rem;
+  color: var(--color-suave);
+}
+
+.barra-gasto .barra {
+  height: 0.4rem;
+  border: none;
+  background: #e7ecf0;
+}
+
+.cifra-plan-nota {
+  margin-top: 0.3rem;
+  font-size: 0.8rem;
+  color: var(--color-suave);
+}
+
+/* Nueva categoría de egreso: nota del paso 2 y resumen antes de crear. */
+.tipos-gasto .nota-paso {
+  clear: both;
+  margin: -0.35rem 0 0.6rem;
+}
+
+.resumen-categoria {
+  margin: 0;
+  padding: 0.65rem 0.9rem;
+  max-width: 44rem;
+  border-radius: var(--radio);
+  background: #f3f8f6;
+  border: 1px solid #d5e8e0;
+  font-size: 0.92rem;
+  color: var(--color-texto);
+}

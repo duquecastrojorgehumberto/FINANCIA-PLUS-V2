@@ -378,20 +378,26 @@ function EsteMes({ datos }: { datos: MesConPlan }) {
   }
   // Lo que el plan mandó a bolsillos este mes: lo repartido menos lo de necesidades y lo de ocio.
   const reservas = restarDinero(datos.repartido, necesidades.asignado, ocio.asignado);
-  // Number() aquí solo decide el ANCHO de la barra (un dibujo), no un valor de dinero.
+  // Number() aquí solo decide el ANCHO de las barras (un dibujo), no un valor de dinero.
   const usado = ocio.porcentaje_usado === null ? 0 : Math.min(100, Number(ocio.porcentaje_usado));
+  const usadoVivir = Number(necesidades.asignado) > 0
+    ? Math.min(100, (Number(necesidades.gastado) / Number(necesidades.asignado)) * 100) : 0;
   return (
     <div className="tarjeta este-mes">
-      <h2>Su presupuesto de {formatearMes(datos.mes, true)}</h2>
-      <p className="subtitulo-este-mes">
-        Lo que su plan repartió este mes: una parte para vivir, otra para disfrutar y otra que se guarda.
-        Se renueva cada mes: lo que sobre para vivir pasa a «Sin asignar» y lo que sobre para disfrutar se
-        suma a «Me lo gané», su recompensa. El dinero no se mueve de sus cuentas; solo cambia para qué es.
-      </p>
+      <GuiaPresupuesto mes={formatearMes(datos.mes, true)} />
       <div className="indicadores">
-        <CifraPlan nombre="Para vivir" etiquetaPlan="Necesidades" frase="Le queda este mes" valor={necesidades.queda}
+        <CifraPlan nombre="Para vivir" frase="Le queda este mes" valor={necesidades.queda}
                    ejemplos="Lo que sí o sí se gasta cada mes: arriendo, servicios, comida, transporte."
                    explicacion={EXPLICACION.queda_necesidades}>
+          {/* v2 (rediseño): cada tarjeta lleva su propia barra de lo gastado. */}
+          <BarraGasto porcentaje={usadoVivir} pasado={esNegativo(necesidades.queda)} etiqueta="Necesidades usadas"
+                      texto={`Gastó ${formatearDinero(necesidades.gastado)} de ${formatearDinero(necesidades.asignado)}`} />
+          {datos.apartados.length > 0 && (
+            <span className="cifra-plan-nota">
+              Al cerrar el mes se apartan {formatearDinero(necesidades.apartado)}:{" "}
+              {datos.apartados.map((a) => `${a.nombre} ${formatearDinero(a.monto)}`).join(", ")}.
+            </span>
+          )}
           {necesidades.tomado !== "0.00" && (
             <details className="cifra-plan-detalle">
               <summary>Ver detalle</summary>
@@ -399,46 +405,91 @@ function EsteMes({ datos }: { datos: MesConPlan }) {
             </details>
           )}
         </CifraPlan>
-        <CifraPlan nombre="Para disfrutar" etiquetaPlan="Ocio" frase="Le queda este mes" valor={ocio.queda}
+        <CifraPlan nombre="Para disfrutar" frase="Le queda este mes" valor={ocio.queda}
                    ejemplos="Lo que no necesita pero calma sus antojos: salidas, planes, caprichos."
                    explicacion={EXPLICACION.queda_ocio}>
+          <BarraGasto porcentaje={usado} pasado={esNegativo(ocio.queda)} etiqueta="Ocio usado"
+                      texto={`Gastó ${formatearDinero(ocio.gastado)} de ${formatearDinero(ocio.limite)}`
+                        + (ocio.porcentaje_usado !== null ? ` (${formatearPorcentaje(ocio.porcentaje_usado)})` : "")} />
+          {ocio.deuda_anterior !== "0.00" && (
+            <span className="cifra-plan-nota">
+              Ya descontados {formatearDinero(ocio.deuda_anterior)} que se pasó el mes anterior.
+            </span>
+          )}
           {ocio.tomado !== "0.00" && (
             <details className="cifra-plan-detalle">
               <summary>Ver detalle</summary>
               Ya pasó {formatearDinero(ocio.tomado)} de aquí a sus bolsillos.
             </details>
           )}
-          <span className="cifra-plan-extra">Lo que no gaste irá a «Me lo gané» 🏆</span>
+          <span className="cifra-plan-nota">Lo que no gaste irá a «Me lo gané».</span>
         </CifraPlan>
-        <CifraPlan nombre="Guardado con propósito" etiquetaPlan="Reservas" frase="Apartado este mes" valor={reservas}
+        <CifraPlan nombre="Guardado con propósito" frase="Apartado este mes" valor={reservas}
                    ejemplos="No es para gastar: ahorro y metas en sus bolsillos."
                    explicacion={EXPLICACION.reservas_mes} guardado>
           <Link to="/bolsillos" className="enlace-pantalla enlace-cifra">Ver mis bolsillos →</Link>
         </CifraPlan>
       </div>
-      <p className="ayuda">
-        Necesidades: gastó {formatearDinero(necesidades.gastado)} de {formatearDinero(necesidades.asignado)} repartidos.
-        {datos.apartados.length > 0 && (
-          <>
-            {" "}Se apartan {formatearDinero(necesidades.apartado)} al cerrar el mes:{" "}
-            {datos.apartados.map((a) => `${a.nombre} ${formatearDinero(a.monto)}`).join(", ")}.
-          </>
-        )}
-      </p>
-      <div className="progreso">
-        <div className="barra" role="progressbar" aria-valuenow={usado} aria-valuemin={0} aria-valuemax={100}
-             aria-label="Ocio usado">
-          <div className={esNegativo(ocio.queda) ? "relleno pasado" : "relleno"} style={{ width: `${usado}%` }} />
-        </div>
-        <span className="ayuda">
-          Ocio: gastó {formatearDinero(ocio.gastado)} de {formatearDinero(ocio.limite)}
-          {ocio.porcentaje_usado !== null && ` (${formatearPorcentaje(ocio.porcentaje_usado)})`}
-          {ocio.deuda_anterior !== "0.00" &&
-            ` · ya descontados ${formatearDinero(ocio.deuda_anterior)} que se pasó el mes anterior`}
-        </span>
-      </div>
       {ocio.aviso && <p className="aviso" role="status">{ocio.aviso}</p>}
       <MeLoGane datos={datos} />
+    </div>
+  );
+}
+
+/** Clave del navegador que recuerda que ya leyó cómo se lee el presupuesto. */
+const CLAVE_GUIA_PRESUPUESTO = "financia.guia_presupuesto";
+
+/**
+ * v2 (rediseño): título del presupuesto y la explicación de cómo leerlo.
+ * La primera vez se ve abierta, con «Entendido». Después queda cerrada y el enlace
+ * «¿Cómo leer este presupuesto?», junto al título, la vuelve a abrir.
+ * No se cierra sola: así nadie la pierde a mitad de la lectura.
+ */
+function GuiaPresupuesto({ mes }: { mes: string }) {
+  const [abierta, setAbierta] = useState(() => leerPreferencia(CLAVE_GUIA_PRESUPUESTO, ["vista"], "nueva") === "nueva");
+
+  function entendido() {
+    guardarPreferencia(CLAVE_GUIA_PRESUPUESTO, "vista");
+    setAbierta(false);
+  }
+
+  return (
+    <>
+      <div className="encabezado-presupuesto">
+        <h2>Su presupuesto de {mes}</h2>
+        {!abierta && (
+          <button type="button" className="boton-enlace enlace-guia" onClick={() => setAbierta(true)}>
+            ¿Cómo leer este presupuesto?
+          </button>
+        )}
+      </div>
+      {abierta && (
+        <div className="guia-presupuesto" role="note">
+          <p>
+            Lo que su plan repartió este mes: una parte <strong>para vivir</strong>, otra <strong>para
+            disfrutar</strong> y otra que se <strong>guarda</strong> en sus bolsillos.
+          </p>
+          <p>
+            Se renueva cada mes: lo que sobre para vivir pasa a «Sin asignar» y lo que sobre para disfrutar se suma
+            a «Me lo gané», su recompensa. El dinero no se mueve de sus cuentas; solo cambia para qué es.
+          </p>
+          <button type="button" className="boton-secundario boton-pequeno" onClick={entendido}>Entendido</button>
+        </div>
+      )}
+    </>
+  );
+}
+
+/** v2 (rediseño): barra fina dentro de una tarjeta, con lo gastado debajo. */
+function BarraGasto({ porcentaje, pasado, etiqueta, texto }:
+                    { porcentaje: number; pasado: boolean; etiqueta: string; texto: string }) {
+  return (
+    <div className="barra-gasto">
+      <div className="barra" role="progressbar" aria-valuenow={Math.round(porcentaje)} aria-valuemin={0}
+           aria-valuemax={100} aria-label={etiqueta}>
+        <div className={pasado ? "relleno pasado" : "relleno"} style={{ width: `${porcentaje}%` }} />
+      </div>
+      <span>{texto}</span>
     </div>
   );
 }
@@ -610,7 +661,6 @@ function Cifra({ titulo, valor, destacar = false, explicacion, children }: Propi
  */
 interface PropiedadesCifraPlan {
   nombre: string;          // para qué es el dinero, en palabras de todos los días («Para vivir»)
-  etiquetaPlan: string;    // el nombre en el plan («Necesidades»), para que coincida con Planes
   frase: string;
   valor: string;
   ejemplos: string;
@@ -620,14 +670,13 @@ interface PropiedadesCifraPlan {
   children?: ReactNode;    // un enlace o una línea extra al final
 }
 
-function CifraPlan({ nombre, etiquetaPlan, frase, valor, ejemplos, destacar = false, guardado = false,
+function CifraPlan({ nombre, frase, valor, ejemplos, destacar = false, guardado = false,
                      explicacion, children }: PropiedadesCifraPlan) {
   const clases = ["tarjeta", "cifra", "cifra-plan", destacar ? "destacada" : "", guardado ? "guardado" : "",
                   esNegativo(valor) ? "negativa" : ""];
   return (
     <div className={clases.join(" ").replace(/\s+/g, " ").trim()}>
       <span className="cifra-plan-nombre">{nombre}{explicacion && <Ayuda explicacion={explicacion} />}</span>
-      <span className="etiqueta etiqueta-plan">{etiquetaPlan}</span>
       <span className="cifra-titulo">{frase}</span>
       <span className="cifra-valor">{formatearDinero(valor)}</span>
       <span className="cifra-plan-ejemplos">{ejemplos}</span>

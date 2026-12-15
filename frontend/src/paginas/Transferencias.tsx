@@ -107,32 +107,35 @@ export function Transferencias() {
         )}
       </div>
 
-      {/* v2 (rediseño): qué es una transferencia y cuándo usarla, a la vista. */}
-      <div className="tarjeta explicacion-pantalla">
-        <p>
-          Una transferencia es <strong>mover su propio dinero de una cuenta a otra</strong>. No es un ingreso ni un
+      {/* v2 (rediseño): qué es una transferencia y cuándo usarla, a la vista.
+          Diseño sobrio: la idea principal arriba y dos columnas, «Úsela para» y «No la use para». */}
+      <div className="tarjeta explicacion-pantalla explicacion-transferencia">
+        <p className="idea-principal">
+          Una transferencia mueve <strong>su propio dinero</strong> de una cuenta a otra. No es un ingreso ni un
           gasto: el total de su dinero sigue igual, solo cambia dónde está.
         </p>
+
         <div className="columnas-explicacion">
-          <div>
-            <strong>Úsela cuando…</strong>
+          <div className="caja-uso caja-si">
+            <h2 className="caja-titulo">Úsela para</h2>
             <ul>
-              <li>Saca dinero del cajero (de su banco a efectivo).</li>
-              <li>Pasa dinero entre sus cuentas (de Bancolombia a Nequi).</li>
-              <li>Guarda en su cuenta de ahorros dinero que tenía en efectivo.</li>
+              <li>Sacar dinero del cajero<span>De su banco a efectivo.</span></li>
+              <li>Pasar dinero entre sus cuentas<span>Por ejemplo, de Bancolombia a Nequi.</span></li>
+              <li>Guardar en el banco el efectivo que tenía<span>De efectivo a su cuenta de ahorros.</span></li>
             </ul>
           </div>
-          <div>
-            <strong>No la use cuando…</strong>
+          <div className="caja-uso caja-no">
+            <h2 className="caja-titulo">No la use para</h2>
             <ul>
-              <li>Le pagan o le llega dinero de otra persona: es un <em>ingreso</em>, en «Movimientos».</li>
-              <li>Le paga o le envía dinero a otra persona: es un <em>gasto</em>, en «Movimientos».</li>
-              <li>Quiere apartar dinero para una meta: use «Bolsillos».</li>
+              <li>Dinero que le llega de otra persona<span>Es un ingreso: regístrelo en Movimientos.</span></li>
+              <li>Dinero que le paga a otra persona<span>Es un gasto: regístrelo en Movimientos.</span></li>
+              <li>Apartar dinero para una meta<span>Use Bolsillos.</span></li>
             </ul>
           </div>
         </div>
-        <p className="ayuda">
-          Si el banco le cobra algo por la transferencia (por ejemplo, el 4 × 1000), agréguelo como cargo: ese sí
+
+        <p className="nota-cargo">
+          Si el banco le cobra por la transferencia (por ejemplo, el 4 × 1000), agréguelo como cargo: ese valor sí
           cuenta como gasto.
         </p>
       </div>
