@@ -10,10 +10,15 @@
 //   * v2 (D-24): una raíz de ingreso puede marcarse «Repartir»: lo que entra en ella
 //     (y en sus subcategorías) se reparte con el plan en uso.
 //   * v2 (D-27): cada raíz de egreso es necesidad, ocio o ninguna; sus subcategorías heredan.
+//   * v2 (D-39): una de «Ahorro» (NINGUNA) dice con qué bolsillo se paga. Varias pueden ir
+//     al mismo bolsillo: Matrícula y Libros se pagan con «Educación».
 // Después de cada acción se vuelve a pedir el árbol a la API.
 import { useEffect, useState, type FormEvent } from "react";
+import { Link } from "react-router";
 
+import { listarBolsillos } from "../api/bolsillos";
 import {
+  cambiarBolsilloDeCategoria,
   cambiarNaturaleza,
   crearCategoria,
   crearSubcategoria,
@@ -27,9 +32,9 @@ import { ErrorApi } from "../api/cliente";
 import { Ayuda } from "../componentes/Ayuda";
 import { NOMBRE_NATURALEZA } from "../util/categorias";
 import { EXPLICACION } from "../util/explicaciones";
-import type { Categoria, NaturalezaGasto, RamaCategoria, TipoCategoria } from "../api/tipos";
+import type { Bolsillo, Categoria, NaturalezaGasto, RamaCategoria, TipoCategoria } from "../api/tipos";
 
-const NOMBRE_NATURALEZA_GASTO = NOMBRE_NATURALEZA;   // v2 (D-38): NINGUNA se llama «Bolsillo»
+const NOMBRE_NATURALEZA_GASTO = NOMBRE_NATURALEZA;   // v2 (D-38, D-39): NINGUNA se llama «Ahorro»
 
 /** v2 (D-37): cuándo usar cada marca, con ejemplos, para elegirla al crear la categoría. */
 const GUIA_NATURALEZA: Record<NaturalezaGasto, { icono: string; sale: string; cuando: string; ejemplos: string }> = {
@@ -47,8 +52,8 @@ const GUIA_NATURALEZA: Record<NaturalezaGasto, { icono: string; sale: string; cu
   },
   NINGUNA: {
     icono: "👛",
-    sale: "Sale de lo que ahorró",
-    cuando: "Un gasto de vez en cuando, que paga con un bolsillo. No toca su presupuesto del mes.",
+    sale: "Se paga con ahorro",
+    cuando: "Un gasto de vez en cuando, que se paga con lo ahorrado en un bolsillo. No toca su presupuesto del mes.",
     ejemplos: "Matrícula, mantenimiento de la moto, ropa, una enfermedad.",
   },
 };
@@ -61,6 +66,7 @@ export function Categorias() {
   const [tipo, setTipo] = useState<TipoCategoria>("EGRESO");
   const [verInactivas, setVerInactivas] = useState(false);
   const [ramas, setRamas] = useState<RamaCategoria[]>([]);
+  const [bolsillos, setBolsillos] = useState<Bolsillo[]>([]);   // v2 (D-39): los activos, para elegir
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -68,7 +74,9 @@ export function Categorias() {
 
   async function cargar() {
     try {
-      setRamas(await listarCategorias(tipo, verInactivas));
+      const [arbol, todos] = await Promise.all([listarCategorias(tipo, verInactivas), listarBolsillos()]);
+      setRamas(arbol);
+      setBolsillos(todos.filter((b) => b.activo));
     } catch (e) {
       setError(mensajeDe(e));
     } finally {
@@ -160,8 +168,23 @@ export function Categorias() {
     }
   }
 
+  async function cambiarBolsilloDe(categoria: Categoria, idBolsillo: number) {
+    limpiarMensajes();
+    setOcupada(categoria.id_categoria);
+    try {
+      await cambiarBolsilloDeCategoria(categoria.id_categoria, idBolsillo);
+      await cargar();
+    } catch (e) {
+      setError(mensajeDe(e));
+    } finally {
+      setOcupada(null);
+    }
+  }
+
   const acciones: Acciones = {
     ocupada,
+    bolsillos,
+    cambiarBolsillo: (c, idBolsillo) => void cambiarBolsilloDe(c, idBolsillo),
     cambiarNaturaleza: (c, naturaleza) => void cambiarNaturalezaDe(c, naturaleza),
     cambiarReparto: (c, seReparte) => void cambiarReparto(c, seReparte),
     renombrar: (c, nombre) => guardarYRecargar(() => renombrarCategoria(c.id_categoria, nombre)),
@@ -186,7 +209,9 @@ export function Categorias() {
 
       <div className="tarjeta formulario-ancho">
         {tipo === "EGRESO" ? (
-          <FormularioEgreso alEnviar={(nombre, naturaleza) => guardarYRecargar(() => crearCategoria(nombre, tipo, naturaleza))} />
+          <FormularioEgreso bolsillos={bolsillos}
+                            alEnviar={(nombre, naturaleza, idBolsillo) =>
+                              guardarYRecargar(() => crearCategoria(nombre, tipo, naturaleza, idBolsillo))} />
         ) : (
           <FormularioNombre
             key={tipo}
@@ -211,7 +236,7 @@ export function Categorias() {
         <p className="vacio">No hay categorías de este tipo.</p>
       ) : (
         tipo === "EGRESO" ? (
-          // v2 (D-38): tres columnas fijas, en este orden: Necesidad, Ocio y Bolsillo.
+          // v2 (D-38): tres columnas fijas, en este orden: Necesidad, Ocio y Ahorro.
           // Al cambiar la marca de una categoría, la pantalla se recarga y pasa sola a su columna.
           <div className="columnas-naturaleza">
             {(["NECESIDAD", "OCIO", "NINGUNA"] as const).map((n) => {
@@ -246,6 +271,8 @@ export function Categorias() {
 /** Lo que cada tarjeta puede pedirle a la pantalla. */
 interface Acciones {
   ocupada: number | null;
+  bolsillos: Bolsillo[];   // v2 (D-39): los activos
+  cambiarBolsillo: (categoria: Categoria, idBolsillo: number) => void;
   cambiarReparto: (categoria: Categoria, seReparte: boolean) => void;
   cambiarNaturaleza: (categoria: Categoria, naturaleza: NaturalezaGasto) => void;
   renombrar: (categoria: Categoria, nombre: string) => Promise<void>;
@@ -370,7 +397,7 @@ function FilaCategoria({ categoria, esRaiz, subcategoriasActivas, acciones }: Pr
         {esRaiz && categoria.tipo === "INGRESO" && categoria.activa && <Ayuda explicacion={EXPLICACION.repartir} />}
         {esRaiz && categoria.naturaleza !== null && categoria.activa && (
           <select aria-label="Naturaleza del gasto" value={categoria.naturaleza} disabled={ocupada}
-                  title="Necesidad sale de «Para vivir»; Ocio, de «Para disfrutar»; Bolsillo, de lo que ahorró."
+                  title="Necesidad sale de «Para vivir»; Ocio, de «Para disfrutar»; Ahorro se paga con un bolsillo."
                   onChange={(e) => acciones.cambiarNaturaleza(categoria, e.target.value as NaturalezaGasto)}>
             {(Object.keys(NOMBRE_NATURALEZA_GASTO) as NaturalezaGasto[]).map((n) => (
               <option key={n} value={n}>{NOMBRE_NATURALEZA_GASTO[n]}</option>
@@ -380,7 +407,38 @@ function FilaCategoria({ categoria, esRaiz, subcategoriasActivas, acciones }: Pr
         {esRaiz && categoria.naturaleza !== null && categoria.activa && <Ayuda explicacion={EXPLICACION.naturaleza_gasto} />}
         {!esRaiz && botones}
       </span>
+      {esRaiz && categoria.naturaleza === "NINGUNA" && categoria.activa && (
+        <BolsilloDeLaCategoria categoria={categoria} acciones={acciones} />
+      )}
     </div>
+  );
+}
+
+/**
+ * v2 (D-39): «Se paga con «Educación»», con una lista para cambiarlo. Si todavía no tiene
+ * bolsillo (las que trae una cuenta nueva) o el suyo está archivado, pide elegir uno.
+ */
+function BolsilloDeLaCategoria({ categoria, acciones }: { categoria: Categoria; acciones: Acciones }) {
+  const actual = acciones.bolsillos.find((b) => b.id_bolsillo === categoria.id_bolsillo);
+  if (acciones.bolsillos.length === 0) {
+    return (
+      <p className="bolsillo-categoria falta">
+        ⚠ Todavía no tiene bolsillos. <Link to="/bolsillos">Cree uno</Link> para elegir con cuál se paga.
+      </p>
+    );
+  }
+  return (
+    <label className={actual ? "bolsillo-categoria" : "bolsillo-categoria falta"}>
+      {actual ? "Se paga con" : "⚠ Elija con qué bolsillo se paga"}
+      <select aria-label={`Bolsillo con que se paga «${categoria.nombre}»`} value={actual?.id_bolsillo ?? ""}
+              disabled={acciones.ocupada === categoria.id_categoria}
+              onChange={(e) => e.target.value !== "" && acciones.cambiarBolsillo(categoria, Number(e.target.value))}>
+        {!actual && <option value="">Elija un bolsillo</option>}
+        {acciones.bolsillos.map((b) => (
+          <option key={b.id_bolsillo} value={b.id_bolsillo}>{b.nombre}</option>
+        ))}
+      </select>
+    </label>
   );
 }
 
@@ -396,9 +454,16 @@ interface PropiedadesFormularioNombre {
  * v2 (D-37): nueva categoría de egreso. Además del nombre, pide elegir la marca (sin elegir
  * una por defecto, para que se piense) y explica cuándo usar cada una.
  */
-function FormularioEgreso({ alEnviar }: { alEnviar: (nombre: string, naturaleza: NaturalezaGasto) => Promise<void> }) {
+interface PropiedadesFormularioEgreso {
+  bolsillos: Bolsillo[];   // v2 (D-39): los activos
+  alEnviar: (nombre: string, naturaleza: NaturalezaGasto, idBolsillo?: number) => Promise<void>;
+}
+
+function FormularioEgreso({ bolsillos, alEnviar }: PropiedadesFormularioEgreso) {
   const [nombre, setNombre] = useState("");
   const [naturaleza, setNaturaleza] = useState<NaturalezaGasto | "">("");
+  const [idBolsillo, setIdBolsillo] = useState<number | "">("");   // v2 (D-39): solo con «Ahorro»
+  const esAhorro = naturaleza === "NINGUNA";
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
 
@@ -408,12 +473,17 @@ function FormularioEgreso({ alEnviar }: { alEnviar: (nombre: string, naturaleza:
       setError("Elija de dónde sale lo que gasta en esta categoría.");
       return;
     }
+    if (esAhorro && idBolsillo === "") {
+      setError("Elija con qué bolsillo se paga esta categoría.");
+      return;
+    }
     setError(null);
     setEnviando(true);   // evita el doble envío
     try {
-      await alEnviar(nombre, naturaleza);
+      await alEnviar(nombre, naturaleza, esAhorro && idBolsillo !== "" ? idBolsillo : undefined);
       setNombre("");
       setNaturaleza("");
+      setIdBolsillo("");
     } catch (e) {
       setError(mensajeDe(e));
     } finally {
@@ -422,7 +492,10 @@ function FormularioEgreso({ alEnviar }: { alEnviar: (nombre: string, naturaleza:
   }
 
   // «Crear» se habilita (verde fuerte) solo cuando ya escribió el nombre y eligió el tipo.
-  const falta = nombre.trim() === "" ? "Escriba el nombre." : naturaleza === "" ? "Elija una de las tres tarjetas." : null;
+  const falta = nombre.trim() === "" ? "Escriba el nombre."
+    : naturaleza === "" ? "Elija una de las tres tarjetas."
+    : esAhorro && idBolsillo === "" ? "Elija con qué bolsillo se paga."
+    : null;
 
   return (
     <form className="formulario-nombre formulario-egreso" onSubmit={enviar}>
@@ -458,6 +531,33 @@ function FormularioEgreso({ alEnviar }: { alEnviar: (nombre: string, naturaleza:
         </div>
         <p className="ayuda">Lo puede cambiar después en la tarjeta de la categoría.</p>
       </fieldset>
+      {/* v2 (D-39): con «Ahorro», un tercer paso: con qué bolsillo se paga. */}
+      {esAhorro && (
+        <div className="paso-bolsillo">
+          <label htmlFor="bolsillo-categoria-egreso" className="paso-formulario">
+            <span className="numero-paso">3</span> ¿Con qué bolsillo se paga?
+          </label>
+          {bolsillos.length === 0 ? (
+            <p className="mensaje-error" role="alert">
+              Todavía no tiene bolsillos. <Link to="/bolsillos">Cree uno en «Bolsillos»</Link> y vuelva aquí.
+            </p>
+          ) : (
+            <>
+              <select id="bolsillo-categoria-egreso" value={idBolsillo} required
+                      onChange={(e) => { setIdBolsillo(e.target.value === "" ? "" : Number(e.target.value)); setError(null); }}>
+                <option value="">Elija un bolsillo</option>
+                {bolsillos.map((b) => (
+                  <option key={b.id_bolsillo} value={b.id_bolsillo}>{b.nombre}</option>
+                ))}
+              </select>
+              <span className="ayuda">
+                Elija el bolsillo que tenga que ver con este gasto: Matrícula y Libros con «Educación»; Vacaciones
+                con «Gastos grandes». ¿No encaja en ninguno? <Link to="/bolsillos">Cree un bolsillo nuevo</Link>.
+              </span>
+            </>
+          )}
+        </div>
+      )}
       <div className="fila-crear">
         <button type="submit" disabled={falta !== null || enviando}>{enviando ? "Guardando…" : "Crear categoría"}</button>
         {falta && <span className="ayuda">{falta}</span>}

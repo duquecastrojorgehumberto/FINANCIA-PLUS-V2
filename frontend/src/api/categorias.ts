@@ -10,11 +10,13 @@ export async function listarCategorias(tipo: TipoCategoria, incluirInactivas = f
 }
 
 /** Una categoría raíz: lleva su tipo. */
-/** v2 (D-37): una categoría de egreso se crea con su marca (necesidad, ocio o no cuenta). */
+/** v2 (D-37): una categoría de egreso se crea con su marca (necesidad, ocio o ahorro).
+ *  D-39: si es de ahorro (NINGUNA), también con el bolsillo con que se paga. */
 export async function crearCategoria(nombre: string, tipo: TipoCategoria,
-                                     naturaleza?: NaturalezaGasto): Promise<Categoria> {
-  return (await api.post<{ categoria: Categoria }>("/categorias", { nombre, tipo, ...(naturaleza ? { naturaleza } : {}) }))
-    .categoria;
+                                     naturaleza?: NaturalezaGasto, idBolsillo?: number): Promise<Categoria> {
+  return (await api.post<{ categoria: Categoria }>("/categorias", {
+    nombre, tipo, ...(naturaleza ? { naturaleza } : {}), ...(idBolsillo ? { id_bolsillo: idBolsillo } : {}),
+  })).categoria;
 }
 
 /** Una subcategoría: el tipo lo toma de su padre (RN-23), por eso no se envía. */
@@ -44,6 +46,12 @@ export async function marcarReparto(idCategoria: number, seReparte: boolean): Pr
 /** v2 (D-27): necesidad, ocio o ninguna, en una categoría raíz de egreso. */
 export async function cambiarNaturaleza(idCategoria: number, naturaleza: NaturalezaGasto): Promise<Categoria> {
   return (await api.post<{ categoria: Categoria }>(`/categorias/${idCategoria}/naturaleza`, { naturaleza }))
+    .categoria;
+}
+
+/** v2 (D-39): con qué bolsillo se paga una categoría de ahorro. */
+export async function cambiarBolsilloDeCategoria(idCategoria: number, idBolsillo: number): Promise<Categoria> {
+  return (await api.post<{ categoria: Categoria }>(`/categorias/${idCategoria}/bolsillo`, { id_bolsillo: idBolsillo }))
     .categoria;
 }
 

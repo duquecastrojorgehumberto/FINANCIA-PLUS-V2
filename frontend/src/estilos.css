@@ -2294,3 +2294,37 @@ label .tipo-cuando,
 label .tipo-ejemplos {
   font-weight: 400;
 }
+
+/* v2 (D-39): con qué bolsillo se paga una categoría de «Ahorro». */
+.bolsillo-categoria {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.4rem 0 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #2f5fb3;
+}
+
+.bolsillo-categoria select {
+  padding: 0.25rem 1.9rem 0.25rem 0.5rem;
+  background-position: right 0.5rem center;
+  font-size: 0.85rem;
+}
+
+.bolsillo-categoria.falta {
+  color: #b45309;
+}
+
+.paso-bolsillo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  max-width: 34rem;
+  padding: 0.75rem 0.9rem;
+  border-left: 4px solid #2f5fb3;
+  border-radius: var(--radio);
+  background: #eef3fc;
+}

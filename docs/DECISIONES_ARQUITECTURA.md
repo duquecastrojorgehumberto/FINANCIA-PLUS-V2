@@ -47,6 +47,7 @@ nacieron como propuesta llevan la nota "Confirmada". Ya no hay decisiones abiert
 | D-36 | Categorías por defecto: Salud, Educación y Ropa en «No cuenta»; «Cuidado personal» aparte; «Gastos grandes» es el de imprevistos (migración 0013) | Tomada (15/12/2026) |
 | D-37 | Al crear una categoría de egreso se elige su marca, con una guía de cuándo usar cada una | Tomada (15/12/2026) |
 | D-38 | «No cuenta» pasa a llamarse «Bolsillo»; las categorías del gasto se agrupan en Necesidad, Ocio y Bolsillo, y el bolsillo solo se pide en ese grupo (cambia D-35) | Tomada (15/12/2026) |
+| D-39 | Una categoría de «Ahorro» (antes «Bolsillo») dice con qué bolsillo se paga; varias pueden ir al mismo bolsillo, y al registrar el gasto ese bolsillo viene elegido (migración 0014; cambia el nombre de D-38) | Tomada (15/12/2026) |
 
 ---
 
@@ -418,3 +419,28 @@ decisiones para registrar algo sencillo, y la marca «No cuenta» no decía qué
 **Lo que se pierde.** Ya no se elige pagar con un bolsillo un gasto de una categoría Necesidad u Ocio. Para
 eso se crea la categoría en el grupo Bolsillo (por ejemplo, «Mantenimiento de la moto»). La API no cambió:
 sigue aceptando `id_bolsillo` en cualquier egreso.
+
+## D-39. Cada categoría de «Ahorro» dice con qué bolsillo se paga *(15/12/2026; migración 0014; amplía D-35 y D-38)*
+**Problema.** Con D-38, el grupo de categorías «Bolsillo» se confundía con los bolsillos de la página
+Bolsillos: se creaban categorías que parecían bolsillos con plata, sin relación con los bolsillos del plan
+(Educación, Gastos grandes, Libertad financiera, Dar), y en cada gasto había que elegir el bolsillo desde cero.
+**Decisión (pedida por el estudiante).**
+* El grupo se llama **«Ahorro»** y debajo dice **«Se paga con ahorro»** (en la base sigue siendo NINGUNA).
+* Una categoría de Ahorro dice **con qué bolsillo se paga**. Varias categorías pueden ir al mismo bolsillo,
+  como en las jarras: Matrícula, Libros y Fotocopias con «Educación»; Vacaciones y la moto con «Gastos grandes».
+  No se unió cada categoría a su propio bolsillo, porque eso llenaría el plan de jarras pequeñas.
+* Al crear una categoría de Ahorro hay un tercer paso obligatorio: «¿Con qué bolsillo se paga?», con un enlace
+  para crear un bolsillo nuevo si no encaja en ninguno. En la tarjeta de la categoría se lee «Se paga con
+  «Educación»» y se puede cambiar.
+* Al registrar un gasto de esa categoría, ese bolsillo **viene elegido** si tiene dinero; se puede cambiar por
+  otro. El gasto guarda el bolsillo que de verdad usó (D-35), así que cambiar el de la categoría no cambia los
+  gastos anteriores.
+**Cómo quedó (migración 0014).** Columna `categoria.id_bolsillo`, opcional, con FK al bolsillo del mismo usuario
+(`fk_categoria_bolsillo`) y `ck_categoria_bolsillo`: solo NINGUNA tiene bolsillo. Las subcategorías heredan el
+de su categoría. `POST /api/categorias` exige `id_bolsillo` cuando `naturaleza` es NINGUNA;
+`POST /api/categorias/<id>/bolsillo` lo cambia. El bolsillo debe estar activo. Si la categoría deja de ser
+NINGUNA, pierde su bolsillo.
+**Lo que queda abierto.** Las categorías que ya existían y las que trae una cuenta nueva (Salud, Educación,
+Ropa) quedan sin bolsillo, porque todavía no hay bolsillos: se crean al usar un plan. Su tarjeta pide elegirlo
+y, mientras tanto, el gasto pide el bolsillo como antes. Si se archiva un bolsillo, sus categorías vuelven a
+pedir uno.

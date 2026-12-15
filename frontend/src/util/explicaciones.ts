@@ -243,11 +243,11 @@ export const EXPLICACION: Record<string, Explicacion> = {
       "una parte para gastos básicos, otra para ocio y otra a sus bolsillos.",
   },
   naturaleza_gasto: {
-    titulo: "Necesidad, Ocio o Bolsillo",
+    titulo: "Necesidad, Ocio o Ahorro",
     texto:
       "Dice de dónde sale lo que gasta en esta categoría. «Necesidad»: gastos fijos de cada mes, se descuentan " +
-      "de «Para vivir». «Ocio»: gustos, se descuentan de «Para disfrutar». «Bolsillo»: gastos de vez en cuando " +
-      "que paga con un bolsillo; no tocan su presupuesto del mes.",
+      "de «Para vivir». «Ocio»: gustos, se descuentan de «Para disfrutar». «Ahorro»: gastos de vez en cuando " +
+      "que se pagan con un bolsillo (la categoría dice con cuál); no tocan su presupuesto del mes.",
   },
 };
 

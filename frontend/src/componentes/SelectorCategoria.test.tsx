@@ -8,7 +8,7 @@ import type { RamaCategoria } from "../api/tipos";
 import { SelectorCategoria } from "./SelectorCategoria";
 
 function categoria(id: number, nombre: string, id_padre: number | null = null) {
-  return { id_categoria: id, id_padre, nombre, tipo: "INGRESO" as const, activa: true, se_reparte: false, naturaleza: null };
+  return { id_categoria: id, id_padre, nombre, tipo: "INGRESO" as const, activa: true, se_reparte: false, naturaleza: null, id_bolsillo: null };
 }
 
 // Como llegan de la API: en orden alfabético.

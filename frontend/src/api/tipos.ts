@@ -106,6 +106,7 @@ export interface Categoria {
   activa: boolean;           // false = desactivada (RN-25)
   se_reparte: boolean;       // v2 (D-24): solo raíces de ingreso; las subcategorías heredan
   naturaleza: NaturalezaGasto | null;   // v2 (D-27): solo raíces de egreso; las subcategorías heredan
+  id_bolsillo: number | null;   // v2 (D-39): solo NINGUNA («Ahorro»): con qué bolsillo se paga
 }
 
 /** Una categoría raíz con sus subcategorías: el árbol tiene solo dos niveles (RN-21). */

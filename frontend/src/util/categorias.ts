@@ -22,6 +22,12 @@ export function naturalezaDeCategoria(ramas: RamaCategoria[], id: number): Natur
   return rama?.naturaleza ?? null;
 }
 
+/** v2 (D-39): el bolsillo con que se paga la categoría (el de su raíz, si es subcategoría), o null. */
+export function bolsilloDeCategoria(ramas: RamaCategoria[], id: number): number | null {
+  const rama = ramas.find((r) => r.id_categoria === id || r.subcategorias.some((s) => s.id_categoria === id));
+  return rama?.id_bolsillo ?? null;
+}
+
 /** v2 (D-35): los bolsillos con los que se puede pagar un gasto: activos y con dinero propio. */
 export function bolsillosParaPagar(bolsillos: Bolsillo[]): Bolsillo[] {
   return bolsillos
@@ -30,20 +36,20 @@ export function bolsillosParaPagar(bolsillos: Bolsillo[]): Bolsillo[] {
 }
 
 /**
- * v2 (D-38): cómo se llama cada marca en pantalla. En la base sigue siendo NINGUNA: el usuario
- * ve «Bolsillo», porque esas categorías se pagan con lo ahorrado en un bolsillo (D-35).
+ * v2 (D-38, D-39): cómo se llama cada marca en pantalla. En la base sigue siendo NINGUNA: el usuario
+ * ve «Ahorro», porque esas categorías se pagan con lo ahorrado en un bolsillo (D-35).
  */
 export const NOMBRE_NATURALEZA: Record<NaturalezaGasto, string> = {
   NECESIDAD: "Necesidad",
   OCIO: "Ocio",
-  NINGUNA: "Bolsillo",
+  NINGUNA: "Ahorro",
 };
 
 /** v2 (D-38): los grupos de la lista de categorías de egreso, en este orden. */
 export const GRUPOS_NATURALEZA: { naturaleza: NaturalezaGasto; titulo: string }[] = [
   { naturaleza: "NECESIDAD", titulo: "🏠 Necesidad — sale de «Para vivir»" },
   { naturaleza: "OCIO", titulo: "🎉 Ocio — sale de «Para disfrutar»" },
-  { naturaleza: "NINGUNA", titulo: "👛 Bolsillo — sale de lo que ahorró" },
+  { naturaleza: "NINGUNA", titulo: "👛 Ahorro — se paga con ahorro" },
 ];
 
 /**

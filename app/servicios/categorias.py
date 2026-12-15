@@ -19,6 +19,7 @@ from psycopg import errors
 
 from app.entidades.categoria import Categoria, NaturalezaGasto, RamaCategoria, TipoCategoria
 from app.errores import ErrorNegocio, NoEncontrado
+from app.repositorios.bolsillos import BolsilloRepositorio
 from app.repositorios.categorias import CategoriaRepositorio
 
 MENSAJE_NOMBRE_REPETIDO = "Ya existe una categoría activa con ese nombre en el mismo nivel."
@@ -28,6 +29,7 @@ class CategoriaServicio:
     def __init__(self, con: psycopg.Connection):
         self.con = con
         self.categorias = CategoriaRepositorio(con)
+        self.bolsillos = BolsilloRepositorio(con)
 
     # ------------------------------------------------------------------
     # Consultas
@@ -66,11 +68,13 @@ class CategoriaServicio:
     # ------------------------------------------------------------------
 
     def crear(self, id_usuario: int, nombre: str, tipo: str | None = None,
-              id_padre: int | None = None, naturaleza: str | None = None) -> Categoria:
+              id_padre: int | None = None, naturaleza: str | None = None,
+              id_bolsillo: int | None = None) -> Categoria:
         """Crea una raíz (con tipo) o una subcategoría (con id_padre; el tipo sale del padre).
 
         v2 (D-37): una raíz de EGRESO puede crearse con su naturaleza (NECESIDAD, OCIO o
         NINGUNA). Sin ella queda NECESIDAD, como antes. Las demás no la llevan.
+        v2 (D-39): con NINGUNA hay que decir con qué bolsillo se paga (id_bolsillo).
         """
         nombre = self._nombre_valido(nombre)
         valor_naturaleza = None
@@ -81,8 +85,14 @@ class CategoriaServicio:
                 valor_naturaleza = NaturalezaGasto(naturaleza)
             except ValueError:
                 raise ErrorNegocio("La naturaleza debe ser NECESIDAD, OCIO o NINGUNA.") from None
+        if valor_naturaleza == NaturalezaGasto.NINGUNA and id_bolsillo is None:
+            raise ErrorNegocio("Elija con qué bolsillo se paga esta categoría.")
+        if id_bolsillo is not None and valor_naturaleza != NaturalezaGasto.NINGUNA:
+            raise ErrorNegocio("Solo una categoría que se paga con ahorro tiene bolsillo.")
         try:
             with self.con.transaction():
+                if id_bolsillo is not None:
+                    self._bolsillo_activo(id_usuario, id_bolsillo)
                 if id_padre is None:
                     if tipo is None:
                         raise ErrorNegocio("Indique el tipo de la categoría: INGRESO o EGRESO.")
@@ -99,7 +109,8 @@ class CategoriaServicio:
                     if tipo is not None and self._tipo_valido(tipo) != padre.tipo:
                         raise ErrorNegocio(f"Una subcategoría tiene el tipo de su padre ({padre.tipo}).")
                     tipo_categoria = padre.tipo
-                categoria = self.categorias.insertar(id_usuario, nombre, tipo_categoria, id_padre, valor_naturaleza)
+                categoria = self.categorias.insertar(id_usuario, nombre, tipo_categoria, id_padre,
+                                                     valor_naturaleza, id_bolsillo)
         except errors.UniqueViolation as error:
             self._traducir_nombre_repetido(error, MENSAJE_NOMBRE_REPETIDO)
         return categoria
@@ -147,6 +158,21 @@ class CategoriaServicio:
             self.categorias.cambiar_naturaleza(id_usuario, id_categoria, valor)
         return self.obtener(id_usuario, id_categoria)
 
+    def cambiar_bolsillo(self, id_usuario: int, id_categoria: int, id_bolsillo: int) -> Categoria:
+        """v2 (D-39): con qué bolsillo se paga una categoría del grupo «Se paga con ahorro».
+
+        No cambia los gastos ya registrados: cada uno guarda el bolsillo que usó (D-35).
+        """
+        with self.con.transaction():
+            categoria = self._bloquear(id_usuario, id_categoria)
+            if categoria.naturaleza != NaturalezaGasto.NINGUNA:
+                raise ErrorNegocio("Solo una categoría que se paga con ahorro tiene bolsillo.")
+            if not categoria.activa:
+                raise ErrorNegocio("La categoría está desactivada.")
+            self._bolsillo_activo(id_usuario, id_bolsillo)
+            self.categorias.cambiar_bolsillo(id_usuario, id_categoria, id_bolsillo)
+        return self.obtener(id_usuario, id_categoria)
+
     def desactivar(self, id_usuario: int, id_categoria: int) -> tuple[Categoria, int]:
         """RN-25, CA-14. Devuelve la categoría y cuántas subcategorías se desactivaron con ella.
 
@@ -188,6 +214,14 @@ class CategoriaServicio:
     # ------------------------------------------------------------------
     # Métodos internos
     # ------------------------------------------------------------------
+
+    def _bolsillo_activo(self, id_usuario: int, id_bolsillo: int) -> None:
+        """D-39: el bolsillo existe, es del usuario y no está archivado."""
+        bolsillo = self.bolsillos.obtener_con_valor(id_usuario, id_bolsillo)
+        if bolsillo is None:
+            raise NoEncontrado("No se encontró el bolsillo.")
+        if not bolsillo.bolsillo.activo:
+            raise ErrorNegocio("Ese bolsillo está archivado. Elija otro.")
 
     def _bloquear(self, id_usuario: int, id_categoria: int) -> Categoria:
         categoria = self.categorias.obtener_para_actualizar(id_usuario, id_categoria)

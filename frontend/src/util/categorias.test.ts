@@ -2,12 +2,12 @@
 import { describe, expect, it } from "vitest";
 
 import type { Bolsillo, Categoria, RamaCategoria } from "../api/tipos";
-import { bolsillosParaPagar, naturalezaDeCategoria, ramasParaGasto, ramasUtilizables } from "./categorias";
+import { bolsilloDeCategoria, bolsillosParaPagar, naturalezaDeCategoria, ramasParaGasto, ramasUtilizables } from "./categorias";
 
 const sub = (id: number, activa: boolean): Categoria =>
-  ({ id_categoria: id, id_padre: 1, nombre: `S${id}`, tipo: "EGRESO", activa, se_reparte: false, naturaleza: null });
+  ({ id_categoria: id, id_padre: 1, nombre: `S${id}`, tipo: "EGRESO", activa, se_reparte: false, naturaleza: null, id_bolsillo: null });
 const rama = (id: number, activa: boolean, subcategorias: Categoria[]): RamaCategoria =>
-  ({ id_categoria: id, id_padre: null, nombre: `R${id}`, tipo: "EGRESO", activa, se_reparte: false, naturaleza: "NECESIDAD", subcategorias });
+  ({ id_categoria: id, id_padre: null, nombre: `R${id}`, tipo: "EGRESO", activa, se_reparte: false, naturaleza: "NECESIDAD", id_bolsillo: null, subcategorias });
 
 const arbol = [rama(1, true, [sub(11, true), sub(12, false)]), rama(2, false, [sub(21, false)])];
 const ids = (rs: RamaCategoria[]) => rs.flatMap((r) => [r.id_categoria, ...r.subcategorias.map((s) => s.id_categoria)]);
@@ -68,5 +68,19 @@ describe("ramasParaGasto (D-38)", () => {
   it("al corregir un gasto del presupuesto, Necesidad y Ocio (y la que ya tiene)", () => {
     expect(ramasParaGasto(ramas, false).map((r) => r.id_categoria)).toEqual([1, 2]);
     expect(ramasParaGasto(ramas, false, 3).map((r) => r.id_categoria)).toEqual([1, 2, 3]);
+  });
+});
+
+describe("bolsilloDeCategoria (D-39)", () => {
+  const ahorro: RamaCategoria = { ...rama(5, true, [sub(51, true)]), naturaleza: "NINGUNA", id_bolsillo: 7 };
+
+  it("una categoría de ahorro dice su bolsillo, y su subcategoría lo hereda", () => {
+    expect(bolsilloDeCategoria([ahorro], 5)).toBe(7);
+    expect(bolsilloDeCategoria([ahorro], 51)).toBe(7);
+  });
+
+  it("sin bolsillo, o si no existe, null", () => {
+    expect(bolsilloDeCategoria(arbol, 1)).toBeNull();
+    expect(bolsilloDeCategoria(arbol, 999)).toBeNull();
   });
 });

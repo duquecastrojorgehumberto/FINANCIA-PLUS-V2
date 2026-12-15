@@ -41,7 +41,7 @@ import { Ayuda } from "../componentes/Ayuda";
 import { CampoDinero } from "../componentes/CampoDinero";
 import { TextoConEnlaces } from "../componentes/TextoConEnlaces";
 import { SelectorCategoria } from "../componentes/SelectorCategoria";
-import { bolsillosParaPagar, naturalezaDeCategoria, ramasParaGasto, ramasUtilizables } from "../util/categorias";
+import { bolsilloDeCategoria, bolsillosParaPagar, naturalezaDeCategoria, ramasParaGasto, ramasUtilizables } from "../util/categorias";
 import { CAMPOS_MOVIMIENTO, EXPLICACION, explicacionDePorcion } from "../util/explicaciones";
 import { dineroParaCampo, dineroParaEnviar, esDineroValido, formatearDinero, formatearFecha, formatearPorcentaje, hoy } from "../util/formato";
 import { accionesPermitidas, avisoDeFecha, montoConSigno, NOMBRES_TIPO_MOVIMIENTO, nombreTipo } from "../util/movimientos";
@@ -555,6 +555,13 @@ function FormularioMovimiento({ movimiento, tipoInicial, cuentaInicial, catalogo
   function elegirCategoria(id: number | "") {
     setIdCategoria(id);
     if (tipo === "INGRESO" && id !== "") setAplicarPlan(categoriaSeReparte(catalogos.categorias.INGRESO, id));
+    // v2 (D-39): en un gasto nuevo de «Ahorro», viene elegido el bolsillo de la categoría
+    // (si tiene dinero). Se puede cambiar por otro.
+    if (tipo === "EGRESO" && movimiento === null && id !== "") {
+      const suyo = bolsilloDeCategoria(catalogos.categorias.EGRESO, id);
+      const disponible = bolsillosParaPagar(catalogos.bolsillos).some((b) => b.id_bolsillo === suyo);
+      setIdBolsillo(suyo !== null && disponible ? suyo : "");
+    }
   }
 
   async function enviar(evento: FormEvent) {

@@ -43,6 +43,7 @@ class Categoria:
     creado_en: datetime
     se_reparte: bool = False   # v2 (D-24): solo raíces de INGRESO; las subcategorías heredan
     naturaleza: NaturalezaGasto | None = None   # v2 (D-27): solo raíces de EGRESO; las subcategorías heredan
+    id_bolsillo: int | None = None   # v2 (D-39): solo NINGUNA; con qué bolsillo se paga
 
     def es_subcategoria(self) -> bool:
         """True si tiene padre (segundo nivel, RN-21)."""
@@ -57,6 +58,7 @@ class Categoria:
             "activa": self.activa,
             "se_reparte": self.se_reparte,
             "naturaleza": self.naturaleza,
+            "id_bolsillo": self.id_bolsillo,
         }
 
 

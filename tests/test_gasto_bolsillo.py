@@ -23,7 +23,7 @@ import pytest
 from psycopg import errors
 
 from app.errores import ErrorNegocio
-from app.servicios.bolsillos import DatosBolsillo
+from app.servicios.bolsillos import BolsilloServicio, DatosBolsillo
 from app.servicios.categorias import CategoriaServicio
 from conftest import Mundo
 from test_distribucion import ENCABEZADOS, NOVIEMBRE, Escenario
@@ -224,8 +224,14 @@ def test_categorias_por_defecto_d36(con_tx):
 @pytest.mark.parametrize("naturaleza", ["NECESIDAD", "OCIO", "NINGUNA"])
 def test_crear_categoria_con_naturaleza(con_tx, naturaleza):
     m = Mundo(con_tx)
-    c = CategoriaServicio(con_tx).crear(m.u, "Mantenimiento moto", "EGRESO", naturaleza=naturaleza)
-    assert c.naturaleza == naturaleza
+    # D-39: una categoría de Ahorro (NINGUNA) se crea con su bolsillo.
+    id_bolsillo = None
+    if naturaleza == "NINGUNA":
+        id_bolsillo = BolsilloServicio(con_tx).crear(m.u, DatosBolsillo("Gastos grandes"),
+                                                     Decimal("0")).bolsillo.id_bolsillo
+    c = CategoriaServicio(con_tx).crear(m.u, "Mantenimiento moto", "EGRESO", naturaleza=naturaleza,
+                                        id_bolsillo=id_bolsillo)
+    assert (c.naturaleza, c.id_bolsillo) == (naturaleza, id_bolsillo)
 
 
 def test_crear_categoria_sin_naturaleza_sigue_siendo_necesidad(con_tx):
@@ -250,6 +256,10 @@ def test_naturaleza_invalida(con_tx):
 
 
 def test_api_crear_categoria_con_naturaleza(api):
+    # D-39: con NINGUNA hay que decir con qué bolsillo se paga.
+    bolsillo = api.post("/api/bolsillos", headers=ENCABEZADOS,
+                        json={"nombre": "Gastos grandes", "valor": "0"}).get_json()["bolsillo"]["id_bolsillo"]
     r = api.post("/api/categorias", headers=ENCABEZADOS,
-                 json={"nombre": "Mantenimiento moto", "tipo": "EGRESO", "naturaleza": "NINGUNA"})
+                 json={"nombre": "Mantenimiento moto", "tipo": "EGRESO", "naturaleza": "NINGUNA",
+                       "id_bolsillo": bolsillo})
     assert (r.status_code, r.get_json()["categoria"]["naturaleza"]) == (201, "NINGUNA")

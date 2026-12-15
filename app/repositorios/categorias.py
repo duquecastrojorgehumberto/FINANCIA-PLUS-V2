@@ -23,7 +23,7 @@ class CategoriaRepositorio:
         """Todas las categorías del usuario: primero las raíces, luego las subcategorías."""
         filas = self.con.execute(
             """
-            SELECT id_categoria, id_usuario, id_padre, nombre, tipo, activa, creado_en, se_reparte, naturaleza
+            SELECT id_categoria, id_usuario, id_padre, nombre, tipo, activa, creado_en, se_reparte, naturaleza, id_bolsillo
               FROM categoria
              WHERE id_usuario = %s
              ORDER BY tipo, id_padre NULLS FIRST, lower(nombre)
@@ -35,7 +35,7 @@ class CategoriaRepositorio:
     def obtener(self, id_usuario: int, id_categoria: int) -> Categoria | None:
         fila = self.con.execute(
             """
-            SELECT id_categoria, id_usuario, id_padre, nombre, tipo, activa, creado_en, se_reparte, naturaleza
+            SELECT id_categoria, id_usuario, id_padre, nombre, tipo, activa, creado_en, se_reparte, naturaleza, id_bolsillo
               FROM categoria
              WHERE id_usuario = %s
                AND id_categoria = %s
@@ -53,7 +53,7 @@ class CategoriaRepositorio:
         """
         fila = self.con.execute(
             """
-            SELECT id_categoria, id_usuario, id_padre, nombre, tipo, activa, creado_en, se_reparte, naturaleza
+            SELECT id_categoria, id_usuario, id_padre, nombre, tipo, activa, creado_en, se_reparte, naturaleza, id_bolsillo
               FROM categoria
              WHERE id_usuario = %s
                AND id_categoria = %s
@@ -71,7 +71,7 @@ class CategoriaRepositorio:
         """
         fila = self.con.execute(
             """
-            SELECT id_categoria, id_usuario, id_padre, nombre, tipo, activa, creado_en, se_reparte, naturaleza
+            SELECT id_categoria, id_usuario, id_padre, nombre, tipo, activa, creado_en, se_reparte, naturaleza, id_bolsillo
               FROM categoria
              WHERE id_usuario = %s
                AND id_categoria = %s
@@ -86,19 +86,21 @@ class CategoriaRepositorio:
     # ------------------------------------------------------------------
 
     def insertar(self, id_usuario: int, nombre: str, tipo: TipoCategoria,
-                 id_padre: int | None = None, naturaleza: NaturalezaGasto | None = None) -> Categoria:
-        """naturaleza: solo para una raíz de EGRESO (D-27); si no se da, NECESIDAD."""
+                 id_padre: int | None = None, naturaleza: NaturalezaGasto | None = None,
+                 id_bolsillo: int | None = None) -> Categoria:
+        """naturaleza: solo para una raíz de EGRESO (D-27); si no se da, NECESIDAD.
+        id_bolsillo: solo con NINGUNA (D-39)."""
         if tipo == TipoCategoria.EGRESO and id_padre is None:
             naturaleza = naturaleza or NaturalezaGasto.NECESIDAD
         else:
             naturaleza = None
         fila = self.con.execute(
             """
-            INSERT INTO categoria (id_usuario, id_padre, nombre, tipo, naturaleza)
-            VALUES (%s, %s, %s, %s, %s)
-            RETURNING id_categoria, id_usuario, id_padre, nombre, tipo, activa, creado_en, se_reparte, naturaleza
+            INSERT INTO categoria (id_usuario, id_padre, nombre, tipo, naturaleza, id_bolsillo)
+            VALUES (%s, %s, %s, %s, %s, %s)
+            RETURNING id_categoria, id_usuario, id_padre, nombre, tipo, activa, creado_en, se_reparte, naturaleza, id_bolsillo
             """,
-            (id_usuario, id_padre, nombre, str(tipo), naturaleza),
+            (id_usuario, id_padre, nombre, str(tipo), naturaleza, id_bolsillo),
         ).fetchone()
         return self._a_entidad(fila)
 
@@ -117,10 +119,26 @@ class CategoriaRepositorio:
         )
 
     def cambiar_naturaleza(self, id_usuario: int, id_categoria: int, naturaleza: NaturalezaGasto) -> None:
-        """v2 (D-27): necesidad, ocio o ninguna (solo raíces de egreso)."""
+        """v2 (D-27): necesidad, ocio o ninguna (solo raíces de egreso).
+
+        D-39: si deja de pagarse con ahorro (no es NINGUNA), pierde su bolsillo.
+        """
         self.con.execute(
-            "UPDATE categoria SET naturaleza = %s WHERE id_usuario = %s AND id_categoria = %s",
-            (naturaleza, id_usuario, id_categoria),
+            """
+            UPDATE categoria
+               SET naturaleza = %s,
+                   id_bolsillo = CASE WHEN %s = 'NINGUNA' THEN id_bolsillo END
+             WHERE id_usuario = %s
+               AND id_categoria = %s
+            """,
+            (naturaleza, naturaleza, id_usuario, id_categoria),
+        )
+
+    def cambiar_bolsillo(self, id_usuario: int, id_categoria: int, id_bolsillo: int) -> None:
+        """v2 (D-39): con qué bolsillo se paga (solo NINGUNA; lo exige ck_categoria_bolsillo)."""
+        self.con.execute(
+            "UPDATE categoria SET id_bolsillo = %s WHERE id_usuario = %s AND id_categoria = %s",
+            (id_bolsillo, id_usuario, id_categoria),
         )
 
     def se_reparte(self, id_usuario: int, id_categoria: int) -> bool:
