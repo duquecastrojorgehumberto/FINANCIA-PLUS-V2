@@ -4,6 +4,7 @@
     POST   /api/sesion     {correo, clave}          -> 200 {usuario}   inicia sesión
     GET    /api/sesion                               -> 200 {usuario}   quién tiene la sesión (401 si nadie)
     DELETE /api/sesion                               -> 200 {mensaje}   cierra sesión
+    POST   /api/cuenta/borrar {clave}                -> 200 {mensaje}   borra la cuenta y todos sus datos (D-41)
 
 Como toda petición que modifica datos, POST y DELETE deben enviarse en JSON y
 con el encabezado X-Requested-With: financia (app/csrf.py). DELETE puede
@@ -50,6 +51,16 @@ def ver_sesion(id_usuario):
         sesion.cerrar()   # la cookie apunta a un usuario que ya no puede entrar
         raise
     return jsonify(usuario=usuario.datos_publicos())
+
+
+@autenticacion_bp.post("/cuenta/borrar")
+@sesion.requiere_sesion
+def borrar_cuenta(id_usuario):
+    """D-41: el id sale de la sesión; la contraseña se pide otra vez. Después se cierra la sesión."""
+    datos = leer_textos("clave")
+    AutenticacionServicio(obtener_conexion()).borrar_cuenta(id_usuario, datos["clave"])
+    sesion.cerrar()
+    return jsonify(mensaje="Su cuenta y todos sus datos se borraron.")
 
 
 @autenticacion_bp.delete("/sesion")

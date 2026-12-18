@@ -49,6 +49,7 @@ nacieron como propuesta llevan la nota "Confirmada". Ya no hay decisiones abiert
 | D-38 | «No cuenta» pasa a llamarse «Bolsillo»; las categorías del gasto se agrupan en Necesidad, Ocio y Bolsillo, y el bolsillo solo se pide en ese grupo (cambia D-35) | Tomada (15/12/2026) |
 | D-39 | Una categoría de «Ahorro» (antes «Bolsillo») dice con qué bolsillo se paga; varias pueden ir al mismo bolsillo, y al registrar el gasto ese bolsillo viene elegido (migración 0014; cambia el nombre de D-38) | Tomada (15/12/2026) |
 | D-40 | Una cuenta nueva viene lista: cuenta «Efectivo», plan 50/30/20 en uso con su bolsillo «Ahorro», «Salario» para repartir y categorías de Ahorro unidas a ese bolsillo; nuevas «Comidas fuera» (Ocio) y «Deudas y créditos» (sin migración) | Tomada (15/12/2026) |
+| D-41 | Borrar la cuenta: la función `borrar_usuario` (SECURITY DEFINER) borra todo lo de un usuario; el rol de la app solo puede llamarla y sigue sin DELETE (excepción controlada a D-15; migración 0015). Política de privacidad pública | Tomada (18/12/2026) |
 
 ---
 
@@ -464,3 +465,22 @@ transacción del registro, el usuario recibe:
 **Cómo quedó.** `AutenticacionServicio._preparar_cuenta_nueva` usa los mismos servicios de las pantallas
 (`CuentaServicio.crear`, `PlanServicio.crear` y `usar`), así se aplican las mismas reglas. Lo que se crea está
 en `app/servicios/categorias_por_defecto.py`. No cambia ninguna tabla. Los usuarios que ya existían no cambian.
+
+## D-41. Borrar la cuenta, con una sola puerta controlada *(18/12/2026; migración 0015; excepción controlada a D-15)*
+**Problema.** Google Play exige que quien crea una cuenta la pueda borrar desde la app y desde la web, y que
+sus datos se borren de verdad: desactivarla no cuenta. Pero D-15 dice que la aplicación nunca borra: su rol
+no tiene DELETE.
+**Decisión (aprobada por el estudiante).** Se mantiene D-15 y se abre **una sola puerta**:
+* La función `borrar_usuario(id)` borra **todo** lo de un usuario y el usuario, en el orden de las claves
+  foráneas. Es `SECURITY DEFINER`: corre con los permisos de su dueño, el rol de las migraciones. Tiene
+  `search_path` fijo.
+* Solo `financia_v2_app` puede ejecutarla (`REVOKE ... FROM PUBLIC`). Ese rol sigue **sin DELETE** sobre las
+  tablas: un `DELETE` directo da error (hay una prueba de eso).
+* `POST /api/cuenta/borrar {clave}` toma el `id_usuario` de la sesión, **pide la contraseña otra vez**, borra
+  y cierra la sesión.
+* En la interfaz, «Mi cuenta» (se abre tocando el nombre en el menú) tiene la zona «Borrar mi cuenta»: primero
+  se abre con un botón, explica qué se borra y pide la contraseña.
+* La página pública `/privacidad` (sin sesión) dice qué datos se guardan, para qué, dónde, los derechos de la
+  Ley 1581 de 2012 y cómo borrar la cuenta. Hay enlaces a ella en Iniciar sesión, Registro y Mi cuenta.
+**Lo que queda abierto.** Un correo de contacto en la política, para quien no pueda entrar. Si se agregan
+anuncios, hay que actualizar la política.

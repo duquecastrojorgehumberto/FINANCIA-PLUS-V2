@@ -53,6 +53,13 @@ class UsuarioRepositorio:
             (clave_hash, id_usuario),
         )
 
+    def borrar_con_todo(self, id_usuario: int) -> None:
+        """D-41: borra el usuario y TODOS sus datos con la función borrar_usuario (migración 0015).
+
+        Es la única forma en que la aplicación borra: su rol no tiene DELETE sobre las tablas (D-15).
+        """
+        self.con.execute("SELECT borrar_usuario(%s)", (id_usuario,))
+
     def listar_todos(self) -> list[Usuario]:
         """Todos los usuarios, del más antiguo al más nuevo.
 

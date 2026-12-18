@@ -18,3 +18,8 @@ export async function registrar(nombre: string, correo: string, clave: string): 
 export async function cerrarSesion(): Promise<void> {
   await api.delete("/sesion");
 }
+
+/** v2 (D-41): borra la cuenta y todos sus datos. Pide la contraseña otra vez. */
+export async function borrarCuenta(clave: string): Promise<void> {
+  await api.post("/cuenta/borrar", { clave });
+}

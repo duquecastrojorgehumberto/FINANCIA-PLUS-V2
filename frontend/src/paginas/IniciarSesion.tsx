@@ -59,6 +59,9 @@ export function IniciarSesion() {
         <p className="pie-formulario">
           ¿No tiene cuenta? <Link to="/registro">Regístrese</Link>
         </p>
+        <p className="pie-formulario">
+          <Link to="/privacidad">Política de privacidad</Link>
+        </p>
       </form>
     </div>
   );

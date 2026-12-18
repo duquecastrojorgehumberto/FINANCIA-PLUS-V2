@@ -70,6 +70,9 @@ export function Registro() {
         <p className="pie-formulario">
           ¿Ya tiene cuenta? <Link to="/iniciar-sesion">Inicie sesión</Link>
         </p>
+        <p className="pie-formulario">
+          <Link to="/privacidad">Política de privacidad</Link>
+        </p>
       </form>
     </div>
   );

@@ -19,6 +19,8 @@ interface ValorSesion {
   iniciarSesion: (correo: string, clave: string) => Promise<void>;
   registrar: (nombre: string, correo: string, clave: string) => Promise<void>;
   cerrarSesion: () => Promise<void>;
+  /** v2 (D-41): borra la cuenta y queda sin sesión. */
+  borrarCuenta: (clave: string) => Promise<void>;
 }
 
 const ContextoSesion = createContext<ValorSesion | null>(null);
@@ -42,6 +44,10 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
     registrar: async (nombre, correo, clave) => setUsuario(await apiSesion.registrar(nombre, correo, clave)),
     cerrarSesion: async () => {
       await apiSesion.cerrarSesion();
+      setUsuario(null);
+    },
+    borrarCuenta: async (clave) => {
+      await apiSesion.borrarCuenta(clave);
       setUsuario(null);
     },
   };

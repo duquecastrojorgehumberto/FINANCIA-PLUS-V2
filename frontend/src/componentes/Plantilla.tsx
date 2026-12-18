@@ -120,7 +120,7 @@ export function Plantilla() {
         <NavLink to="/bienvenida" className="enlace-guia">¿Cómo empiezo? Guía de inicio</NavLink>
 
         <div className="usuario">
-          <span>{usuario?.nombre}</span>
+          <NavLink to="/mi-cuenta" className="enlace-mi-cuenta">{usuario?.nombre}</NavLink>
           <button type="button" className="boton-secundario" onClick={salir} disabled={saliendo}>
             {saliendo ? "Saliendo…" : "Cerrar sesión"}
           </button>

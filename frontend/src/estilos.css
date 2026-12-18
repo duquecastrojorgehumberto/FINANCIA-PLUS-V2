@@ -2565,3 +2565,78 @@ label .tipo-ejemplos {
     text-align: right;
   }
 }
+
+/* ---------- v2 (D-41): Mi cuenta, zona para borrar y política de privacidad ---------- */
+
+.enlace-mi-cuenta {
+  font-weight: 600;
+  color: var(--color-texto);
+  text-decoration: none;
+}
+
+.enlace-mi-cuenta:hover,
+.enlace-mi-cuenta.active {
+  color: var(--color-principal);
+  text-decoration: underline;
+}
+
+.datos-cuenta p {
+  margin: 0 0 0.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.datos-cuenta p.ayuda {
+  display: block;
+  margin: 0.4rem 0 0;
+}
+
+.zona-peligro {
+  margin-top: 1rem;
+  border-color: #f0c4c4;
+}
+
+.zona-peligro h2 {
+  margin-top: 0;
+  color: #a32020;
+}
+
+.zona-peligro form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-width: 32rem;
+}
+
+.zona-peligro p,
+.zona-peligro ul {
+  margin: 0 0 0.5rem;
+}
+
+.boton-peligro {
+  background: #b42318;
+  border-color: #b42318;
+  color: #fff;
+}
+
+.boton-peligro:hover:not(:disabled) {
+  background: #8f1c13;
+}
+
+.boton-peligro-borde {
+  color: #b42318;
+  border-color: #e5a3a3;
+}
+
+.pagina-texto {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3rem;
+  line-height: 1.6;
+}
+
+.pagina-texto h2 {
+  margin: 1.5rem 0 0.4rem;
+  font-size: 1.1rem;
+}

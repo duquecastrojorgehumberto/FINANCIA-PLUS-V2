@@ -82,6 +82,19 @@ class AutenticacionServicio:
             raise NoAutenticado(MENSAJE_CREDENCIALES)
         return usuario
 
+    def borrar_cuenta(self, id_usuario: int, clave: str) -> None:
+        """D-41: borra la cuenta y todos sus datos, para siempre. Pide la contraseña otra vez.
+
+        Así nadie borra la cuenta de otro con solo encontrar su computador con la sesión abierta.
+        """
+        usuario = self.usuarios.obtener(id_usuario)
+        if usuario is None:
+            raise NoAutenticado("Su sesión ya no es válida. Vuelva a iniciar sesión.")
+        if not check_password_hash(usuario.clave_hash, clave):
+            raise ErrorNegocio("La contraseña no es correcta. La cuenta no se borró.")
+        with self.con.transaction():
+            self.usuarios.borrar_con_todo(id_usuario)
+
     def restablecer_clave(self, correo: str, nueva_clave: str) -> Usuario:
         """Reemplaza la contraseña del usuario de ese correo (RN-02: se guarda solo su hash).
 
