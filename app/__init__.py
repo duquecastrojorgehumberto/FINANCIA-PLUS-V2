@@ -9,6 +9,8 @@ El nombre create_app no está en español a propósito: es el nombre que Flask
 busca automáticamente al ejecutar "flask --app app run".
 """
 
+import logging
+
 from flask import Flask
 
 from app.bd import BaseDatos, cerrar_conexion
@@ -43,6 +45,9 @@ def create_app(config: Config | None = None, bd: BaseDatos | None = None) -> Fla
         config = Config.desde_entorno()
     if bd is None:
         bd = BaseDatos(config.database_url)
+
+    # Los mensajes de registro (logging.info en adelante) salen en la consola y en los Logs de Render.
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 
     app = Flask(__name__)
     app.config.update(

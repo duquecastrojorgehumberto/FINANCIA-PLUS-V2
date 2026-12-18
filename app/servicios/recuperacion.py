@@ -47,9 +47,14 @@ class RecuperacionServicio:
 
     def pedir_enlace(self, correo: str) -> None:
         usuario = self.usuarios.obtener_por_correo(correo.strip().lower())
+        # Los registros (logs) dicen qué pasó, para el administrador; la persona ve siempre lo mismo.
+        # No se anota el correo, solo el número de usuario.
         if usuario is None or not usuario.activo:
+            registro.info("Recuperación: el correo no es de un usuario activo; no se envió nada.")
             return   # misma respuesta que si existiera
         if self.recuperaciones.contar_ultima_hora(usuario.id_usuario) >= MAXIMO_POR_HORA:
+            registro.info("Recuperación: el usuario %s ya pidió %s enlaces esta hora; no se envió.",
+                          usuario.id_usuario, MAXIMO_POR_HORA)
             return   # ya pidió suficientes: tampoco se dice
 
         token = secrets.token_urlsafe(32)   # 43 caracteres al azar, imposibles de adivinar
@@ -65,6 +70,7 @@ class RecuperacionServicio:
                  "Si no fue usted, ignore este correo: su contraseña no cambia.\n")
         try:
             self.enviador.enviar(usuario.correo, "FINANCIA+: cambie su contraseña", texto)
+            registro.info("Recuperación: enlace enviado al usuario %s.", usuario.id_usuario)
         except Exception:   # noqa: BLE001 - un fallo del correo no debe decir si el correo existe
             registro.exception("No se pudo enviar el correo de recuperación a un usuario (id %s).",
                                usuario.id_usuario)
