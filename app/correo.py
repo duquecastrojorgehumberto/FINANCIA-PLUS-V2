@@ -10,8 +10,9 @@ Necesita:
                       en Brevo (Senders).
   * BREVO_CLAVE_API:  la clave de la API de Brevo (SMTP & API → API Keys).
 
-Si faltan (en su computador), el correo NO se envía: se escribe en la consola de
-Flask, y desde ahí se copia el enlace para probar.
+Si faltan, el correo NO se envía. En su computador se escribe en la consola de
+Flask, y desde ahí se copia el enlace para probar. En el servidor (PRODUCCION=1)
+solo se anota que faltan: el enlace no debe quedar escrito en los Logs.
 """
 
 import json
@@ -24,18 +25,23 @@ URL_BREVO = "https://api.brevo.com/v3/smtp/email"
 
 
 class EnviadorCorreo:
-    def __init__(self, remitente: str, clave_api: str):
+    def __init__(self, remitente: str, clave_api: str, produccion: bool = False):
         self.remitente = remitente
         self._clave_api = clave_api   # con _ : no se muestra fuera de esta clase
+        self.produccion = produccion
 
     def configurado(self) -> bool:
         return bool(self.remitente and self._clave_api)
 
-    def enviar(self, destino: str, asunto: str, texto: str) -> None:
+    def enviar(self, destino: str, asunto: str, texto: str) -> bool:
+        """Devuelve True si el correo salió; False si faltan las variables y no se envió."""
         if not self.configurado():
-            registro.warning("Correo SIN enviar (falta CORREO_USUARIO o BREVO_CLAVE_API).\n"
-                             "Para: %s\nAsunto: %s\n%s", destino, asunto, texto)
-            return
+            if self.produccion:
+                registro.error("Correo SIN enviar: falta la variable CORREO_USUARIO o BREVO_CLAVE_API.")
+            else:
+                registro.warning("Correo SIN enviar (falta CORREO_USUARIO o BREVO_CLAVE_API).\n"
+                                 "Para: %s\nAsunto: %s\n%s", destino, asunto, texto)
+            return False
         cuerpo = {
             "sender": {"name": "FINANCIA+", "email": self.remitente},
             "to": [{"email": destino}],
@@ -53,3 +59,4 @@ class EnviadorCorreo:
         # lanza una excepción y el servicio la anota en los Logs.
         with urllib.request.urlopen(peticion, timeout=15) as respuesta:
             respuesta.read()
+        return True

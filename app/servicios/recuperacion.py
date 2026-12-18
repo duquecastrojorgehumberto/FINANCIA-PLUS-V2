@@ -69,8 +69,8 @@ class RecuperacionServicio:
                  "El enlace sirve una sola vez y vence en 1 hora.\n"
                  "Si no fue usted, ignore este correo: su contraseña no cambia.\n")
         try:
-            self.enviador.enviar(usuario.correo, "FINANCIA+: cambie su contraseña", texto)
-            registro.info("Recuperación: enlace enviado al usuario %s.", usuario.id_usuario)
+            if self.enviador.enviar(usuario.correo, "FINANCIA+: cambie su contraseña", texto):
+                registro.info("Recuperación: enlace enviado al usuario %s.", usuario.id_usuario)
         except Exception:   # noqa: BLE001 - un fallo del correo no debe decir si el correo existe
             registro.exception("Recuperación: no se pudo enviar el correo al usuario %s.",
                                usuario.id_usuario)

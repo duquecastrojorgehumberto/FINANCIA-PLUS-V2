@@ -22,6 +22,7 @@ class CarteroDePrueba:
 
     def enviar(self, destino, asunto, texto):
         self.enviados.append((destino, asunto, texto))
+        return True
 
     def token(self) -> str:
         return re.search(r"token=([\w-]+)", self.enviados[-1][2]).group(1)
