@@ -9,6 +9,9 @@ import { useSesion } from "../sesion/ContextoSesion";
 /** Fecha de la última actualización de este texto. */
 const ACTUALIZADA = "18 de diciembre de 2026";
 
+/** Correo para preguntas y para pedir el borrado sin poder entrar (lo pide Google Play). */
+const CORREO_CONTACTO = "duquecastrojorgehumberto@gmail.com";
+
 export function Privacidad() {
   const { usuario } = useSesion();
   return (
@@ -64,6 +67,16 @@ export function Privacidad() {
         <p>
           Se borran de inmediato su usuario y <strong>todos</strong> sus datos. No queda ninguna copia y no se puede
           deshacer.
+        </p>
+        <p>
+          Si no puede entrar, escriba a <a href={`mailto:${CORREO_CONTACTO}`}>{CORREO_CONTACTO}</a> desde el correo
+          con el que se registró, y pida que borremos su cuenta.
+        </p>
+
+        <h2>Contacto</h2>
+        <p>
+          Para preguntas sobre sus datos o esta política, escriba a{" "}
+          <a href={`mailto:${CORREO_CONTACTO}`}>{CORREO_CONTACTO}</a>.
         </p>
 
         <h2>Cambios a esta política</h2>

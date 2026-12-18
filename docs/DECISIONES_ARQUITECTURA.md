@@ -482,5 +482,5 @@ no tiene DELETE.
   se abre con un botón, explica qué se borra y pide la contraseña.
 * La página pública `/privacidad` (sin sesión) dice qué datos se guardan, para qué, dónde, los derechos de la
   Ley 1581 de 2012 y cómo borrar la cuenta. Hay enlaces a ella en Iniciar sesión, Registro y Mi cuenta.
-**Lo que queda abierto.** Un correo de contacto en la política, para quien no pueda entrar. Si se agregan
-anuncios, hay que actualizar la política.
+**Lo que queda abierto.** Si se agregan anuncios, hay que actualizar la política. (El correo de contacto se
+agregó el mismo día, elegido por el estudiante.)
