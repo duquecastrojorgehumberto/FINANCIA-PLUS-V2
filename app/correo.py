@@ -1,41 +1,55 @@
 """Envío de correos (D-42): por ahora solo el enlace para recuperar la contraseña.
 
-Usa Gmail por SMTP, con la biblioteca smtplib que ya trae Python. Necesita:
-  * CORREO_USUARIO:   la cuenta de Gmail que envía.
-  * CORREO_CLAVE_APP: una «contraseña de aplicación» de esa cuenta (Google la da
-    en Seguridad → Verificación en dos pasos → Contraseñas de aplicaciones).
-    No es la contraseña normal de Gmail.
+Usa la API web de Brevo (https://api.brevo.com), gratis hasta 300 correos al día.
+¿Por qué no Gmail por SMTP? El plan gratis de Render bloquea los puertos de SMTP
+(25, 465 y 587). La API de Brevo va por HTTPS (puerto 443), que no está bloqueado.
+Se usa urllib, que ya trae Python: no hay dependencias nuevas.
+
+Necesita:
+  * CORREO_USUARIO:   el correo que aparece como remitente. Debe estar confirmado
+                      en Brevo (Senders).
+  * BREVO_CLAVE_API:  la clave de la API de Brevo (SMTP & API → API Keys).
 
 Si faltan (en su computador), el correo NO se envía: se escribe en la consola de
 Flask, y desde ahí se copia el enlace para probar.
 """
 
+import json
 import logging
-import smtplib
-from email.message import EmailMessage
+import urllib.request
 
 registro = logging.getLogger(__name__)
 
+URL_BREVO = "https://api.brevo.com/v3/smtp/email"
+
 
 class EnviadorCorreo:
-    def __init__(self, usuario: str, clave: str):
-        self.usuario = usuario
-        self._clave = clave   # con _ : no se muestra fuera de esta clase
+    def __init__(self, remitente: str, clave_api: str):
+        self.remitente = remitente
+        self._clave_api = clave_api   # con _ : no se muestra fuera de esta clase
 
     def configurado(self) -> bool:
-        return bool(self.usuario and self._clave)
+        return bool(self.remitente and self._clave_api)
 
     def enviar(self, destino: str, asunto: str, texto: str) -> None:
         if not self.configurado():
-            registro.warning("Correo SIN enviar (falta CORREO_USUARIO o CORREO_CLAVE_APP).\n"
+            registro.warning("Correo SIN enviar (falta CORREO_USUARIO o BREVO_CLAVE_API).\n"
                              "Para: %s\nAsunto: %s\n%s", destino, asunto, texto)
             return
-        mensaje = EmailMessage()
-        mensaje["From"] = f"FINANCIA+ <{self.usuario}>"
-        mensaje["To"] = destino
-        mensaje["Subject"] = asunto
-        mensaje.set_content(texto)
-        # Puerto 465: la conexión va cifrada desde el principio (SSL).
-        with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=15) as servidor:
-            servidor.login(self.usuario, self._clave)
-            servidor.send_message(mensaje)
+        cuerpo = {
+            "sender": {"name": "FINANCIA+", "email": self.remitente},
+            "to": [{"email": destino}],
+            "subject": asunto,
+            "textContent": texto,
+        }
+        peticion = urllib.request.Request(
+            URL_BREVO,
+            data=json.dumps(cuerpo).encode(),
+            headers={"api-key": self._clave_api, "Content-Type": "application/json",
+                     "Accept": "application/json"},
+            method="POST",
+        )
+        # Si Brevo responde un error (clave mala, remitente sin confirmar...), urlopen
+        # lanza una excepción y el servicio la anota en los Logs.
+        with urllib.request.urlopen(peticion, timeout=15) as respuesta:
+            respuesta.read()

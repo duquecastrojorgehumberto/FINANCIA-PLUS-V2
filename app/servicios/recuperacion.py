@@ -72,7 +72,7 @@ class RecuperacionServicio:
             self.enviador.enviar(usuario.correo, "FINANCIA+: cambie su contraseña", texto)
             registro.info("Recuperación: enlace enviado al usuario %s.", usuario.id_usuario)
         except Exception:   # noqa: BLE001 - un fallo del correo no debe decir si el correo existe
-            registro.exception("No se pudo enviar el correo de recuperación a un usuario (id %s).",
+            registro.exception("Recuperación: no se pudo enviar el correo al usuario %s.",
                                usuario.id_usuario)
 
     def restablecer(self, token: str, clave_nueva: str) -> None:

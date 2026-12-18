@@ -50,7 +50,7 @@ nacieron como propuesta llevan la nota "Confirmada". Ya no hay decisiones abiert
 | D-39 | Una categoría de «Ahorro» (antes «Bolsillo») dice con qué bolsillo se paga; varias pueden ir al mismo bolsillo, y al registrar el gasto ese bolsillo viene elegido (migración 0014; cambia el nombre de D-38) | Tomada (15/12/2026) |
 | D-40 | Una cuenta nueva viene lista: cuenta «Efectivo», plan 50/30/20 en uso con su bolsillo «Ahorro», «Salario» para repartir y categorías de Ahorro unidas a ese bolsillo; nuevas «Comidas fuera» (Ocio) y «Deudas y créditos» (sin migración) | Tomada (15/12/2026) |
 | D-41 | Borrar la cuenta: la función `borrar_usuario` (SECURITY DEFINER) borra todo lo de un usuario; el rol de la app solo puede llamarla y sigue sin DELETE (excepción controlada a D-15; migración 0015). Política de privacidad pública | Tomada (18/12/2026) |
-| D-42 | Recuperar la contraseña: enlace de un solo uso que vence en 1 hora, guardado solo como hash SHA-256 (tabla `recuperacion_clave`, migración 0016); se envía desde Gmail con contraseña de aplicación; máximo 3 por hora | Tomada (18/12/2026) |
+| D-42 | Recuperar la contraseña: enlace de un solo uso que vence en 1 hora, guardado solo como hash SHA-256 (tabla `recuperacion_clave`, migración 0016); se envía por la API de Brevo; máximo 3 por hora | Tomada (18/12/2026) |
 | D-43 | Sesión con token para la app de Android: «X-Cliente: app» al entrar devuelve un token (90 días, solo su hash en `sesion_token`, migración 0017) que se envía como `Authorization: Bearer`; CORS solo para los orígenes de Capacitor y sin cookies; la web sigue con la cookie | Tomada (18/12/2026) |
 
 ---
@@ -498,13 +498,16 @@ computador del administrador. Con usuarios reales eso no sirve.
   (RN-02).
 * El enlace **sirve una sola vez** y **vence en 1 hora**. Al cambiar la contraseña, todos los enlaces
   pendientes de ese usuario dejan de servir. Máximo **3 enlaces por hora** por usuario.
-* Los correos salen de **Gmail por SMTP**, con una «contraseña de aplicación», usando `smtplib` de Python, sin
-  dependencias nuevas. Es gratis (hasta 500 al día) y no cae en spam. En el computador del estudiante, sin
-  esas variables, el correo se escribe en la consola de Flask.
+* Los correos salen por la **API web de Brevo** (HTTPS), usando `urllib` de Python, sin dependencias nuevas.
+  Es gratis hasta 300 al día. En el computador del estudiante, sin esas variables, el correo se escribe en la
+  consola de Flask.
+* *Cambio del mismo día:* primero se usó Gmail por SMTP, con una contraseña de aplicación. En Render falló
+  con «Network is unreachable», porque el plan gratis bloquea los puertos de SMTP (25, 465 y 587) desde
+  septiembre de 2025. La API de Brevo va por el puerto 443, que no está bloqueado.
 * Si el envío falla, se registra el error y la respuesta sigue siendo la misma, para no revelar nada.
 **Cómo quedó.** Tabla `recuperacion_clave` (el rol de la app tiene SELECT, INSERT y UPDATE, sin DELETE).
 `borrar_usuario` (D-41) también borra estas filas. Rutas `POST /api/clave/olvido` y
-`POST /api/clave/restablecer`, sin sesión. Variables `CORREO_USUARIO`, `CORREO_CLAVE_APP` y `URL_PUBLICA`
+`POST /api/clave/restablecer`, sin sesión. Variables `CORREO_USUARIO`, `BREVO_CLAVE_API` y `URL_PUBLICA`
 (ver `docs/DESPLIEGUE.md`, paso 6).
 
 ## D-43. Iniciar sesión con token para la app de Android *(18/12/2026; migración 0017)*

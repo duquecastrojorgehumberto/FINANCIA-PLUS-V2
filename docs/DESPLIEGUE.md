@@ -96,20 +96,24 @@ claves antes de pegarlo.
 
 Sin esto, la aplicación funciona, pero «¿Olvidó su contraseña?» no envía nada.
 
-1. En su cuenta de Google (myaccount.google.com) → **Seguridad**, active la **Verificación en dos pasos**.
-2. Busque **Contraseñas de aplicaciones** (o entre a myaccount.google.com/apppasswords) y cree una llamada
-   `FINANCIA+`. Google muestra 16 letras: cópielas sin espacios.
-   - Esa clave solo sirve para enviar correos desde su Gmail.
-   - Si algún día la cree en peligro, bórrela ahí mismo y cree otra.
-3. En Render → su servicio → **Environment**, agregue:
+Los correos salen por **Brevo** (gratis, 300 al día). El plan gratis de Render bloquea el envío por SMTP
+(Gmail directo), pero no la API web de Brevo.
+
+1. Cree una cuenta gratis en **brevo.com**.
+2. Confirme su Gmail como remitente: menú de su cuenta → **Senders, Domains & Dedicated IPs** → **Senders** →
+   **Add a sender**. Brevo le envía un correo: ábralo y confírmelo.
+3. Cree la clave: menú de su cuenta → **SMTP & API** → pestaña **API Keys** → **Generate a new API key**,
+   con el nombre `FinanciaPlus`. Cópiela (empieza por `xkeysib-`). No la pegue en ningún chat.
+4. En Render → su servicio → **Environment**, deje o agregue:
 
 | Nombre | Valor |
 |---|---|
-| `CORREO_USUARIO` | su dirección de Gmail |
-| `CORREO_CLAVE_APP` | las 16 letras, sin espacios |
+| `CORREO_USUARIO` | el Gmail que confirmó en Brevo |
+| `BREVO_CLAVE_API` | la clave de Brevo |
 | `URL_PUBLICA` | `https://financia-plus-v2.onrender.com` (sin `/` al final) |
 
-4. Guarde. Render se reinicia solo. Pruebe «¿Olvidó su contraseña?» con su correo.
+5. Guarde. Render se reinicia solo. Pruebe «¿Olvidó su contraseña?» y busque en **Logs** la línea
+   «Recuperación:»: dice si el enlace se envió o qué falló.
 
 ---
 

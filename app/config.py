@@ -27,8 +27,8 @@ class Config:
     produccion: bool = False   # en el servidor (PRODUCCION=1): la cookie solo viaja por HTTPS
     # v2 (D-42): para enviar el enlace de recuperar la contraseña. Sin ellos, el
     # enlace se escribe en la consola de Flask (sirve para probar en su computador).
-    correo_usuario: str = ""     # la cuenta de Gmail que envía
-    correo_clave: str = ""       # su «contraseña de aplicación» de Google (no la contraseña normal)
+    correo_usuario: str = ""     # el remitente, confirmado en Brevo
+    brevo_clave: str = ""        # la clave de la API de Brevo (envía los correos por HTTPS)
     url_publica: str = "http://localhost:5173"   # dónde abre la persona el enlace
     # v2 (D-43): orígenes de la app de Android (Capacitor) que pueden llamar a la API (CORS).
     origenes_app: tuple[str, ...] = ("https://localhost", "capacitor://localhost")
@@ -49,7 +49,7 @@ class Config:
             database_url=os.environ["DATABASE_URL"],
             produccion=os.environ.get("PRODUCCION") == "1",
             correo_usuario=os.environ.get("CORREO_USUARIO", ""),
-            correo_clave=os.environ.get("CORREO_CLAVE_APP", ""),
+            brevo_clave=os.environ.get("BREVO_CLAVE_API", ""),
             url_publica=os.environ.get("URL_PUBLICA", "http://localhost:5173").rstrip("/"),
             origenes_app=tuple(o.strip() for o in os.environ.get(
                 "ORIGENES_APP", "https://localhost,capacitor://localhost").split(",") if o.strip()),

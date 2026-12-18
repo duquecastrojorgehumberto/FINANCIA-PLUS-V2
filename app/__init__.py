@@ -62,7 +62,7 @@ def create_app(config: Config | None = None, bd: BaseDatos | None = None) -> Fla
     app.extensions["financia_bd"] = bd
     app.teardown_appcontext(cerrar_conexion)
     # v2 (D-42): quién envía los correos y la dirección pública para armar los enlaces.
-    app.extensions["financia_correo"] = EnviadorCorreo(config.correo_usuario, config.correo_clave)
+    app.extensions["financia_correo"] = EnviadorCorreo(config.correo_usuario, config.brevo_clave)
     app.config["URL_PUBLICA"] = config.url_publica
 
     registrar_csrf(app)
