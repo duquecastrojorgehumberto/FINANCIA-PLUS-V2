@@ -23,3 +23,13 @@ export async function cerrarSesion(): Promise<void> {
 export async function borrarCuenta(clave: string): Promise<void> {
   await api.post("/cuenta/borrar", { clave });
 }
+
+/** v2 (D-42): pide el enlace para cambiar la contraseña. Responde lo mismo exista o no el correo. */
+export async function pedirEnlaceClave(correo: string): Promise<string> {
+  return (await api.post<{ mensaje: string }>("/clave/olvido", { correo })).mensaje;
+}
+
+/** v2 (D-42): cambia la contraseña con el código del enlace. */
+export async function restablecerClave(token: string, clave: string): Promise<string> {
+  return (await api.post<{ mensaje: string }>("/clave/restablecer", { token, clave })).mensaje;
+}

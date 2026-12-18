@@ -50,6 +50,7 @@ nacieron como propuesta llevan la nota "Confirmada". Ya no hay decisiones abiert
 | D-39 | Una categoría de «Ahorro» (antes «Bolsillo») dice con qué bolsillo se paga; varias pueden ir al mismo bolsillo, y al registrar el gasto ese bolsillo viene elegido (migración 0014; cambia el nombre de D-38) | Tomada (15/12/2026) |
 | D-40 | Una cuenta nueva viene lista: cuenta «Efectivo», plan 50/30/20 en uso con su bolsillo «Ahorro», «Salario» para repartir y categorías de Ahorro unidas a ese bolsillo; nuevas «Comidas fuera» (Ocio) y «Deudas y créditos» (sin migración) | Tomada (15/12/2026) |
 | D-41 | Borrar la cuenta: la función `borrar_usuario` (SECURITY DEFINER) borra todo lo de un usuario; el rol de la app solo puede llamarla y sigue sin DELETE (excepción controlada a D-15; migración 0015). Política de privacidad pública | Tomada (18/12/2026) |
+| D-42 | Recuperar la contraseña: enlace de un solo uso que vence en 1 hora, guardado solo como hash SHA-256 (tabla `recuperacion_clave`, migración 0016); se envía desde Gmail con contraseña de aplicación; máximo 3 por hora | Tomada (18/12/2026) |
 
 ---
 
@@ -484,3 +485,23 @@ no tiene DELETE.
   Ley 1581 de 2012 y cómo borrar la cuenta. Hay enlaces a ella en Iniciar sesión, Registro y Mi cuenta.
 **Lo que queda abierto.** Si se agregan anuncios, hay que actualizar la política. (El correo de contacto se
 agregó el mismo día, elegido por el estudiante.)
+
+## D-42. Recuperar la contraseña con un enlace por correo *(18/12/2026; migración 0016)*
+**Problema.** Quien olvidaba la contraseña perdía todos sus datos: solo se podía cambiar con un script en el
+computador del administrador. Con usuarios reales eso no sirve.
+**Decisión (aprobada por el estudiante).**
+* En «Iniciar sesión», «¿Olvidó su contraseña?» pide el correo. La respuesta es **la misma exista o no** el
+  correo: así nadie averigua quién usa la aplicación.
+* Si existe, se crea un código al azar (`secrets.token_urlsafe(32)`) y se envía el enlace
+  `/restablecer-clave?token=...`. En la base se guarda **solo su hash SHA-256**, como con las contraseñas
+  (RN-02).
+* El enlace **sirve una sola vez** y **vence en 1 hora**. Al cambiar la contraseña, todos los enlaces
+  pendientes de ese usuario dejan de servir. Máximo **3 enlaces por hora** por usuario.
+* Los correos salen de **Gmail por SMTP**, con una «contraseña de aplicación», usando `smtplib` de Python, sin
+  dependencias nuevas. Es gratis (hasta 500 al día) y no cae en spam. En el computador del estudiante, sin
+  esas variables, el correo se escribe en la consola de Flask.
+* Si el envío falla, se registra el error y la respuesta sigue siendo la misma, para no revelar nada.
+**Cómo quedó.** Tabla `recuperacion_clave` (el rol de la app tiene SELECT, INSERT y UPDATE, sin DELETE).
+`borrar_usuario` (D-41) también borra estas filas. Rutas `POST /api/clave/olvido` y
+`POST /api/clave/restablecer`, sin sesión. Variables `CORREO_USUARIO`, `CORREO_CLAVE_APP` y `URL_PUBLICA`
+(ver `docs/DESPLIEGUE.md`, paso 6).

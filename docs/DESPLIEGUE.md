@@ -92,6 +92,27 @@ claves antes de pegarlo.
 
 ---
 
+## Paso 6. Correos para recuperar la contraseña (D-42)
+
+Sin esto, la aplicación funciona, pero «¿Olvidó su contraseña?» no envía nada.
+
+1. En su cuenta de Google (myaccount.google.com) → **Seguridad**, active la **Verificación en dos pasos**.
+2. Busque **Contraseñas de aplicaciones** (o entre a myaccount.google.com/apppasswords) y cree una llamada
+   `FINANCIA+`. Google muestra 16 letras: cópielas sin espacios.
+   - Esa clave solo sirve para enviar correos desde su Gmail.
+   - Si algún día la cree en peligro, bórrela ahí mismo y cree otra.
+3. En Render → su servicio → **Environment**, agregue:
+
+| Nombre | Valor |
+|---|---|
+| `CORREO_USUARIO` | su dirección de Gmail |
+| `CORREO_CLAVE_APP` | las 16 letras, sin espacios |
+| `URL_PUBLICA` | `https://financia-plus-v2.onrender.com` (sin `/` al final) |
+
+4. Guarde. Render se reinicia solo. Pruebe «¿Olvidó su contraseña?» con su correo.
+
+---
+
 ## Después: cómo se actualiza
 
 ```

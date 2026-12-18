@@ -25,6 +25,11 @@ class Config:
     secret_key: str      # firma la cookie de sesión
     database_url: str    # conexión con el rol de la aplicación (financia_v2_app)
     produccion: bool = False   # en el servidor (PRODUCCION=1): la cookie solo viaja por HTTPS
+    # v2 (D-42): para enviar el enlace de recuperar la contraseña. Sin ellos, el
+    # enlace se escribe en la consola de Flask (sirve para probar en su computador).
+    correo_usuario: str = ""     # la cuenta de Gmail que envía
+    correo_clave: str = ""       # su «contraseña de aplicación» de Google (no la contraseña normal)
+    url_publica: str = "http://localhost:5173"   # dónde abre la persona el enlace
 
     @classmethod
     def desde_entorno(cls) -> "Config":
@@ -41,4 +46,7 @@ class Config:
             secret_key=os.environ["SECRET_KEY"],
             database_url=os.environ["DATABASE_URL"],
             produccion=os.environ.get("PRODUCCION") == "1",
+            correo_usuario=os.environ.get("CORREO_USUARIO", ""),
+            correo_clave=os.environ.get("CORREO_CLAVE_APP", ""),
+            url_publica=os.environ.get("URL_PUBLICA", "http://localhost:5173").rstrip("/"),
         )

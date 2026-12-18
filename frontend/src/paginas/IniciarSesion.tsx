@@ -50,6 +50,7 @@ export function IniciarSesion() {
           <input type="password" value={clave} onChange={(e) => setClave(e.target.value)}
                  autoComplete="current-password" required />
         </label>
+        <Link to="/olvide-clave" className="enlace-olvido">¿Olvidó su contraseña?</Link>
 
         {error && <p className="mensaje-error" role="alert">{error}</p>}
 

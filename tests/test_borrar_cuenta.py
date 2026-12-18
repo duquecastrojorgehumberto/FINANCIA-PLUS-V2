@@ -15,7 +15,7 @@ from app.servicios.movimientos import DatosMovimiento, MovimientoServicio
 from scripts.cargar_datos_prueba import sql_sin_transaccion
 
 CLAVE = "clave-segura-123"
-TABLAS = ("reparto", "bolsillo_valor", "cierre_ocio", "cierre_aporte", "aporte_presupuesto", "movimiento",
+TABLAS = ("recuperacion_clave", "reparto", "bolsillo_valor", "cierre_ocio", "cierre_aporte", "aporte_presupuesto", "movimiento",
           "plan_porcion", "plan_distribucion", "categoria", "bolsillo", "cuenta", "usuario")
 
 
