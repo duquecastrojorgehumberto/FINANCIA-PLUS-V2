@@ -14,6 +14,7 @@ from flask import Flask
 from app.bd import BaseDatos, cerrar_conexion
 from app.config import Config
 from app.correo import EnviadorCorreo
+from app.cors import registrar_cors
 from app.csrf import registrar_csrf
 from app.errores import registrar_manejadores
 from app.rutas.ajustes import ajustes_bp
@@ -60,6 +61,7 @@ def create_app(config: Config | None = None, bd: BaseDatos | None = None) -> Fla
     app.config["URL_PUBLICA"] = config.url_publica
 
     registrar_csrf(app)
+    registrar_cors(app, config.origenes_app)   # v2 (D-43): la app de Android
     registrar_manejadores(app)
     app.register_blueprint(salud_bp)
     app.register_blueprint(autenticacion_bp)

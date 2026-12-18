@@ -138,7 +138,8 @@ def test_existen_exactamente_las_tablas_del_modelo(con):
     assert tablas == {"usuario", "cuenta", "categoria", "movimiento", "bolsillo", "bolsillo_valor",
                       "plan_distribucion", "plan_porcion", "reparto", "cierre_ocio", "cierre_aporte",
                       "aporte_presupuesto",
-                      "recuperacion_clave"}   # v2 (D-42): enlaces para recuperar la contraseña
+                      "recuperacion_clave",   # v2 (D-42): enlaces para recuperar la contraseña
+                      "sesion_token"}         # v2 (D-43): sesiones de la app de Android
 
 
 def test_no_hay_triggers(con):

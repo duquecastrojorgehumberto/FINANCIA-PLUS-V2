@@ -16,6 +16,7 @@ export interface Usuario {
 
 export interface RespuestaUsuario {
   usuario: Usuario;
+  token?: string;   // v2 (D-43): solo en la app de Android, al iniciar sesión o registrarse
 }
 
 /** RN-60 a RN-63. */

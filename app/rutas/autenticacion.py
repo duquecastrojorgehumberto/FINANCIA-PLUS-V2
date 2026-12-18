@@ -3,7 +3,11 @@
     POST   /api/registro   {nombre, correo, clave}  -> 201 {usuario}   y deja la sesión iniciada
     POST   /api/sesion     {correo, clave}          -> 200 {usuario}   inicia sesión
     GET    /api/sesion                               -> 200 {usuario}   quién tiene la sesión (401 si nadie)
-    DELETE /api/sesion                               -> 200 {mensaje}   cierra sesión
+    DELETE /api/sesion                               -> 200 {mensaje}   cierra sesión (y revoca el token, si viene)
+
+v2 (D-43): si la petición trae «X-Cliente: app» (la app de Android), registro e
+inicio de sesión NO crean la cookie: responden además {token}, que la app envía
+después en «Authorization: Bearer <token>» (ver app/sesion.py).
     POST   /api/cuenta/borrar {clave}                -> 200 {mensaje}   borra la cuenta y todos sus datos (D-41)
 
 Como toda petición que modifica datos, POST y DELETE deben enviarse en JSON y
@@ -18,6 +22,7 @@ from flask import Blueprint, jsonify
 
 from app import sesion
 from app.bd import obtener_conexion
+from app.entidades.usuario import Usuario
 from app.errores import NoAutenticado
 from app.rutas.entrada import leer_textos
 from app.servicios.autenticacion import AutenticacionServicio
@@ -30,14 +35,20 @@ def registrar():
     datos = leer_textos("nombre", "correo", "clave")
     usuario = AutenticacionServicio(obtener_conexion()).registrar(
         datos["nombre"], datos["correo"], datos["clave"])
-    sesion.iniciar(usuario)
-    return jsonify(usuario=usuario.datos_publicos()), 201
+    return _responder_con_sesion(usuario), 201
 
 
 @autenticacion_bp.post("/sesion")
 def iniciar_sesion():
     datos = leer_textos("correo", "clave")
     usuario = AutenticacionServicio(obtener_conexion()).iniciar_sesion(datos["correo"], datos["clave"])
+    return _responder_con_sesion(usuario)
+
+
+def _responder_con_sesion(usuario: Usuario):
+    """La web recibe la cookie; la app de Android (D-43), un token en la respuesta."""
+    if sesion.es_la_app():
+        return jsonify(usuario=usuario.datos_publicos(), token=sesion.crear_token(usuario))
     sesion.iniciar(usuario)
     return jsonify(usuario=usuario.datos_publicos())
 

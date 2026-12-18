@@ -51,6 +51,7 @@ nacieron como propuesta llevan la nota "Confirmada". Ya no hay decisiones abiert
 | D-40 | Una cuenta nueva viene lista: cuenta «Efectivo», plan 50/30/20 en uso con su bolsillo «Ahorro», «Salario» para repartir y categorías de Ahorro unidas a ese bolsillo; nuevas «Comidas fuera» (Ocio) y «Deudas y créditos» (sin migración) | Tomada (15/12/2026) |
 | D-41 | Borrar la cuenta: la función `borrar_usuario` (SECURITY DEFINER) borra todo lo de un usuario; el rol de la app solo puede llamarla y sigue sin DELETE (excepción controlada a D-15; migración 0015). Política de privacidad pública | Tomada (18/12/2026) |
 | D-42 | Recuperar la contraseña: enlace de un solo uso que vence en 1 hora, guardado solo como hash SHA-256 (tabla `recuperacion_clave`, migración 0016); se envía desde Gmail con contraseña de aplicación; máximo 3 por hora | Tomada (18/12/2026) |
+| D-43 | Sesión con token para la app de Android: «X-Cliente: app» al entrar devuelve un token (90 días, solo su hash en `sesion_token`, migración 0017) que se envía como `Authorization: Bearer`; CORS solo para los orígenes de Capacitor y sin cookies; la web sigue con la cookie | Tomada (18/12/2026) |
 
 ---
 
@@ -505,3 +506,23 @@ computador del administrador. Con usuarios reales eso no sirve.
 `borrar_usuario` (D-41) también borra estas filas. Rutas `POST /api/clave/olvido` y
 `POST /api/clave/restablecer`, sin sesión. Variables `CORREO_USUARIO`, `CORREO_CLAVE_APP` y `URL_PUBLICA`
 (ver `docs/DESPLIEGUE.md`, paso 6).
+
+## D-43. Iniciar sesión con token para la app de Android *(18/12/2026; migración 0017)*
+**Problema.** La web usa la cookie de sesión. La app de Android (Capacitor) muestra la misma interfaz, pero
+desde otro origen (`https://localhost` dentro del teléfono) y llama a la API en Render. Entre orígenes
+distintos las cookies no son confiables: los navegadores las bloquean cada vez más.
+**Decisión (aprobada por el estudiante).**
+* Al registrarse o iniciar sesión con el encabezado **`X-Cliente: app`**, el servidor **no crea la cookie**:
+  responde además `{token}`, un código al azar (`secrets.token_urlsafe(32)`).
+* La app lo guarda en el teléfono y lo envía en cada petición: **`Authorization: Bearer <token>`**.
+  `@requiere_sesion` acepta la cookie o el token. El `id_usuario` sigue saliendo del servidor (RN-05).
+* En la base solo está el **hash SHA-256** (tabla `sesion_token`). El token sirve **90 días**.
+* Se **revoca** al cerrar sesión, al cambiar la contraseña con el enlace (D-42) y si el usuario está
+  inactivo. Al borrar la cuenta, `borrar_usuario` borra sus filas.
+* **CORS** (`app/cors.py`): solo se permiten los orígenes de `ORIGENES_APP`, que por defecto son
+  `https://localhost` y `capacitor://localhost`, y **sin cookies** (sin `Allow-Credentials`). Así otro sitio no
+  puede usar la cookie de nadie y la protección CSRF de la web sigue igual.
+* Interfaz: si al compilar existe `VITE_API_URL` («modo app»), `api/cliente.ts` llama a esa dirección, envía
+  `X-Cliente: app` y el token, y lo borra al recibir 401. En la web no existe y todo funciona como antes.
+**Por qué no JWT.** Un token al azar guardado en la base es más simple de entender y se puede revocar al
+instante. Un JWT no se puede anular antes de que venza sin guardar algo en la base de todas formas.

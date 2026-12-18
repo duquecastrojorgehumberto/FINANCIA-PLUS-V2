@@ -22,6 +22,7 @@ from werkzeug.security import generate_password_hash
 from app.correo import EnviadorCorreo
 from app.errores import ErrorNegocio
 from app.repositorios.recuperaciones import RecuperacionRepositorio
+from app.repositorios.sesiones_token import SesionTokenRepositorio
 from app.repositorios.usuarios import UsuarioRepositorio
 from app.servicios.autenticacion import AutenticacionServicio
 
@@ -79,3 +80,5 @@ class RecuperacionServicio:
                 raise ErrorNegocio(MENSAJE_ENLACE_INVALIDO)
             self.usuarios.cambiar_clave_hash(id_usuario, generate_password_hash(clave_nueva))
             self.recuperaciones.usar_todos(id_usuario)
+            # D-43: con la contraseña nueva, los teléfonos con sesión abierta deben entrar otra vez.
+            SesionTokenRepositorio(self.con).revocar_todos(id_usuario)

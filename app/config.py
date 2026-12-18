@@ -30,6 +30,8 @@ class Config:
     correo_usuario: str = ""     # la cuenta de Gmail que envía
     correo_clave: str = ""       # su «contraseña de aplicación» de Google (no la contraseña normal)
     url_publica: str = "http://localhost:5173"   # dónde abre la persona el enlace
+    # v2 (D-43): orígenes de la app de Android (Capacitor) que pueden llamar a la API (CORS).
+    origenes_app: tuple[str, ...] = ("https://localhost", "capacitor://localhost")
 
     @classmethod
     def desde_entorno(cls) -> "Config":
@@ -49,4 +51,6 @@ class Config:
             correo_usuario=os.environ.get("CORREO_USUARIO", ""),
             correo_clave=os.environ.get("CORREO_CLAVE_APP", ""),
             url_publica=os.environ.get("URL_PUBLICA", "http://localhost:5173").rstrip("/"),
+            origenes_app=tuple(o.strip() for o in os.environ.get(
+                "ORIGENES_APP", "https://localhost,capacitor://localhost").split(",") if o.strip()),
         )
