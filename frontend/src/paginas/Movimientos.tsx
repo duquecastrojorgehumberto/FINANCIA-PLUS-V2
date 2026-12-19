@@ -13,6 +13,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router";
 import { AvisoSinCuentas } from "../componentes/AvisoSinCuentas";
+import { CategoriasConDibujos } from "../componentes/CategoriasConDibujos";
+import { MontoGrande } from "../componentes/MontoGrande";
 import { VentanaCuentaNueva } from "../componentes/VentanaCuentaNueva";
 
 import { listarCategorias } from "../api/categorias";
@@ -41,12 +43,14 @@ import type {
 import { Ayuda } from "../componentes/Ayuda";
 import { CampoDinero } from "../componentes/CampoDinero";
 import { TextoConEnlaces } from "../componentes/TextoConEnlaces";
+import { Icono } from "../componentes/Icono";
 import { ImagenCategoria } from "../componentes/ImagenCategoria";
 import { SelectorCategoria } from "../componentes/SelectorCategoria";
 import { bolsilloDeCategoria, bolsillosParaPagar, naturalezaDeCategoria, ramasParaGasto, ramasUtilizables } from "../util/categorias";
 import { CAMPOS_MOVIMIENTO, EXPLICACION, explicacionDePorcion } from "../util/explicaciones";
 import { dineroParaCampo, dineroParaEnviar, esDineroValido, formatearDinero, formatearFecha, formatearPorcentaje, hoy } from "../util/formato";
 import { imagenDeMovimiento } from "../util/imagenes";
+import { useEsCelular } from "../util/pantalla";
 import { accionesPermitidas, avisoDeFecha, montoConSigno, NOMBRES_TIPO_MOVIMIENTO, nombreTipo } from "../util/movimientos";
 
 function mensajeDe(e: unknown): string {
@@ -108,10 +112,15 @@ export function Movimientos() {
   const [parametros, setParametros] = useSearchParams();
   const nuevo = parametros.get("nuevo");
   const cuentaPedida = Number(parametros.get("cuenta")) || undefined;
+  // v2 (diseño móvil, fase 2): en el celular, registrar es una pantalla aparte del historial. Por eso
+  // allí el parámetro SÍ se queda en la dirección: el botón «Atrás» y la pestaña «Movimientos» la cierran.
+  const esCelular = useEsCelular();
+  const pantallaRegistrar = esCelular
+    && (parametros.has("nuevo") || (parametros.has("corregir") && formulario.modo === "corregir"));
   useEffect(() => {
     if (nuevo === "INGRESO" || nuevo === "EGRESO") {
       abrirFormulario({ modo: "nuevo", tipo: nuevo, idCuenta: cuentaPedida });
-      setParametros({}, { replace: true });
+      if (!esCelular) setParametros({}, { replace: true });
     }
   }, [nuevo]);
 
@@ -127,6 +136,15 @@ export function Movimientos() {
   function formularioEnBlanco(tipo?: "INGRESO" | "EGRESO") {
     setFormulario({ modo: "nuevo", tipo });
     setVuelta((v) => v + 1);
+    if (esCelular) {   // vuelve al historial, desde arriba
+      setParametros({}, { replace: true });
+      window.scrollTo(0, 0);
+    }
+  }
+
+  function corregir(m: Movimiento) {
+    abrirFormulario({ modo: "corregir", movimiento: m });
+    if (esCelular) setParametros({ corregir: "1" });
   }
 
   async function cambiarEstado(m: Movimiento) {
@@ -156,20 +174,25 @@ export function Movimientos() {
     return error ? <p className="mensaje-error" role="alert">{error}</p> : <p className="cargando">Cargando…</p>;
   }
 
+  const formularioMovimiento = (
+    <FormularioMovimiento
+      key={vuelta}
+      movimiento={formulario.modo === "corregir" ? formulario.movimiento : null}
+      tipoInicial={formulario.modo === "nuevo" ? formulario.tipo : undefined}
+      cuentaInicial={formulario.modo === "nuevo" ? formulario.idCuenta : undefined}
+      catalogos={catalogos}
+      alCrearCuenta={(nueva) => setCatalogos({ ...catalogos, cuentas: [...catalogos.cuentas, nueva] })}
+      alGuardar={alGuardar}
+      alCancelar={() => formularioEnBlanco(formulario.modo === "nuevo" ? formulario.tipo : undefined)}
+    />
+  );
+  if (pantallaRegistrar) return formularioMovimiento;
+
   return (
     <section>
       <h1>Movimientos</h1>
 
-      <FormularioMovimiento
-        key={vuelta}
-        movimiento={formulario.modo === "corregir" ? formulario.movimiento : null}
-        tipoInicial={formulario.modo === "nuevo" ? formulario.tipo : undefined}
-        cuentaInicial={formulario.modo === "nuevo" ? formulario.idCuenta : undefined}
-        catalogos={catalogos}
-        alCrearCuenta={(nueva) => setCatalogos({ ...catalogos, cuentas: [...catalogos.cuentas, nueva] })}
-        alGuardar={alGuardar}
-        alCancelar={() => formularioEnBlanco(formulario.modo === "nuevo" ? formulario.tipo : undefined)}
-      />
+      {!esCelular && formularioMovimiento}
 
       {resultado && <ResultadoReparto respuesta={resultado} alCerrar={() => setResultado(null)} />}
 
@@ -192,7 +215,7 @@ export function Movimientos() {
                 key={m.id_movimiento}
                 movimiento={m}
                 ocupado={ocupado === m.id_movimiento}
-                alCorregir={() => abrirFormulario({ modo: "corregir", movimiento: m })}
+                alCorregir={() => corregir(m)}
                 alCambiarEstado={() => void cambiarEstado(m)}
               />
             ))}
@@ -547,6 +570,7 @@ function FormularioMovimiento({
   const [aplicarPlan, setAplicarPlan] = useState(movimiento?.aplicar_plan ?? false);   // v2 (D-30)
   // v2 (D-35, D-38): el bolsillo con el que se paga. Solo se pide si la categoría es del grupo Bolsillo.
   const [idBolsillo, setIdBolsillo] = useState<number | "">(movimiento?.id_bolsillo ?? "");
+  const enCelular = useEsCelular() && movimiento === null;   // v2: corregir usa el formulario de siempre
   const [creandoCuenta, setCreandoCuenta] = useState(false);   // v2: la ventana «Nueva cuenta»
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -554,7 +578,7 @@ function FormularioMovimiento({
 
   // El formulario está arriba; "Corregir" puede estar muy abajo en el historial.
   useEffect(() => {
-    formularioRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (!enCelular) formularioRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, []);
 
   // Solo lo que se puede usar: cuentas activas y categorías activas del tipo elegido.
@@ -579,6 +603,7 @@ function FormularioMovimiento({
 
   /** v2 (D-30): al elegir la categoría de un ingreso, la casilla toma la sugerencia de la categoría. */
   function elegirCategoria(id: number | "") {
+    setError(null);
     setIdCategoria(id);
     if (tipo === "INGRESO" && id !== "") setAplicarPlan(categoriaSeReparte(catalogos.categorias.INGRESO, id));
     // v2 (D-39): en un gasto nuevo de «Ahorro», viene elegido el bolsillo de la categoría
@@ -596,7 +621,11 @@ function FormularioMovimiento({
       setError("Escriba el monto solo con números, sin puntos de miles. Por ejemplo: 150000,50");
       return;
     }
-    if (idCuenta === "" || idCategoria === "") return;   // el navegador ya lo exige (required)
+    if (idCategoria === "") {   // las listas ya lo exigen (required); los dibujos del celular, no
+      setError("Elija la categoría.");
+      return;
+    }
+    if (idCuenta === "") return;   // el navegador ya lo exige (required)
     if (conBolsillo && idBolsillo === "") {
       setError(bolsillosParaPagar(catalogos.bolsillos).length === 0
         ? "Esta categoría se paga con un bolsillo, y no tiene bolsillos con dinero. Agregue dinero a uno en «Bolsillos» o elija otra categoría."
@@ -624,37 +653,100 @@ function FormularioMovimiento({
     return <AvisoSinCuentas />;
   }
 
+  // Partes que comparten el formulario del computador y la pantalla del celular.
+  const pestanas = (
+    <div className="pestanas" role="tablist">
+      {(["EGRESO", "INGRESO"] as const).map((t) => (
+        <button key={t} type="button" role="tab" aria-selected={tipo === t}
+                className={tipo === t ? "pestana activa" : "pestana"}
+                onClick={() => { setTipo(t); setIdCategoria(""); }}>
+          {t === "INGRESO" ? "Ingreso" : enCelular ? "Gasto" : "Egreso"}
+        </button>
+      ))}
+    </div>
+  );
+  const campoCuenta = (
+    <label>
+      <span>Cuenta<Ayuda explicacion={CAMPOS_MOVIMIENTO[tipo].cuenta} /></span>
+      <select aria-label="Cuenta" value={idCuenta} required onChange={(e) => elegirCuenta(e.target.value)}>
+        <option value="">Elija una cuenta</option>
+        {cuentas.map((c) => (
+          <option key={c.id_cuenta} value={c.id_cuenta}>
+            {c.nombre}{c.activa ? "" : " (archivada)"}
+          </option>
+        ))}
+        <option value="nueva">+ Crear nueva cuenta</option>
+      </select>
+      <span className="ayuda">{QUE_ES_LA_CUENTA[tipo]}</span>
+    </label>
+  );
+  const campoFecha = (
+    <label>
+      Fecha
+      <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} required />
+      {avisoFecha && <span className="ayuda aviso-fecha">{avisoFecha}</span>}
+    </label>
+  );
+  const campoDescripcion = (
+    <label className="campo-ancho">
+      <span>Descripción (opcional)<Ayuda explicacion={CAMPOS_MOVIMIENTO[tipo].descripcion} /></span>
+      <input type="text" aria-label="Descripción (opcional)" value={descripcion} onChange={(e) => setDescripcion(e.target.value)} />
+    </label>
+  );
+  // Fuera del formulario: HTML no permite un formulario dentro de otro.
+  const ventanaCuenta = creandoCuenta && (
+    <VentanaCuentaNueva
+      ayudaSaldo={AYUDA_SALDO_INICIAL[tipo]}
+      alCrear={(nueva) => { alCrearCuenta(nueva); setIdCuenta(nueva.id_cuenta); setCreandoCuenta(false); }}
+      alCerrar={() => setCreandoCuenta(false)}
+    />
+  );
+
+  // v2 (diseño móvil, fase 2): primero el valor en grande, luego el dibujo de la categoría y la cuenta.
+  if (enCelular) {
+    return (
+      <>
+        <form ref={formularioRef} className="registrar-celular" onSubmit={enviar}>
+          <div className="hoja-encabezado">
+            <h1>{tipo === "INGRESO" ? "Registrar ingreso" : "Registrar gasto"}</h1>
+            <button type="button" className="boton-icono" aria-label="Cerrar" onClick={alCancelar} disabled={enviando}>
+              <Icono nombre="cerrar" />
+            </button>
+          </div>
+          {pestanas}
+          <MontoGrande pregunta={tipo === "INGRESO" ? "¿Cuánto le llegó?" : "¿Cuánto gastó?"} valor={monto} alCambiar={setMonto} />
+          <div className="tarjeta">
+            <CategoriasConDibujos key={tipo} tipo={tipo} ramas={ramas} valor={idCategoria} alCambiar={elegirCategoria} />
+            {conBolsillo && (
+              <OrigenDelGasto movimiento={null} bolsillos={catalogos.bolsillos} conBolsillo={conBolsillo}
+                              idBolsillo={idBolsillo} alElegirBolsillo={setIdBolsillo} />
+            )}
+          </div>
+          <div className="tarjeta">
+            {campoCuenta}
+            {campoFecha}
+            {campoDescripcion}
+          </div>
+          {tipo === "INGRESO" && (
+            <CasillaPlan plan={catalogos.plan} marcada={aplicarPlan} alCambiar={setAplicarPlan} />
+          )}
+          {error && <p className="mensaje-error" role="alert">{error}</p>}
+          <button type="submit" className="boton-guardar" disabled={enviando}>{enviando ? "Guardando…" : "Guardar"}</button>
+        </form>
+        {ventanaCuenta}
+      </>
+    );
+  }
+
   return (
     <>
       <form ref={formularioRef} className="tarjeta formulario-ancho" onSubmit={enviar}>
         <h2>{movimiento ? `Corregir ${tipo === "INGRESO" ? "ingreso" : "egreso"}` : "Registrar movimiento"}</h2>
 
-        {movimiento === null && (
-          <div className="pestanas" role="tablist">
-            {(["EGRESO", "INGRESO"] as const).map((t) => (
-              <button key={t} type="button" role="tab" aria-selected={tipo === t}
-                      className={tipo === t ? "pestana activa" : "pestana"}
-                      onClick={() => { setTipo(t); setIdCategoria(""); }}>
-                {t === "EGRESO" ? "Egreso" : "Ingreso"}
-              </button>
-            ))}
-          </div>
-        )}
+        {movimiento === null && pestanas}
 
         <div className="campos">
-          <label>
-            <span>Cuenta<Ayuda explicacion={CAMPOS_MOVIMIENTO[tipo].cuenta} /></span>
-            <select aria-label="Cuenta" value={idCuenta} required onChange={(e) => elegirCuenta(e.target.value)}>
-              <option value="">Elija una cuenta</option>
-              {cuentas.map((c) => (
-                <option key={c.id_cuenta} value={c.id_cuenta}>
-                  {c.nombre}{c.activa ? "" : " (archivada)"}
-                </option>
-              ))}
-              <option value="nueva">+ Crear nueva cuenta</option>
-            </select>
-            <span className="ayuda">{QUE_ES_LA_CUENTA[tipo]}</span>
-          </label>
+          {campoCuenta}
           <SelectorCategoria etiqueta="Categoría" ramas={ramas} valor={idCategoria} alCambiar={elegirCategoria}
                              agruparPorNaturaleza={tipo === "EGRESO"}
                              explicacion={CAMPOS_MOVIMIENTO[tipo].categoria} />
@@ -667,15 +759,8 @@ function FormularioMovimiento({
           ) : (
             <CampoDinero etiqueta="Monto" valor={monto} alCambiar={setMonto} explicacion={CAMPOS_MOVIMIENTO[tipo].monto} />
           )}
-          <label>
-            Fecha
-            <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} required />
-            {avisoFecha && <span className="ayuda aviso-fecha">{avisoFecha}</span>}
-          </label>
-          <label className="campo-ancho">
-            <span>Descripción (opcional)<Ayuda explicacion={CAMPOS_MOVIMIENTO[tipo].descripcion} /></span>
-            <input type="text" aria-label="Descripción (opcional)" value={descripcion} onChange={(e) => setDescripcion(e.target.value)} />
-          </label>
+          {campoFecha}
+          {campoDescripcion}
         </div>
         {tipo === "INGRESO" && (
           <CasillaPlan plan={catalogos.plan} marcada={aplicarPlan} alCambiar={setAplicarPlan} />
@@ -694,14 +779,7 @@ function FormularioMovimiento({
         </div>
       </form>
 
-      {/* Fuera del formulario: HTML no permite un formulario dentro de otro. */}
-      {creandoCuenta && (
-        <VentanaCuentaNueva
-          ayudaSaldo={AYUDA_SALDO_INICIAL[tipo]}
-          alCrear={(nueva) => { alCrearCuenta(nueva); setIdCuenta(nueva.id_cuenta); setCreandoCuenta(false); }}
-          alCerrar={() => setCreandoCuenta(false)}
-        />
-      )}
+      {ventanaCuenta}
     </>
   );
 }

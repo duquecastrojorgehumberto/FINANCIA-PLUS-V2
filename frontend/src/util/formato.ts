@@ -73,6 +73,22 @@ export function esDineroValido(texto: string, permitirNegativo = false): boolean
   return patron.test(dineroParaEnviar(texto));
 }
 
+/** v2 (diseño móvil): "85000" → "85.000"   "1500,5" → "1.500,5"   (para mostrar mientras se escribe) */
+export function conPuntosDeMiles(texto: string): string {
+  const [entero, ...decimales] = texto.split(",");
+  return [entero.replace(/\B(?=(\d{3})+(?!\d))/g, "."), ...decimales].join(",");
+}
+
+/**
+ * v2 (diseño móvil): lo contrario, "85.000" → "85000". Quita los puntos de miles y todo lo que no
+ * sea número, y deja una sola coma con máximo 2 decimales. Un punto al FINAL es la tecla decimal de
+ * algunos teclados ("1500." → "1500,"), porque un punto de miles nunca queda de último.
+ */
+export function limpiarMonto(texto: string): string {
+  const [entero, ...decimales] = texto.replace(/\.$/, ",").replace(/[^\d,]/g, "").split(",");
+  return decimales.length === 0 ? entero : `${entero || "0"},${decimales.join("").slice(0, 2)}`;
+}
+
 /** La fecha de hoy en el computador del usuario, como "AAAA-MM-DD" (no en UTC). */
 export function hoy(ahora: Date = new Date()): string {
   const mes = String(ahora.getMonth() + 1).padStart(2, "0");

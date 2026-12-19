@@ -13,8 +13,7 @@ import {
   formatearMes,
   formatearPorcentaje,
   formatearPorcentajeExacto,
-  restarDinero,
-} from "./formato";
+  restarDinero, conPuntosDeMiles, limpiarMonto } from "./formato";
 
 describe("formatearDinero", () => {
   it.each([
@@ -155,5 +154,21 @@ describe("restarDinero", () => {
   it("da negativo si se resta más de lo que hay", () => {
     expect(restarDinero("100.00", "150.50")).toBe("-50.50");
     expect(restarDinero("-10.00", "5.00")).toBe("-15.00");
+  });
+});
+
+describe("monto en grande del celular", () => {
+  it("pone y quita los puntos de miles sin cambiar el valor", () => {
+    expect(conPuntosDeMiles("85000")).toBe("85.000");
+    expect(conPuntosDeMiles("1500000,5")).toBe("1.500.000,5");
+    expect(conPuntosDeMiles("")).toBe("");
+    expect(limpiarMonto("1.500.000,5")).toBe("1500000,5");
+    expect(limpiarMonto("$ 85.000")).toBe("85000");
+  });
+  it("al borrar un dígito, al usar el punto decimal y con decimales de más", () => {
+    expect(limpiarMonto("1.00")).toBe("100");      // era "1.000" y se borró un cero
+    expect(limpiarMonto("1.500.")).toBe("1500,");
+    expect(limpiarMonto("10,505")).toBe("10,50");
+    expect(limpiarMonto(",5")).toBe("0,5");
   });
 });

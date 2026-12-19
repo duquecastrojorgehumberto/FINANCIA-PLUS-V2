@@ -66,3 +66,20 @@ export function ramasParaGasto(ramas: RamaCategoria[], pagadoConBolsillo: boolea
     r.id_categoria === idActual || r.subcategorias.some((s) => s.id_categoria === idActual);
   return ramas.filter((r) => tieneActual(r) || (r.naturaleza === "NINGUNA") === pagadoConBolsillo);
 }
+
+/**
+ * Orden de las listas: de la más común a la menos común, no alfabético. Las categorías
+ * por defecto se crean en ese orden (Salario, Trabajo independiente, Rendimientos...),
+ * así que basta ordenar por id (orden de creación). Las que empiezan por «Otros»
+ * («Otros ingresos», «Otros gastos») van siempre al final, después de las que cree el usuario.
+ */
+export function porUso<T extends { id_categoria: number; nombre: string }>(lista: T[]): T[] {
+  const esOtros = (c: T) => (c.nombre.toLowerCase().startsWith("otros") ? 1 : 0);
+  return [...lista].sort((a, b) => esOtros(a) - esOtros(b) || a.id_categoria - b.id_categoria);
+}
+
+/** La categoría principal que contiene el id: ella misma o la de una de sus subcategorías. */
+export function ramaDe(ramas: RamaCategoria[], id: number | ""): RamaCategoria | undefined {
+  if (id === "") return undefined;
+  return ramas.find((r) => r.id_categoria === id || r.subcategorias.some((s) => s.id_categoria === id));
+}
