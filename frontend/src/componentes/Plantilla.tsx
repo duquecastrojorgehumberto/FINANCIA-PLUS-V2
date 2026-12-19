@@ -5,18 +5,13 @@
 // diario de lo que se configura una vez. El botón «Registrar» está siempre
 // visible: abre una lista corta (Ingreso, Egreso, Transferencia) que lleva a la
 // pantalla correspondiente con el formulario ya abierto (?nuevo=...).
-// En una pantalla angosta (celular) el menú pasa arriba (ver estilos.css).
-// v2 (rediseño, fase 5): en el celular se ve solo una barra con la marca, «+ Registrar»
-// y el botón «Menú»; las secciones se despliegan al tocarlo y se pliegan al elegir una.
+// v2 (diseño móvil, fase 1): en una pantalla angosta (celular) el menú lateral se oculta
+// y en su lugar hay una barra fija abajo (BarraInferior.tsx). Los enlaces son los mismos.
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 
 import { useSesion } from "../sesion/ContextoSesion";
-
-interface Enlace {
-  a: string;
-  texto: string;
-}
+import { BarraInferior, type Enlace } from "./BarraInferior";
 
 const SECCIONES: { titulo: string; enlaces: Enlace[] }[] = [
   {
@@ -49,18 +44,24 @@ const OPCIONES_REGISTRAR: Enlace[] = [
   { a: "/transferencias?nuevo=1", texto: "Transferencia entre mis cuentas" },
 ];
 
+// Lo que abre «Más» en el celular: lo que no está en la barra de abajo.
+const EN_LA_BARRA = ["/movimientos", "/bolsillos"];
+const OPCIONES_MAS: Enlace[] = [
+  ...SECCIONES.flatMap((s) => s.enlaces).filter((e) => !EN_LA_BARRA.includes(e.a)),
+  { a: "/mi-cuenta", texto: "Mi cuenta" },
+  { a: "/bienvenida", texto: "Guía de inicio" },
+];
+
 export function Plantilla() {
   const { usuario, cerrarSesion } = useSesion();
   const navegar = useNavigate();
   const [saliendo, setSaliendo] = useState(false);
   const [registrarAbierto, setRegistrarAbierto] = useState(false);
-  const [menuAbierto, setMenuAbierto] = useState(false);   // solo importa en el celular
   const { pathname } = useLocation();
 
-  // Al cambiar de pantalla, el menú y la lista de «Registrar» se pliegan y la página
+  // Al cambiar de pantalla, la lista de «Registrar» se pliega y la página
   // vuelve arriba (si no, en el celular la pantalla nueva se abre a mitad de camino).
   useEffect(() => {
-    setMenuAbierto(false);
     setRegistrarAbierto(false);
     window.scrollTo(0, 0);
   }, [pathname]);
@@ -78,13 +79,7 @@ export function Plantilla() {
   return (
     <div className="plantilla">
       <aside className="menu-lateral">
-        <div className="barra-superior">
-          <Link to="/" className="marca">FINANCIA+</Link>
-          <button type="button" className="boton-menu boton-secundario" aria-expanded={menuAbierto}
-                  aria-controls="menu-plegable" onClick={() => setMenuAbierto(!menuAbierto)}>
-            {menuAbierto ? "Cerrar" : "Menú"}
-          </button>
-        </div>
+        <Link to="/" className="marca">FINANCIA+</Link>
 
         <div className="registrar">
           <button type="button" className="boton-registrar" aria-expanded={registrarAbierto}
@@ -104,7 +99,6 @@ export function Plantilla() {
           )}
         </div>
 
-        <div id="menu-plegable" className={menuAbierto ? "menu-plegable abierto" : "menu-plegable"}>
         <nav className="menu" aria-label="Menú principal">
           <NavLink to="/" end className="enlace-inicio">Inicio</NavLink>
           {SECCIONES.map((s) => (
@@ -125,11 +119,11 @@ export function Plantilla() {
             {saliendo ? "Saliendo…" : "Cerrar sesión"}
           </button>
         </div>
-        </div>
       </aside>
       <main className="contenido">
         <Outlet />
       </main>
+      <BarraInferior registrar={OPCIONES_REGISTRAR} mas={OPCIONES_MAS} saliendo={saliendo} alSalir={salir} />
     </div>
   );
 }

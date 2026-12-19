@@ -40,10 +40,12 @@ import type {
 import { Ayuda } from "../componentes/Ayuda";
 import { CampoDinero } from "../componentes/CampoDinero";
 import { TextoConEnlaces } from "../componentes/TextoConEnlaces";
+import { ImagenCategoria } from "../componentes/ImagenCategoria";
 import { SelectorCategoria } from "../componentes/SelectorCategoria";
 import { bolsilloDeCategoria, bolsillosParaPagar, naturalezaDeCategoria, ramasParaGasto, ramasUtilizables } from "../util/categorias";
 import { CAMPOS_MOVIMIENTO, EXPLICACION, explicacionDePorcion } from "../util/explicaciones";
 import { dineroParaCampo, dineroParaEnviar, esDineroValido, formatearDinero, formatearFecha, formatearPorcentaje, hoy } from "../util/formato";
+import { imagenDeMovimiento } from "../util/imagenes";
 import { accionesPermitidas, avisoDeFecha, montoConSigno, NOMBRES_TIPO_MOVIMIENTO, nombreTipo } from "../util/movimientos";
 
 function mensajeDe(e: unknown): string {
@@ -219,6 +221,7 @@ function FilaMovimiento({ movimiento: m, ocupado, alCorregir, alCambiarEstado }:
 
   return (
     <li className={anulado ? "movimiento anulado" : "movimiento"}>
+      <ImagenCategoria nombre={imagenDeMovimiento(m)} />
       <div className="movimiento-datos">
         <span className="movimiento-titulo">
           {m.descripcion || m.nombre_categoria || nombreTipo(m)}

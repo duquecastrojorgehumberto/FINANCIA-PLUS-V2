@@ -20,6 +20,7 @@ tests/ultimo_resultado.txt
 # Interfaz (frontend/): dependencias instaladas y compilación
 frontend/node_modules/
 frontend/dist/
+frontend/dist-app/
 
 # Configuración local de Claude Code (servidores de vista previa, permisos)
 .claude/

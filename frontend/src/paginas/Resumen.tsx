@@ -16,6 +16,9 @@
 // detallado: 1) saludo, 2) este mes con su plan (o una invitación a elegir un plan),
 // 3) el dinero de hoy, 4) el análisis por periodo (gráficos), 5) las tablas, plegadas.
 //
+// v2 (diseño móvil, fase 1): en el celular empieza con un resumen corto (InicioCelular.tsx) y
+// todo lo de esta pantalla queda debajo, al tocar «Ver todo el detalle».
+//
 // La pantalla no calcula nada: todos los números (también los porcentajes) vienen ya
 // calculados de la API.
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
@@ -28,6 +31,7 @@ import { consultarMesConPlan, corregirSinAsignar } from "../api/distribucion";
 import { consultarMensual, consultarResumen } from "../api/resumen";
 import type { Bolsillo, MesConPlan, RespuestaResumen, TotalCategoria, TotalMes } from "../api/tipos";
 import { CampoDinero } from "../componentes/CampoDinero";
+import { hayPlan, InicioCelular, libreParaGastar } from "../componentes/InicioCelular";
 import { coloresPorId } from "../graficos/colores";
 import { prepararCategorias, prepararMeses } from "../graficos/datos";
 import { GraficoCategorias } from "../graficos/GraficoCategorias";
@@ -48,9 +52,12 @@ import {
   formatearPorcentaje,
   restarDinero,
 } from "../util/formato";
+import { useEsCelular } from "../util/pantalla";
 
 export function Resumen() {
   const { usuario } = useSesion();
+  const esCelular = useEsCelular();
+  const [verTodo, setVerTodo] = useState(false);   // solo en el celular: «Ver todo el detalle»
   const [resumen, setResumen] = useState<RespuestaResumen | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [cargando, setCargando] = useState(true);
@@ -107,9 +114,27 @@ export function Resumen() {
 
   return (
     <section>
-      <h1>Hola, {usuario?.nombre}</h1>
-      <p className="subtitulo">Así va su dinero.</p>
+      {esCelular ? (
+        <>
+          {resumen && mesConPlan && (
+            <InicioCelular nombre={usuario?.nombre ?? ""} indicadores={resumen.indicadores} mes={mesConPlan} />
+          )}
+          {!(resumen && mesConPlan) && !error && <p className="ayuda">Cargando…</p>}
+          {error && !verTodo && <p className="mensaje-error" role="alert">{error}</p>}
+          <button type="button" className="boton-secundario boton-ver-todo" aria-expanded={verTodo}
+                  onClick={() => setVerTodo(!verTodo)}>
+            {verTodo ? "Ocultar el detalle" : "Ver todo el detalle"}
+          </button>
+        </>
+      ) : (
+        <>
+          <h1>Hola, {usuario?.nombre}</h1>
+          <p className="subtitulo">Así va su dinero.</p>
+        </>
+      )}
 
+      {(!esCelular || verTodo) && (
+      <>
       {mesConPlan && <EsteMes datos={mesConPlan} />}
 
       <h2 className="titulo-seccion-inicio">Su dinero hoy</h2>
@@ -163,6 +188,8 @@ export function Resumen() {
 
       {error && <p className="mensaje-error" role="alert">{error}</p>}
       {resumen && <Periodo datos={resumen.periodo} colores={colores} />}
+      </>
+      )}
     </section>
   );
 }
@@ -179,7 +206,7 @@ interface PropiedadesIndicadores {
 function Indicadores({ datos, mesConPlan, alCorregir }: PropiedadesIndicadores) {
   const [verDetalle, setVerDetalle] = useState(false);
   const [corrigiendo, setCorrigiendo] = useState(false);
-  const conPlan = mesConPlan !== null && (mesConPlan.tiene_plan || mesConPlan.repartido !== "0.00");
+  const conPlan = hayPlan(mesConPlan);
   // Si una parte ya se pasó (negativo), aquí cuenta como 0: así las cifras suman «Libre para gastar».
   const sinNegativo = (valor: string) => (esNegativo(valor) ? "0.00" : valor);
   const necesidades = conPlan ? sinNegativo(mesConPlan.necesidades.queda) : "0.00";
@@ -188,7 +215,7 @@ function Indicadores({ datos, mesConPlan, alCorregir }: PropiedadesIndicadores) 
   // Con plan, cada peso aparece en un solo cuadro:
   //   saldo total = reservado en bolsillos + libre para gastar (vivir + disfrutar) + sin asignar.
   const otra = conPlan ? mesConPlan.sin_asignar : "0.00";
-  const libre = restarDinero(datos.disponible, otra);
+  const libre = libreParaGastar(datos, mesConPlan);
   return (
     <>
       <div className="indicadores">

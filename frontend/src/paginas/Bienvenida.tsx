@@ -76,7 +76,7 @@ export function Bienvenida() {
             <h1>¡Listo!</h1>
             <p>
               Ya tiene {cuentas.length === 1 ? "1 cuenta" : `${cuentas.length} cuentas`}. Ahora puede registrar lo que
-              le entra y lo que gasta. Siempre tendrá el botón <strong>+ Registrar</strong> arriba del menú.
+              le entra y lo que gasta. Siempre tendrá a la mano el botón <strong>+</strong> para registrar.
             </p>
             <div className="opciones-finales">
               <Link to="/movimientos?nuevo=INGRESO" className="opcion-final">

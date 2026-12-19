@@ -61,7 +61,7 @@ export function Privacidad() {
         <h2>Cómo borrar su cuenta y sus datos</h2>
         <ol>
           <li>Inicie sesión en FINANCIA+.</li>
-          <li>Toque su nombre en el menú para abrir <strong>Mi cuenta</strong>.</li>
+          <li>Abra <strong>Mi cuenta</strong>: en el computador, toque su nombre en el menú; en el celular, toque «Más».</li>
           <li>En «Borrar mi cuenta», escriba su contraseña y confirme.</li>
         </ol>
         <p>

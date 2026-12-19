@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">FINANCIA+</string>
+    <string name="title_activity_main">FINANCIA+</string>
+    <string name="package_name">com.jorgeduque.financiaplus</string>
+    <string name="custom_url_scheme">com.jorgeduque.financiaplus</string>
+</resources>
