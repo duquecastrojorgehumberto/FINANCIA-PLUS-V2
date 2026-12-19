@@ -13,6 +13,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router";
 import { AvisoSinCuentas } from "../componentes/AvisoSinCuentas";
+import { VentanaCuentaNueva } from "../componentes/VentanaCuentaNueva";
 
 import { listarCategorias } from "../api/categorias";
 import { ErrorApi } from "../api/cliente";
@@ -165,6 +166,7 @@ export function Movimientos() {
         tipoInicial={formulario.modo === "nuevo" ? formulario.tipo : undefined}
         cuentaInicial={formulario.modo === "nuevo" ? formulario.idCuenta : undefined}
         catalogos={catalogos}
+        alCrearCuenta={(nueva) => setCatalogos({ ...catalogos, cuentas: [...catalogos.cuentas, nueva] })}
         alGuardar={alGuardar}
         alCancelar={() => formularioEnBlanco(formulario.modo === "nuevo" ? formulario.tipo : undefined)}
       />
@@ -516,11 +518,25 @@ interface PropiedadesFormulario {
   tipoInicial?: "INGRESO" | "EGRESO";   // v2: el tipo elegido en «Registrar» del menú
   cuentaInicial?: number;               // v2: la cuenta, si se llegó desde Cuentas
   catalogos: Catalogos;
+  alCrearCuenta: (nueva: Cuenta) => void;   // v2: la agrega a la lista de cuentas
   alGuardar: (respuesta: RespuestaMovimiento) => Promise<void>;
   alCancelar: () => void;
 }
 
-function FormularioMovimiento({ movimiento, tipoInicial, cuentaInicial, catalogos, alGuardar, alCancelar }: PropiedadesFormulario) {
+// v2 (pedido del estudiante): qué es la cuenta, siempre a la vista debajo del campo.
+const QUE_ES_LA_CUENTA = {
+  INGRESO: "Es el lugar donde guarda su plata: el banco, Nequi, el efectivo. Elija a cuál le llegó este dinero, para sumarlo a su saldo.",
+  EGRESO: "Es el lugar donde guarda su plata: el banco, Nequi, el efectivo. Elija de cuál salió este dinero, para restarlo de su saldo.",
+};
+// El saldo inicial no debe incluir lo que se está registrando: se contaría dos veces.
+const AYUDA_SALDO_INICIAL = {
+  INGRESO: "lo que tenía antes de este ingreso",
+  EGRESO: "lo que tenía antes de este gasto",
+};
+
+function FormularioMovimiento({
+  movimiento, tipoInicial, cuentaInicial, catalogos, alCrearCuenta, alGuardar, alCancelar,
+}: PropiedadesFormulario) {
   const [tipo, setTipo] = useState<"INGRESO" | "EGRESO">(
     movimiento ? (movimiento.tipo === "INGRESO" ? "INGRESO" : "EGRESO") : (tipoInicial ?? "EGRESO"));
   const [idCuenta, setIdCuenta] = useState<number | "">(movimiento?.id_cuenta ?? cuentaInicial ?? "");
@@ -531,6 +547,7 @@ function FormularioMovimiento({ movimiento, tipoInicial, cuentaInicial, catalogo
   const [aplicarPlan, setAplicarPlan] = useState(movimiento?.aplicar_plan ?? false);   // v2 (D-30)
   // v2 (D-35, D-38): el bolsillo con el que se paga. Solo se pide si la categoría es del grupo Bolsillo.
   const [idBolsillo, setIdBolsillo] = useState<number | "">(movimiento?.id_bolsillo ?? "");
+  const [creandoCuenta, setCreandoCuenta] = useState(false);   // v2: la ventana «Nueva cuenta»
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const formularioRef = useRef<HTMLFormElement>(null);
@@ -553,6 +570,12 @@ function FormularioMovimiento({ movimiento, tipoInicial, cuentaInicial, catalogo
   const conBolsillo = tipo === "EGRESO" && movimiento === null && idCategoria !== ""
     && naturalezaDeCategoria(catalogos.categorias.EGRESO, idCategoria) === "NINGUNA";
   const avisoFecha = avisoDeFecha(tipo, fecha, hoy());   // v2: en qué presupuesto cuenta si la fecha es de otro mes
+
+  /** La última opción de la lista no es una cuenta: abre la ventana para crearla. */
+  function elegirCuenta(valor: string) {
+    if (valor === "nueva") setCreandoCuenta(true);
+    else setIdCuenta(valor === "" ? "" : Number(valor));
+  }
 
   /** v2 (D-30): al elegir la categoría de un ingreso, la casilla toma la sugerencia de la categoría. */
   function elegirCategoria(id: number | "") {
@@ -602,70 +625,83 @@ function FormularioMovimiento({ movimiento, tipoInicial, cuentaInicial, catalogo
   }
 
   return (
-    <form ref={formularioRef} className="tarjeta formulario-ancho" onSubmit={enviar}>
-      <h2>{movimiento ? `Corregir ${tipo === "INGRESO" ? "ingreso" : "egreso"}` : "Registrar movimiento"}</h2>
+    <>
+      <form ref={formularioRef} className="tarjeta formulario-ancho" onSubmit={enviar}>
+        <h2>{movimiento ? `Corregir ${tipo === "INGRESO" ? "ingreso" : "egreso"}` : "Registrar movimiento"}</h2>
 
-      {movimiento === null && (
-        <div className="pestanas" role="tablist">
-          {(["EGRESO", "INGRESO"] as const).map((t) => (
-            <button key={t} type="button" role="tab" aria-selected={tipo === t}
-                    className={tipo === t ? "pestana activa" : "pestana"}
-                    onClick={() => { setTipo(t); setIdCategoria(""); }}>
-              {t === "EGRESO" ? "Egreso" : "Ingreso"}
-            </button>
-          ))}
-        </div>
-      )}
-
-      <div className="campos">
-        <label>
-          <span>Cuenta<Ayuda explicacion={CAMPOS_MOVIMIENTO[tipo].cuenta} /></span>
-          <select aria-label="Cuenta" value={idCuenta} required onChange={(e) => setIdCuenta(e.target.value === "" ? "" : Number(e.target.value))}>
-            <option value="">Elija una cuenta</option>
-            {cuentas.map((c) => (
-              <option key={c.id_cuenta} value={c.id_cuenta}>
-                {c.nombre}{c.activa ? "" : " (archivada)"}
-              </option>
+        {movimiento === null && (
+          <div className="pestanas" role="tablist">
+            {(["EGRESO", "INGRESO"] as const).map((t) => (
+              <button key={t} type="button" role="tab" aria-selected={tipo === t}
+                      className={tipo === t ? "pestana activa" : "pestana"}
+                      onClick={() => { setTipo(t); setIdCategoria(""); }}>
+                {t === "EGRESO" ? "Egreso" : "Ingreso"}
+              </button>
             ))}
-          </select>
-        </label>
-        <SelectorCategoria etiqueta="Categoría" ramas={ramas} valor={idCategoria} alCambiar={elegirCategoria}
-                           agruparPorNaturaleza={tipo === "EGRESO"}
-                           explicacion={CAMPOS_MOVIMIENTO[tipo].categoria} />
-        {movimiento?.id_bolsillo != null ? (
-          <p className="campo-fijo">
-            <span>Monto</span>
-            <strong>{formatearDinero(movimiento.monto)}</strong>
-            <span className="ayuda">No se cambia: salió de un bolsillo. Si se equivocó, anule este gasto (el dinero vuelve al bolsillo) y regístrelo de nuevo.</span>
-          </p>
-        ) : (
-          <CampoDinero etiqueta="Monto" valor={monto} alCambiar={setMonto} explicacion={CAMPOS_MOVIMIENTO[tipo].monto} />
+          </div>
         )}
-        <label>
-          Fecha
-          <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} required />
-          {avisoFecha && <span className="ayuda aviso-fecha">{avisoFecha}</span>}
-        </label>
-        <label className="campo-ancho">
-          <span>Descripción (opcional)<Ayuda explicacion={CAMPOS_MOVIMIENTO[tipo].descripcion} /></span>
-          <input type="text" aria-label="Descripción (opcional)" value={descripcion} onChange={(e) => setDescripcion(e.target.value)} />
-        </label>
-      </div>
-      {tipo === "INGRESO" && (
-        <CasillaPlan plan={catalogos.plan} marcada={aplicarPlan} alCambiar={setAplicarPlan} />
+
+        <div className="campos">
+          <label>
+            <span>Cuenta<Ayuda explicacion={CAMPOS_MOVIMIENTO[tipo].cuenta} /></span>
+            <select aria-label="Cuenta" value={idCuenta} required onChange={(e) => elegirCuenta(e.target.value)}>
+              <option value="">Elija una cuenta</option>
+              {cuentas.map((c) => (
+                <option key={c.id_cuenta} value={c.id_cuenta}>
+                  {c.nombre}{c.activa ? "" : " (archivada)"}
+                </option>
+              ))}
+              <option value="nueva">+ Crear nueva cuenta</option>
+            </select>
+            <span className="ayuda">{QUE_ES_LA_CUENTA[tipo]}</span>
+          </label>
+          <SelectorCategoria etiqueta="Categoría" ramas={ramas} valor={idCategoria} alCambiar={elegirCategoria}
+                             agruparPorNaturaleza={tipo === "EGRESO"}
+                             explicacion={CAMPOS_MOVIMIENTO[tipo].categoria} />
+          {movimiento?.id_bolsillo != null ? (
+            <p className="campo-fijo">
+              <span>Monto</span>
+              <strong>{formatearDinero(movimiento.monto)}</strong>
+              <span className="ayuda">No se cambia: salió de un bolsillo. Si se equivocó, anule este gasto (el dinero vuelve al bolsillo) y regístrelo de nuevo.</span>
+            </p>
+          ) : (
+            <CampoDinero etiqueta="Monto" valor={monto} alCambiar={setMonto} explicacion={CAMPOS_MOVIMIENTO[tipo].monto} />
+          )}
+          <label>
+            Fecha
+            <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} required />
+            {avisoFecha && <span className="ayuda aviso-fecha">{avisoFecha}</span>}
+          </label>
+          <label className="campo-ancho">
+            <span>Descripción (opcional)<Ayuda explicacion={CAMPOS_MOVIMIENTO[tipo].descripcion} /></span>
+            <input type="text" aria-label="Descripción (opcional)" value={descripcion} onChange={(e) => setDescripcion(e.target.value)} />
+          </label>
+        </div>
+        {tipo === "INGRESO" && (
+          <CasillaPlan plan={catalogos.plan} marcada={aplicarPlan} alCambiar={setAplicarPlan} />
+        )}
+        {tipo === "EGRESO" && (
+          <OrigenDelGasto movimiento={movimiento} bolsillos={catalogos.bolsillos} conBolsillo={conBolsillo}
+                          idBolsillo={idBolsillo} alElegirBolsillo={setIdBolsillo} />
+        )}
+        {movimiento && <p className="ayuda">El tipo no se puede cambiar. Si se equivocó de tipo, anule este y registre otro.</p>}
+        {error && <p className="mensaje-error" role="alert">{error}</p>}
+        <div className="acciones">
+          <button type="submit" disabled={enviando}>{enviando ? "Guardando…" : "Guardar"}</button>
+          <button type="button" className="boton-secundario" onClick={alCancelar} disabled={enviando}>
+            {movimiento ? "Cancelar" : "Limpiar"}
+          </button>
+        </div>
+      </form>
+
+      {/* Fuera del formulario: HTML no permite un formulario dentro de otro. */}
+      {creandoCuenta && (
+        <VentanaCuentaNueva
+          ayudaSaldo={AYUDA_SALDO_INICIAL[tipo]}
+          alCrear={(nueva) => { alCrearCuenta(nueva); setIdCuenta(nueva.id_cuenta); setCreandoCuenta(false); }}
+          alCerrar={() => setCreandoCuenta(false)}
+        />
       )}
-      {tipo === "EGRESO" && (
-        <OrigenDelGasto movimiento={movimiento} bolsillos={catalogos.bolsillos} conBolsillo={conBolsillo}
-                        idBolsillo={idBolsillo} alElegirBolsillo={setIdBolsillo} />
-      )}
-      {movimiento && <p className="ayuda">El tipo no se puede cambiar. Si se equivocó de tipo, anule este y registre otro.</p>}
-      {error && <p className="mensaje-error" role="alert">{error}</p>}
-      <div className="acciones">
-        <button type="submit" disabled={enviando}>{enviando ? "Guardando…" : "Guardar"}</button>
-        <button type="button" className="boton-secundario" onClick={alCancelar} disabled={enviando}>
-          {movimiento ? "Cancelar" : "Limpiar"}
-        </button>
-      </div>
-    </form>
+    </>
   );
 }

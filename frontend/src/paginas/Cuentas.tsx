@@ -5,23 +5,14 @@
 //   * El saldo inicial no cambia si la cuenta ya tiene movimientos (RN-13).
 //   * Un saldo negativo se avisa, pero no se bloquea (RN-14).
 // Después de cada acción se vuelve a pedir la lista: el saldo siempre lo calcula la API.
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router";
 
 import { ErrorApi } from "../api/cliente";
-import { archivarCuenta, crearCuenta, editarCuenta, listarCuentas, reactivarCuenta } from "../api/cuentas";
-import type { Cuenta, TipoCuenta } from "../api/tipos";
-import { CampoDinero } from "../componentes/CampoDinero";
-import { dineroParaCampo, dineroParaEnviar, esDineroValido, formatearDinero } from "../util/formato";
-
-/** Cómo se muestra cada tipo de cuenta. */
-export const NOMBRES_TIPO: Record<TipoCuenta, string> = {
-  EFECTIVO: "Efectivo",
-  AHORROS: "Ahorros",
-  CORRIENTE: "Corriente",
-  BILLETERA_DIGITAL: "Billetera digital",
-  OTRA: "Otra",
-};
+import { archivarCuenta, listarCuentas, reactivarCuenta } from "../api/cuentas";
+import type { Cuenta } from "../api/tipos";
+import { FormularioCuenta, NOMBRES_TIPO } from "../componentes/FormularioCuenta";
+import { formatearDinero } from "../util/formato";
 
 function mensajeDe(e: unknown): string {
   return e instanceof ErrorApi ? e.message : "Ocurrió un error inesperado.";
@@ -177,68 +168,5 @@ function TarjetaCuenta({ cuenta, ocupada, alEditar, alCambiarEstado }: Propiedad
         </button>
       </div>
     </article>
-  );
-}
-
-interface PropiedadesFormulario {
-  cuenta: Cuenta | null;   // null = cuenta nueva
-  alGuardar: () => Promise<void>;
-  alCancelar: () => void;
-}
-
-function FormularioCuenta({ cuenta, alGuardar, alCancelar }: PropiedadesFormulario) {
-  const [nombre, setNombre] = useState(cuenta?.nombre ?? "");
-  const [tipo, setTipo] = useState<TipoCuenta>(cuenta?.tipo ?? "AHORROS");
-  const [saldoInicial, setSaldoInicial] = useState(cuenta ? dineroParaCampo(cuenta.saldo_inicial) : "0");
-  const [error, setError] = useState<string | null>(null);
-  const [enviando, setEnviando] = useState(false);
-
-  async function enviar(evento: FormEvent) {
-    evento.preventDefault();
-    if (!esDineroValido(saldoInicial)) {
-      // Ayuda con lo evidente; las demás reglas del saldo (máximo, RN-13) las revisa la API.
-      setError("Escriba el saldo inicial solo con números, sin puntos de miles. Por ejemplo: 150000,50");
-      return;
-    }
-    setError(null);
-    setEnviando(true);   // evita el doble envío
-    const datos = { nombre, tipo, saldo_inicial: dineroParaEnviar(saldoInicial) };
-    try {
-      if (cuenta) await editarCuenta(cuenta.id_cuenta, datos);
-      else await crearCuenta(datos);
-      await alGuardar();
-    } catch (e) {
-      setError(mensajeDe(e));
-      setEnviando(false);
-    }
-  }
-
-  return (
-    <form className="tarjeta formulario-ancho" onSubmit={enviar}>
-      <h2>{cuenta ? `Editar "${cuenta.nombre}"` : "Nueva cuenta"}</h2>
-      <div className="campos">
-        <label>
-          Nombre
-          <input type="text" value={nombre} onChange={(e) => setNombre(e.target.value)} required />
-        </label>
-        <label>
-          Tipo
-          <select value={tipo} onChange={(e) => setTipo(e.target.value as TipoCuenta)}>
-            {Object.entries(NOMBRES_TIPO).map(([valor, texto]) => (
-              <option key={valor} value={valor}>{texto}</option>
-            ))}
-          </select>
-        </label>
-        <CampoDinero etiqueta="Saldo inicial" valor={saldoInicial} alCambiar={setSaldoInicial}
-                     ayuda={cuenta ? "solo cambia si la cuenta no tiene movimientos" : undefined} />
-      </div>
-      {error && <p className="mensaje-error" role="alert">{error}</p>}
-      <div className="acciones">
-        <button type="submit" disabled={enviando}>{enviando ? "Guardando…" : "Guardar"}</button>
-        <button type="button" className="boton-secundario" onClick={alCancelar} disabled={enviando}>
-          Cancelar
-        </button>
-      </div>
-    </form>
   );
 }

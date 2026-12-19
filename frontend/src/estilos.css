@@ -2925,3 +2925,25 @@ label .tipo-ejemplos {
     grid-column: 2 / -1;
   }
 }
+
+/* ---------- v2: ventana en el centro («Nueva cuenta» desde Movimientos) ---------- */
+
+.ventana {
+  width: min(640px, calc(100% - 2rem));
+  margin: auto;
+  padding: 0;
+  border: none;
+  border-radius: 16px;
+  background: var(--color-superficie);
+  color: var(--color-texto);
+}
+
+.ventana::backdrop {
+  background: rgba(16, 24, 40, 0.5);
+}
+
+.ventana .tarjeta {
+  margin: 0;
+  border: none;
+  box-shadow: none;
+}

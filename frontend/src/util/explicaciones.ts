@@ -269,7 +269,7 @@ export const CAMPOS_MOVIMIENTO: Record<"INGRESO" | "EGRESO", ExplicacionesFormul
       titulo: "Cuenta",
       texto:
         "La cuenta a la que le llegó el dinero: donde le consignaron, le transfirieron o guardó el efectivo. " +
-        "El saldo de esa cuenta sube con este ingreso. Si no aparece, haga clic en «Cuentas» para crearla.",
+        "El saldo de esa cuenta sube con este ingreso. Si no aparece en la lista, elija «+ Crear nueva cuenta».",
       ejemplos: ["su cuenta de nómina en el banco", "Nequi", "Daviplata", "efectivo"],
     },
     categoria: {
@@ -295,7 +295,7 @@ export const CAMPOS_MOVIMIENTO: Record<"INGRESO" | "EGRESO", ExplicacionesFormul
       titulo: "Cuenta",
       texto:
         "La cuenta de donde salió el dinero: con la que pagó. El saldo de esa cuenta baja con este gasto. " +
-        "Si no aparece, haga clic en «Cuentas» para crearla.",
+        "Si no aparece en la lista, elija «+ Crear nueva cuenta».",
       ejemplos: ["la tarjeta débito de su banco", "Nequi", "efectivo"],
     },
     categoria: {

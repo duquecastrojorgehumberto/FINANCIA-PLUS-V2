@@ -16,7 +16,7 @@ import type { Cuenta, TipoCuenta } from "../api/tipos";
 import { CampoDinero } from "../componentes/CampoDinero";
 import { useSesion } from "../sesion/ContextoSesion";
 import { dineroParaEnviar, esDineroValido, formatearDinero } from "../util/formato";
-import { NOMBRES_TIPO } from "./Cuentas";
+import { NOMBRES_TIPO } from "../componentes/FormularioCuenta";
 
 /** Cuentas que casi todos tienen. Al tocar una, se llena el formulario. */
 export const SUGERENCIAS: { nombre: string; tipo: TipoCuenta; ayuda: string }[] = [
