@@ -8,8 +8,10 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 
-import { ErrorApi } from "../api/cliente";
+import { ErrorApi, MODO_APP } from "../api/cliente";
+import { RecordatorioDiario } from "../componentes/RecordatorioDiario";
 import { useSesion } from "../sesion/ContextoSesion";
+import { apagarRecordatorio } from "../util/recordatorio";
 
 export function MiCuenta() {
   const { usuario, borrarCuenta } = useSesion();
@@ -25,6 +27,7 @@ export function MiCuenta() {
     setBorrando(true);
     try {
       await borrarCuenta(clave);
+      if (MODO_APP) await apagarRecordatorio().catch(() => undefined);   // sin cuenta, no tiene sentido avisar
       navegar("/iniciar-sesion", { replace: true });
     } catch (e) {
       setError(e instanceof ErrorApi ? e.message : "Ocurrió un error inesperado.");
@@ -43,6 +46,8 @@ export function MiCuenta() {
           Sus datos solo los ve usted. Lea la <Link to="/privacidad">política de privacidad</Link>.
         </p>
       </div>
+
+      {MODO_APP && <RecordatorioDiario />}
 
       <div className="tarjeta zona-peligro">
         <h2>Borrar mi cuenta</h2>

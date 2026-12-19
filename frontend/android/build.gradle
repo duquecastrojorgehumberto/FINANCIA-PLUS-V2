@@ -24,6 +24,17 @@ allprojects {
     }
 }
 
+// Los complementos de Capacitor piden Java 21, pero Android Studio trae una versión más nueva.
+// Se compila con la que haya (sin instalar otra); el resultado sigue siendo para Java 21.
+subprojects {
+    afterEvaluate { proyecto ->
+        if (proyecto.name.startsWith('capacitor-')) {
+            def kotlin = proyecto.extensions.findByName('kotlin')
+            if (kotlin != null) kotlin.jvmToolchain(JavaVersion.current().majorVersion.toInteger())
+        }
+    }
+}
+
 task clean(type: Delete) {
     delete rootProject.buildDir
 }

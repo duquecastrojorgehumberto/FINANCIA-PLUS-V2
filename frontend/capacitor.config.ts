@@ -21,6 +21,8 @@ const config: CapacitorConfig = {
   plugins: {
     // La app es de fondo claro: la hora y la batería van en oscuro para que se lean.
     SystemBars: { style: "LIGHT" },
+    // El ícono y el color del recordatorio diario (android/app/src/main/res/drawable).
+    LocalNotifications: { smallIcon: "ic_recordatorio", iconColor: "#1F6F5C" },
   },
 };
 

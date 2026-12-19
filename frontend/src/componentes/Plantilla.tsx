@@ -10,7 +10,9 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 
+import { MODO_APP } from "../api/cliente";
 import { useSesion } from "../sesion/ContextoSesion";
+import { alTocarRecordatorio, RUTA_AL_TOCAR } from "../util/recordatorio";
 import { BarraInferior, type Enlace } from "./BarraInferior";
 
 const SECCIONES: { titulo: string; enlaces: Enlace[] }[] = [
@@ -65,6 +67,9 @@ export function Plantilla() {
     setRegistrarAbierto(false);
     window.scrollTo(0, 0);
   }, [pathname]);
+
+  // En la app de Android: tocar el recordatorio diario abre la pantalla de registrar.
+  useEffect(() => (MODO_APP ? alTocarRecordatorio(() => navegar(RUTA_AL_TOCAR)) : undefined), []);
 
   async function salir() {
     setSaliendo(true);

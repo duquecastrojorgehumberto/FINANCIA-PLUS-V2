@@ -3070,3 +3070,20 @@ label .tipo-ejemplos {
   padding: 0.85rem;
   font-size: 1.05rem;
 }
+
+/* ---------- v2: recordatorio diario en «Mi cuenta» (solo en la app) ---------- */
+
+.recordatorio {
+  margin-top: 1rem;
+}
+
+.recordatorio h2 {
+  margin-top: 0;
+}
+
+.recordatorio .casilla {
+  min-height: 2.75rem;
+  margin: 0.5rem 0;
+  color: var(--color-texto);
+  font-size: 1rem;
+}
